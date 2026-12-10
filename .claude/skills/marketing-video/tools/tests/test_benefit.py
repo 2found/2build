@@ -133,6 +133,18 @@ class Transcript(unittest.TestCase):
         self.assertIn("mvf top-videos --url URL... --scope topic", out.getvalue())
         self.assertIn("<the title's hashtag", topvideos.tiktok_search("quỷ bí chi chủ nên đọc hay xem phim", "benefit"))
 
+    def test_tiktok_steps_carry_the_cloakbrowser_setup_from_browse(self):
+        """The env-file paste comes from the browse skill, so gathering agents stop rediscovering it."""
+        lines = topvideos.cloak_setup()
+        self.assertTrue(topvideos.BROWSE.is_file())
+        self.assertIn("AGENT_BROWSER_EXECUTABLE_PATH", "\n".join(lines))
+        self.assertEqual(lines[-1], "EOF")  # a heredoc closes only at column 0
+        self.assertTrue(all(ln.startswith(("AGENT:", "S=", "mkdir", "export ", "for v", "EOF")) for ln in lines))
+        with tempfile.TemporaryDirectory() as d:
+            missing = topvideos.cloak_setup(Path(d) / "SKILL.md")
+        self.assertEqual(len(missing), 1)
+        self.assertIn("CloakBrowser on request", missing[0])
+
     def test_a_rerun_keeps_the_transcript_the_agent_wrote(self):
         def meta(u):
             vid = u.rsplit("/", 1)[-1]

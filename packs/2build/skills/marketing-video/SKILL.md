@@ -119,19 +119,32 @@ pick the ideas yourself:
   for any shared change in its result instead of making it; you make it.
   It snapshots only its own beat and returns the snapshots. You lay every
   beat's snapshot beside the key frame on one sheet, send a beat that
-  drifts back to its agent (the fixes in parallel too), then render once.
+  drifts to a fresh fix agent with the sheet and your note (the fixes in
+  parallel too), then render once.
   Renders run one at a time. A long-form cut has too many beats for that:
   give each agent one chapter (its beats are its scenes), at most four at
   once.
 - **Every review:** the predict, overlap, coldread and viewer helpers.
 - **Production as a whole:** once the owner approves the script, stage 7
-  starts in a fresh context that reads the disk (`mvf next`). It copies code
-  reused from an earlier campaign (the library's `code/`) into the project and reads only its
-  signatures (`rg -n '^def |^function '`), never whole files. Past about 150k
-  tokens of context it writes `07-video/<sid>/HANDOFF.md` (what is done, the
-  next `mvf next` step, open review notes) and ends; the caller starts a
-  fresh agent from that file. Each fix round after a review starts fresh the
-  same way, from the review notes and file paths.
+  runs in fresh contexts that read the disk (`mvf next`). A production agent
+  builds the key frame, the shared drawing code and the scaffold, then
+  writes `07-video/<sid>/HANDOFF.md` (what is done, the beats left to build,
+  the next `mvf next` step, open review notes) and ends. The main context
+  dispatches the scene agents and their fixes from that file, because it
+  waits cheaply: a subagent's prompt cache lasts about 5 minutes, so a
+  subagent that waits on other agents or a long render writes its whole
+  context again (in five campaigns, 46 such rewrites in production agents
+  waiting on scene agents cost 7.5% of the tokens). A fresh production agent
+  then renders, reviews and exports. Production agents copy code reused
+  from an earlier campaign (the library's `code/`) into the project.
+- **Budget for every stage-7 agent** (production, key frame, kit, place,
+  scene, fix): the `## Budget` rules in `SCENE_GUIDE.md` hold for all of
+  them, so paste them into every kit, place and fix brief. Read shared code
+  by signatures, never whole files, and hand back at about 30 tool calls
+  (about 150k tokens of context; an agent cannot see its context size) or
+  before a long wait. A production agent hands back through `HANDOFF.md`;
+  the caller starts a fresh agent from it. Each fix round after a review
+  starts fresh the same way, from the review notes and file paths.
 
 These roles are part of their stage, so a caller's "no subagents" default
 does not cover them. With no agent tool, work in one context and re-read

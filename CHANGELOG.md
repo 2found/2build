@@ -2,6 +2,11 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.141.1
+
+- marketing-video: `mvf top-videos --platform tiktok` prints a one-time paste that writes the CloakBrowser `env.sh` per gathering agent (exports read from the browse skill's "CloakBrowser on request" block, session named after the folder), plus lines to wait for background jobs by their end notice and to close the browser with `close --restore mvf-research`.
+- marketing-video: stage-7 budget — every production, key frame, kit, place, scene and fix agent follows the new `## Budget` rules in `SCENE_GUIDE.md` (read shared code by signatures, hand back at ~30 tool calls or before a long wait); the main context dispatches scene agents and fixes from `HANDOFF.md` instead of a waiting production agent.
+
 ## 1.141.0
 
 - semantic-decision: the Cloudflare Clef provider is removed — the calling LLM judges in-session and `bbs semantic-decision --kind <kind> --input request.json --llm-answers answers.json` validates and records it in one call. `semantic_decision_provider`/`semantic_decision_model` config keys are gone.

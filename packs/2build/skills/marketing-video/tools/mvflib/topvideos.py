@@ -16,7 +16,7 @@ import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from .common import dump, load, today
+from .common import SKILL, dump, load, today
 from .trendref import frames as frames_of, ytdlp
 
 TOP = "03-research/top"
@@ -47,6 +47,31 @@ def search(query: str, n: int, max_min: float) -> list[dict]:
     return sorted(keep, key=lambda e: -e["view_count"])[:n]
 
 
+BROWSE = SKILL.parent / "browse" / "SKILL.md"
+
+
+def cloak_setup(browse: Path = BROWSE) -> list[str]:
+    """One paste that writes the CloakBrowser env file. Every gathering agent used to rediscover this setup (--help,
+    ls ~/.cloakbrowser, reading browse) for 5-8 calls. The exports are read from the browse skill, their one owner."""
+    text = browse.read_text(encoding="utf-8") if browse.is_file() else ""
+    block = re.search(r"\*\*CloakBrowser on request\.\*\*.*?```bash\n(.*?)```", text, re.S)
+    exports = [ln for ln in (block.group(1) if block else "").splitlines() if ln.startswith("export ")]
+    if not exports:
+        return ["AGENT:   browser: write the CloakBrowser exports from the browse skill (§ CloakBrowser on request) "
+                "once to an env.sh, with one AGENT_BROWSER_SESSION per parallel agent, and source it in every call"]
+    names = ["AGENT_BROWSER_SESSION"] + [re.match(r"export (\w+)=", ln).group(1) for ln in exports]
+    return [
+        "AGENT:   browser, once per agent: run the lines below with your scratchpad in S (the folder name is the "
+        "session: a new one per parallel agent), then start every later call with `source \"$S/env.sh\"` "
+        "(each call is a fresh shell)",
+        "S=<your scratchpad>/mvf-research-1",
+        "mkdir -p \"$S\" && AGENT_BROWSER_SESSION=\"${S##*/}\" bash > \"$S/env.sh\" <<'EOF'",
+        *exports,
+        f"for v in {' '.join(names)}; do printf 'export %s=%q\\n' \"$v\" \"${{!v}}\"; done",
+        "EOF",
+    ]
+
+
 def tiktok_search(query: str, scope: str) -> str:
     """The agent's steps for a TikTok search, as checked logged out on 2026-11-14 (references/03-trends.md).
     TikTok blocks a loaded search or tag URL, so the steps type into the search box like a person."""
@@ -59,6 +84,7 @@ def tiktok_search(query: str, scope: str) -> str:
     return "\n".join([
         "AGENT: mvf cannot search TikTok (it needs a real browser). With the browse skill on its "
         "CloakBrowser engine, logged out:",
+        *cloak_setup(),
         "AGENT:   open --restore mvf-research https://www.tiktok.com/ (the home page; never load a /search or "
         "/tag URL, TikTok blocks it), "
          f"snapshot -i, click the Search box, keyboard type {query!r}, press Enter",
@@ -66,7 +92,9 @@ def tiktok_search(query: str, scope: str) -> str:
         "AGENT:   on each list, collect each post's link and card text (likes, caption, creator) at once: the page swaps "
         f"its results a few seconds after it loads. agent-browser eval '{js}'",
         f"AGENT:   then run: mvf top-videos --url URL... --scope {scope}  (views and duration come from yt-dlp; "
-        "it downloads each video, so run a long list in the background)",
+        "it downloads each video, so run a long list in the background and wait for the notice that it ended, "
+        "not a `sleep` loop)",
+        "AGENT:   done browsing: agent-browser --session \"$AGENT_BROWSER_SESSION\" close --restore mvf-research",
     ])
 
 
