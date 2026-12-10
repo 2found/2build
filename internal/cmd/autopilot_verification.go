@@ -1,6 +1,8 @@
 package cmd
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -114,8 +116,9 @@ func (a *apState) verificationCommand(args []string) error {
 		}
 		subject, _ := rec.Assignment["subject"].(map[string]interface{})
 		checks := []interface{}{}
+		logs := [][]byte{}
 		passed := len(result.Limitations) == 0 && !hasMaterialFindings(result.Findings)
-		for i, check := range result.Checks {
+		for _, check := range result.Checks {
 			if len(check.Argv) == 0 || !filepath.IsAbs(check.CWD) || check.Exit == nil {
 				return fmt.Errorf("check needs argv, absolute cwd and exit_code")
 			}
@@ -126,16 +129,12 @@ func (a *apState) verificationCommand(args []string) error {
 			if len(log) == 0 {
 				return fmt.Errorf("check log is empty")
 			}
-			path := filepath.Join(st.Home(), "evidence", "verification", "logs", id, fmt.Sprintf("%d.log", i))
-			if err := writeProjectImmutable(path, log); err != nil {
-				return err
-			}
-			digest, _ := digestFile(path)
+			logs = append(logs, log)
 			argv := make([]interface{}, len(check.Argv))
 			for j, arg := range check.Argv {
 				argv[j] = arg
 			}
-			checks = append(checks, map[string]interface{}{"argv": argv, "cwd": check.CWD, "exit_code": *check.Exit, "log_path": path, "log_digest": digest})
+			checks = append(checks, map[string]interface{}{"argv": argv, "cwd": check.CWD, "exit_code": *check.Exit})
 			if *check.Exit != 0 {
 				passed = false
 			}
@@ -156,8 +155,21 @@ func (a *apState) verificationCommand(args []string) error {
 			"checks":   checks, "unresolved_findings": findings, "limitations": limitations, "started_at": rec.Assignment["started_at"], "completed_at": isoNow(),
 			"surface": map[string]interface{}{"fingerprint": subject["surface_fingerprint"]},
 		}
+		// Validate before any log is copied: a rejected record must leave
+		// nothing behind that a corrected retry would collide with.
 		if err := validateV2VerificationEvidence(ev, env); err != nil {
 			return err
+		}
+		// Logs are named by content, so a leftover from a crashed record never
+		// blocks a retry that carries different logs.
+		for i, log := range logs {
+			sum := sha256.Sum256(log)
+			path := filepath.Join(st.Home(), "evidence", "verification", "logs", id, fmt.Sprintf("%d-%x.log", i, sum[:8]))
+			if err := writeProjectImmutable(path, log); err != nil {
+				return err
+			}
+			check := checks[i].(map[string]interface{})
+			check["log_path"], check["log_digest"] = path, "sha256:"+hex.EncodeToString(sum[:])
 		}
 		body, _ = json.MarshalIndent(ev, "", "  ")
 		if err := writeProjectImmutable(pendingPath, body); err != nil {

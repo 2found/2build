@@ -155,3 +155,50 @@ func TestVerificationBeginRefusesWithoutUsableCheckpoint(t *testing.T) {
 		t.Fatalf("begin on schema_version 3 = %v, want CHECKPOINT_UNSUPPORTED", err)
 	}
 }
+
+// A rejected record leaves no log behind, and a leftover log (an older bbs
+// or a crash) never blocks a corrected retry that carries different logs.
+func TestVerificationRejectedRecordLeavesNoBlockingLog(t *testing.T) {
+	repo, env := initReadinessFixture(t)
+	t.Chdir(repo)
+	a := &apState{slug: env.Slug, branch: env.Branch, ticket: env.Ticket, stateRoot: env.ProjectHome}
+	var err error
+	out := captureStdout(t, func() {
+		err = a.verificationCommand([]string{"begin", "--gate", "qa", "--owner", "worker", "--handle", "test", "--transport", "test"})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var e struct {
+		Data attemptRecord `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(out), &e); err != nil {
+		t.Fatal(err)
+	}
+	home := filepath.Join(env.ProjectHome, "tickets", env.Ticket)
+	log := filepath.Join(home, "evidence", "check.log")
+	mustWrite(t, log, "first run\n")
+	file := filepath.Join(t.TempDir(), "result.json")
+	record := func(cwd string) error {
+		if err := writeJSONAtomic(file, map[string]interface{}{"checks": []map[string]interface{}{{"argv": []string{"test"}, "cwd": cwd, "exit_code": 0, "log_path": log}}}); err != nil {
+			t.Fatal(err)
+		}
+		var err error
+		captureStdout(t, func() { err = a.verificationCommand([]string{"record", "--attempt", e.Data.ID, "--file", file}) })
+		return err
+	}
+	if err := record(filepath.Join(repo, "missing-dir")); err == nil {
+		t.Fatal("record with a missing cwd was accepted")
+	}
+	logDir := filepath.Join(home, "evidence", "verification", "logs", e.Data.ID)
+	if _, err := os.Stat(logDir); !os.IsNotExist(err) {
+		t.Fatalf("rejected record left logs behind: %v", err)
+	}
+	// An orphan in the layout older builds wrote must not collide either.
+	mustMkdirAll(t, logDir)
+	mustWrite(t, filepath.Join(logDir, "0.log"), "orphan from an older bbs\n")
+	mustWrite(t, log, "rerun after the fix\n")
+	if err := record(repo); err != nil {
+		t.Fatalf("corrected retry blocked: %v", err)
+	}
+}
