@@ -20,11 +20,12 @@ framework/server capabilities before implementation.
   HTML or HTTP `Link`, including on Markdown responses. Choose the index that
   covers that URL; localized paths need discovery within their own scope.
 
-The same pages are what an operating agent answers from
+The same pages are sources an operating agent can use
 ([agent-operable](../references/agent-operable.md)): keep one topic per page,
 generate prices, plans and limits from the product's own data, and list every
-page as a link entry in the index — a Soot mirror follows the index one level,
-same host, 40 pages at most, and skips links in prose.
+page as a link entry in the index. Soot no longer mirrors the index at runtime;
+its librarian reads these pages when filling the public knowledge pool that
+`knowledge_search` answers from.
 
 ## Serving and framework boundaries
 

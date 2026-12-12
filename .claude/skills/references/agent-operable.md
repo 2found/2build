@@ -27,17 +27,24 @@ handoff, never a silent one.
 The Soot contract is the authority and still changes; read its current docs
 before building against it, and treat these as pointers.
 
-- **Tools** (`docs/authoring-packs.md`, `docs/runtime-packs.md`): a product
-  service implements `POST <service_url>/v1/tool` with a bearer token; JSON
-  out, 128 KiB at most, 15 s, no redirects, no retries. A tool is `read` by
-  default and declares `write`; `preflight: true` calls the same route with
-  `hook: "tool.preflight"` (`400 invalid_input` refuses, `200` is the
-  preview); `approval: "operator"` holds the call for a person.
-- **Conversations** (`docs/product-integration.md`): the product backend holds
-  the Soot key, asserts its own authenticated user, and sends a stable request
-  id per message. A lost response is reconciled by reading that id, never by
+- **Tools** (`docs/agents.md`, `docs/extensions.md`): a product action is a
+  tool entry in a pack's `pack.json`; its operation id is `<pack>_<tool>`.
+  A service-backed pack forwards the tool envelope to the product service
+  (`soot tool-forward`, `POST <service_url>/v1/tool` with a bearer token; JSON
+  out, 128 KiB at most, 15 s, no redirects, no retries). A write declares
+  `mode: "write"`; `preflight: true` answers `hook: "tool.preflight"` without
+  changing anything (a refusal is the validation error, success is the
+  preview); an idempotent write declares `run.rerun: "safe"`;
+  `approval: "operator"` holds the call for a person.
+- **Conversations** (`docs/surfaces.md`): the product backend holds a scoped
+  Soot key, asserts its own authenticated user, and sends a stable request id
+  per message. A lost response is reconciled by reading that id, never by
   sending again.
-- **Knowledge** (`docs/knowledge.md`): Soot mirrors `/llms.txt` one level
-  deep, same host, 40 pages at most, and cites the page it read.
-- **Evals** (`docs/evals.md`): write tools run as preflight by default, so a
-  write with no preflight cannot be evaluated.
+- **Knowledge** (`docs/data.md`): public product facts live in public pools of
+  the data pool. An agent reads them through `knowledge_search` and
+  `knowledge_read` and cites their source; the librarian uses `/llms.txt`,
+  product docs, README/CHANGELOG and the website as sources when filling a
+  knowledge gap.
+- **Evals** (`docs/evolution.md`): evals run in dry-run mode by default. A
+  pack `write`/`repair` tool executes only its `tool.preflight` hook there, so
+  a write with no preflight cannot be meaningfully evaluated.

@@ -231,21 +231,22 @@ than undoing a package publication or declaring the whole release complete.
    API ([agent-operable](../../shared/agent-operable.md) owns that trigger
    and the bar). Otherwise, or when no Soot operates the product (the
    profile's operating row says so, or no Soot Forge pack forwards to its
-   service and no Soot source mirrors its `/llms.txt`), record
+   service and no public data pool holds its product facts), record
    `N/A: <reason>`. Soot's current docs (`2found/2agent` `docs/`) are the
    authority for every format below; read them rather than this list. Check,
    against the released revision:
    - **Tools**: every new or changed action has its tool entry in the pack
-     that forwards to this product (`docs/authoring-packs.md`,
-     `docs/runtime-packs.md`), a write declares its mode and a preflight, and
-     `soot check --strict --json` passes in a workspace that selects it.
+     that forwards to this product (`docs/agents.md`, `docs/extensions.md`),
+     a write declares `mode: "write"` and a preflight, an idempotent write
+     declares `run.rerun: "safe"`, and `soot check --strict --json` passes in
+     a workspace that selects it.
    - **Knowledge**: production `/llms.txt` lists the page that states each
-     changed fact, and the page serves the released value
-     (`docs/knowledge.md`). Where the profile names a Soot runtime you may
-     operate, queue its sync and search the fact in a customer's words
-     (`docs/knowledge.md`, "Is the new page found?").
+     changed fact, and the page serves the released value. Where the profile
+     names a Soot runtime or public data pool you may operate, that pool
+     carries the fact with its source and `knowledge_search` finds it in a
+     customer's words (`docs/data.md`).
    - **Eval**: a case in the operating Soot's `soots/<id>/evals/` calls each
-     new action and passes under `soot eval <id>` (`docs/evals.md`).
+     new action and passes under `soot eval <id>` (`docs/evolution.md`).
 
    Fix what this repo owns as a follow-up change, never an edit of the
    released SHA; propose the rest to its owner (a Soot Forge PR for a pack).
