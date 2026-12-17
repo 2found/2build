@@ -4,8 +4,10 @@ who takes it (the agent, or the owner at one of their three touchpoints: the bri
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 
+from . import shots
 from .common import PLATFORMS, STAGES, dump, load, today
 
 REF = {"brief": "00-brief-material.md", "material": "00-brief-material.md", "product": "01-product.md",
@@ -16,6 +18,12 @@ OWNER = "06-pretest/owner.json"
 
 def sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()[:16]
+
+
+def lines_sha(script: dict) -> str:
+    """The script as the owner read it: the shot list is production's plan, written after their word."""
+    beats = [{k: v for k, v in b.items() if k != "shots"} for b in script.get("beats") or []]
+    return hashlib.sha256(json.dumps({**script, "beats": beats}, sort_keys=True).encode()).hexdigest()[:16]
 
 
 def is_control(sid: str) -> bool:
@@ -62,7 +70,7 @@ def approve(cd: Path, sid: str, verdict: str, note: str, hook: str | None, thesi
                          "that the agent may decide")
     s = load(sp)
     rec = {"script": sid, "hook": hook or s.get("hook") or "H1", "verdict": verdict, "note": note,
-           "sha": sha(sp), "at": today().isoformat()}
+           "sha": sha(sp), "lines": lines_sha(s), "at": today().isoformat()}
     if thesis is not None:
         th = [str(x).strip() for x in (s.get("spine") or {}).get("thesis") or [] if str(x).strip()]
         if not 1 <= thesis <= len(th):
@@ -123,7 +131,8 @@ def owner_gate(cd: Path, sid: str, skip: str | None) -> str | None:
 def owner_drift(cd: Path, sid: str) -> str | None:
     v = owner_verdict(cd, sid)
     sp = cd / "05-scripts" / f"{sid}.json"
-    if v and v["verdict"] != "rejected" and sp.is_file() and v.get("sha") and v["sha"] != sha(sp):
+    if v and v["verdict"] != "rejected" and sp.is_file() and v.get("sha") and v["sha"] != sha(sp) \
+            and v.get("lines") != lines_sha(load(sp)):
         return f"{sid} changed after the owner's {v['verdict']} on {v['at']}: if a line they read changed, ask again"
     return None
 
@@ -288,6 +297,15 @@ def next_action(cd: Path, stage_report, lint_fails) -> dict:
                     run=f"mvf voice {sid}", ref="references/07-production.md#tool")
     projs = sorted(p.parent for p in vdir.glob("*/mvf.json")) if vdir.is_dir() else []
     if not projs:
+        dr = vdir / "direction.json"
+        directed = {k for k, v in (load(dr).get("beats") or {}).items() if v != "custom"} if dr.is_file() else set()
+        todo = shots.missing(s, directed)
+        if todo:
+            return _act("agent", f"write the shot list of {sid}: each beat's `shots` as {{size, subject, fill, angle, "
+                        f"move, on, place, view}} (missing in {', '.join(todo)}), then lint it",
+                        run=f"mvf lint {sid}", ref="references/07-production.md#the-shot-list",
+                        why="parallel scene agents match when each is held to sizes and times it can measure; "
+                            "a beat a shot list cannot help is answered in warn_notes.SH0")
         return _act("agent", f"scaffold {sid} on each canvas", run=f"mvf scaffold {sid}", ref="references/07-production.md")
     for proj in projs:
         rel = proj.relative_to(cd / "07-video")

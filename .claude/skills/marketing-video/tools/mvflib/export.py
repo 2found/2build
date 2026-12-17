@@ -37,7 +37,9 @@ def render(proj: Path, draft: bool = False) -> Path:
         tail = log.read_text()[-2000:]
         raise SystemExit(f"render failed (see {log}):\n{tail}")
     silent = silent_by_design(load(proj / "timeline.json")) if (proj / "timeline.json").is_file() else False
-    return master_audio(raw, proj / "renders/master.mp4", silent=silent)
+    out = master_audio(raw, proj / "renders/master.mp4", silent=silent)
+    raw.unlink()  # the master carries the same picture; two copies cost ~250 MB a render
+    return out
 
 
 def master_audio(src: Path, out: Path, lufs: float = -14.0, silent: bool = False) -> Path:
@@ -303,12 +305,14 @@ def export(campaign_dir: Path, proj: Path, platforms: list[str], draft: bool = F
     from . import viewer
     from .scaffold import geometry
     try:
-        from . import picture
+        from . import continuity, picture
     except ImportError as e:  # numpy is optional for export: the picture checks need it, the cut does not
         rep.warn("PX0", proj.name, f"picture checks skipped ({e}); `pip install numpy` to run them")
     else:
         geo = geometry(meta["canvas"], platforms)
-        rep.extend(picture.check(master, tl, ((geo["cap_top"] - 12) / geo["H"], (geo["cap_top"] + 2 * geo["cap_size"] + 40) / geo["H"])))
+        band = ((geo["cap_top"] - 12) / geo["H"], (geo["cap_top"] + 2 * geo["cap_size"] + 40) / geo["H"])
+        rep.extend(picture.check(master, tl, band))
+        rep.extend(continuity.check(master, tl, script, band, proj / viewer.KEYFRAME_AT))
     if not draft:
         viewer.check(proj, rep)
         viewer.score_check(proj, rep)

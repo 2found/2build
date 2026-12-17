@@ -87,11 +87,33 @@ reference, Meta's Reels publishing guide, LinkedIn Help a548372 and a1311816.
     more: the subject is small in an empty frame. 13 of the 14 most-viewed
     references of two campaigns measured 7–49%; three cuts with every figure under a
     third of the frame height measured 61–81%.
+  - PX7: a planned shot whose colours sit more than 0.15 (a per-channel
+    distance; a flat grey turned red is 0.36) from the rest of its named
+    `place`, or from the key frame in the key frame's place: a scene agent
+    drifted, or the shot's `place` is wrong. Shots with no place are not
+    compared: on 28 delivered cuts every beat that far from the rest of its
+    video was a change of place or light (2026-12-17).
+  - PX8: a shot planned MS or closer whose middle frame is 60% or more one
+    flat colour: planned close, rendered small.
   The caption rows are masked: captions change on every word and are not action.
 - **The cold viewer** (WARN): VW1 when no `review/viewer-vN.md` has a verdict,
   or the latest is `UNVERIFIABLE`; VW2 when a `FIX` verdict names red items
   that `review.json` has no issue for within 1.5 s; RV2 when `review.json` has
   no `score`, or one above the viewer's ([07-review](07-review.md#cold-viewer)).
+
+## Copy per channel
+- The caption opens with its own hook line: a claim, question or stake that
+  makes a stranger need the video. It is never the spoken hook said again
+  ([05-script](05-script.md): the caption is a second hook).
+- Then 3-5 relevant hashtags (X: 0-2, as the table says).
+- **TikTok:** the caption carries no link, because TikTok links do not click.
+  Keep any URL out of `caption.txt`: the link goes in the pinned comment the
+  Poster adds after posting (the team import moves a caption URL into the
+  post's `link`).
+- **X and Facebook:** the link goes at the end of the text.
+- On the Marketing desk, `cover.jpg` and the spot frames become the owner's
+  cover choices; the owner may also pick a TikTok sound there. Keep
+  `cover_at` honest, since the cover is what the viewer sees first.
 
 ## AI labels
 `delivery.json` carries `ai_disclosure`, and export notes it per platform.
@@ -100,11 +122,14 @@ reference, Meta's Reels publishing guide, LinkedIn Help a548372 and a1311816.
   narrator (a clone, designed or preset voice).
 - Illustration, texture, thumbnails and caption help do not need it on
   YouTube. On TikTok it is recommended for any generated art.
-- Where the label says ON, the user sets it at upload: TikTok "AI-generated
-  content", YouTube Studio "Altered or synthetic content".
+- The switch is the owner's call (owner, 2026-12-13). The hand-off says which
+  platforms ask for it (TikTok "AI-generated content", YouTube Studio
+  "Altered or synthetic content"); no agent, the one that posts included,
+  switches it on by itself. It is off by default: a posting agent switches
+  it off when the composer shows it on, and on only when the owner asks.
 - X has no toggle. Say it in the post when the synthetic part could mislead.
 
-Never hide a required label.
+Never hide from the owner what `ai_disclosure` says.
 
 ## Tool
 - `mvf export <proj>` renders, masters, encodes and QAs for the script's
@@ -125,7 +150,7 @@ handles). Posting notes:
   link.
 - **YouTube:** use `title.txt`, `description.txt` and `tags.txt`. A link in a
   Shorts description does not click, so pin a comment. Long-form also gets
-  `thumbnail.jpg`, the chapters, and the AI label when `ai_disclosure` says
-  so.
+  `thumbnail.jpg` and the chapters; name what `ai_disclosure` says for the
+  owner to decide.
 
 Nothing is uploaded by this flow.

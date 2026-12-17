@@ -75,6 +75,12 @@ second is advice to overrule when the scene calls for it.
   the CTA.
 - **Build to the key frame** (`review/keyframe.jpg`, once it exists): the same
   place, light, figure size and lettering.
+- **Shoot the planned shots.** Your beat's Shots cell in STORYBOARD.md gives
+  each shot's size, subject, fill (the subject's share of the frame height),
+  angle, move and the word it cuts on. Snapshot each shot and check the
+  subject reaches its fill. A shot in a named place uses that place's shared
+  code and view, never a redrawn copy. A shot you change is a line in your
+  report.
 - **Something visibly changes every few seconds.** The picture tells the beat
   with the sound off.
 
@@ -98,8 +104,16 @@ tokens, and agents crossed 150k at a median of 26 tool calls.
 npx hyperframes lint
 npx hyperframes snapshot --at <t1>,<t2>,<t3>     # absolute times inside your slot (STORYBOARD.md)
 ```
+A scene built on `assets/kit/lt3d.js` gives each view its shot's size
+(`frame: { <card>: "MS" }`) and also runs `npx hyperframes check --range
+<start>,<end> --no-craft --no-contrast`: a `console_error` starting
+`lt3d <your beat>` is a view whose subject is under its size. Fix it before
+you snapshot.
 Lint reports `gsap_timeline_not_registered` once in `index.html`, at the
 kit's `ghosts` helper. That timeline is driven by its layer's; leave it.
 Look at the PNGs (`.hyperframes/artifacts/snapshots/`): the first and last
-frames, each landing word, and the caption band. Report what you built, the
+frames, each landing word, and the caption band. Open them as one sheet, which
+costs what one frame does: `ffmpeg -loglevel error -y -pattern_type glob -i
+'<snapshot dir>/frame-*.png' -vf scale=540:-2,tile=4x1 review/<beat>-sheet.jpg`;
+open a single PNG only to read small lettering. Report what you built, the
 times you looked at, and anything you could not do.

@@ -45,13 +45,17 @@ def _date(s):
     return f"{s[:4]}-{s[4:6]}-{s[6:]}" if s and len(s) == 8 else s
 
 
-def frames(url: str, out: Path, seconds: float = 3.0) -> list[str]:
-    """Download once into its own dir, then the first `seconds` as 4 fps frames + a sheet."""
+def frames(url: str, out: Path, seconds: float = 3.0, keep: bool = False) -> list[str]:
+    """Download once into its own dir at 480p or less (the sheets are 270 px a tile), cut the first `seconds` as
+    4 fps frames + a sheet, a contact sheet and `still.jpg` (2 s in, the reviewer's yardstick), then delete the video
+    unless `keep`: a full-quality download of every top video cost 3-4 GB a campaign for these few pictures."""
     out.mkdir(parents=True, exist_ok=True)
     vid = out / "video.mp4"
     if not vid.exists():
-        r = ytdlp(["-q", "--no-warnings", "-f", "mp4/best", "-o", str(vid), url], 600)
+        r = ytdlp(["-q", "--no-warnings", "-f", "bv*", "-S", "res:480,ext:mp4", "-o", str(vid), url], 600)
         if r.returncode or not vid.exists():
+            for part in out.glob("video.mp4*"):  # a killed download leaves its .part behind
+                part.unlink()
             raise SystemExit(f"yt-dlp download failed for {url}: {r.stderr.strip()[-400:]}")
     pr = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of",
                          "csv=p=0", str(vid)], capture_output=True, text=True)
@@ -65,7 +69,19 @@ def frames(url: str, out: Path, seconds: float = 3.0) -> list[str]:
     subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(vid),
                     "-vf", f"fps=1/2,scale={tile_width(W, H, 8, 4, 200)}:-2,tile=8x4:padding=4", "-frames:v", "1",
                     str(out / "contact.jpg")], check=True)
+    still(vid, out / "still.jpg")
+    if not keep:
+        vid.unlink()
     return [str(out / "hook-sheet.jpg"), str(out / "contact.jpg")]
+
+
+def still(vid: Path, out: Path) -> None:
+    """One frame 2 s in (the first one if the video is shorter), 560 px high."""
+    for at in ("2", "0"):
+        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-ss", at, "-i", str(vid), "-vf",
+                        "scale=-2:560", "-frames:v", "1", str(out)], capture_output=True)
+        if out.is_file():
+            return
 
 
 def add(campaign_dir: Path, urls: list[str], with_frames: bool, note: str | None) -> list[dict]:

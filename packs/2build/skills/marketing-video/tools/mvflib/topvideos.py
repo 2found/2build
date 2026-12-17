@@ -100,13 +100,16 @@ def tiktok_search(query: str, scope: str) -> str:
 
 def reading_frames(url: str, out: Path, length: float | None) -> list[str]:
     """The whole video as up to 4 sheets of 3x3 frames, large enough to read on-screen text, in order."""
-    frames_of(url, out)  # downloads video.mp4 once and cuts the hook sheet
+    frames_of(url, out, keep=True)  # downloads video.mp4 once and cuts the hook sheet and the still
     for old in out.glob("read-*.jpg"):
         old.unlink()
     fps = min(0.5, 36 / length) if length else 0.5
-    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(out / "video.mp4"), "-vf",
-                    f"fps={fps:.4f},scale=480:-2,tile=3x3:padding=4", "-frames:v", "4", str(out / "read-%d.jpg")],
-                   check=True)
+    try:
+        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(out / "video.mp4"), "-vf",
+                        f"fps={fps:.4f},scale=480:-2,tile=3x3:padding=4", "-frames:v", "4", str(out / "read-%d.jpg")],
+                       check=True)
+    finally:
+        (out / "video.mp4").unlink(missing_ok=True)  # the sheets and still.jpg are all a later stage reads
     return [str(out / "hook-sheet.jpg"), *map(str, sorted(out.glob("read-*.jpg")))]
 
 

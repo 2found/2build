@@ -1,4 +1,5 @@
-"""A channel: the folder a series of campaigns lives in, <repo>/marketing/channels/<channel>/.
+"""A channel: the folder a series of campaigns lives in, <marketing>/channels/<channel>/ (<marketing> is
+<repo>/marketing, or $MVF_MARKETING_DIR when a host keeps the marketing folder elsewhere).
 
   AGENTS.md, README.md     rules for agents (CLAUDE.md links to AGENTS.md) and the overview for people
   docs/                    bible, production workflow, decisions (Proposed until Decided)
@@ -14,7 +15,7 @@ import json
 import os
 from pathlib import Path
 
-from .common import TOOLS, dump, load, project_root
+from .common import TOOLS, dump, load, marketing_dir
 from . import library
 
 TEMPLATES = TOOLS / "templates/channel"
@@ -26,7 +27,7 @@ ABOUT = ("The channel's product pack for mvf: `mvf init --channel {channel}` cop
 
 
 def path(name: str) -> Path:
-    return project_root() / "marketing/channels" / library.slug(name)
+    return marketing_dir() / "channels" / library.slug(name)
 
 
 def campaigns_dir(chd: Path) -> Path:

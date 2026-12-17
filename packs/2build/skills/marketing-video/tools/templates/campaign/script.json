@@ -53,7 +53,7 @@
       "vo": "",
       "onscreen": "",
       "visual": "first value by 6 s: the real product screen, its name in frame, pushed in on the control that matters",
-      "shots": ["the planned visible changes inside this beat (cut, push, reveal); the pacing check counts them"],
+      "shots": ["the planned visible changes inside this beat (cut, push, reveal); the pacing check counts them. The produced script sizes them: {\"size\": \"CU\", \"subject\": \"the control that matters\", \"on\": \"a spoken word\"} (references/07-production.md#the-shot-list)"],
       "facts": [
         "F1"
       ],

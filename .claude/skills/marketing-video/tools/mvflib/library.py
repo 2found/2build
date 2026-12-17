@@ -18,12 +18,10 @@ import json
 import os
 import re
 import shutil
-import subprocess
-import sys
 import unicodedata
 from pathlib import Path
 
-from .common import dump, load, local_dir, today
+from .common import clone, dump, load, local_dir, today
 
 HISTORY = "history.jsonl"
 SAVED = "saved.json"
@@ -86,9 +84,7 @@ def _put(src: Path, dst: Path) -> None:
             return _merge(src, dst)
         dst.unlink()
     if src.suffix.lower() in MEDIA:  # a copy-on-write clone costs no disk until one side changes
-        flag = "-c" if sys.platform == "darwin" else "--reflink=auto"
-        if subprocess.run(["cp", flag, "-p", str(src), str(dst)], capture_output=True).returncode == 0:
-            return
+        return clone(src, dst)
     shutil.copy2(src, dst)
 
 

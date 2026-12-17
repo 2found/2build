@@ -112,6 +112,17 @@ def tile_width(W: int, H: int, cols: int, rows: int, cap: int = 240) -> int:
     return max(80, min(cap, w - w % 2))
 
 
+def clone(src, dst) -> None:
+    """Copy a file as a copy-on-write clone where the disk allows it (APFS, btrfs, XFS): no space is used until one
+    side changes. Media is copied into every campaign and project, so a plain copy doubled the disk each time."""
+    import shutil
+    import subprocess
+    import sys
+    flag = "-c" if sys.platform == "darwin" else "--reflink=auto"
+    if subprocess.run(["cp", flag, "-p", str(src), str(dst)], capture_output=True).returncode:
+        shutil.copy2(src, dst)
+
+
 def load(path: Path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
@@ -140,6 +151,13 @@ def project_root(start: Path | None = None) -> Path:
         if (d / ".babysit").is_dir() or (d / ".git").exists():
             return d
     return p
+
+
+def marketing_dir() -> Path:
+    """The marketing folder (channels/<channel>/<slug>/ campaigns live under it): $MVF_MARKETING_DIR when set, so a
+    host that keeps one marketing folder for the team runs mvf from any directory; else <repo>/marketing."""
+    env = os.environ.get("MVF_MARKETING_DIR", "").strip()
+    return Path(env).expanduser().resolve() if env else project_root() / "marketing"
 
 
 def local_dir(start: Path | None = None) -> Path:

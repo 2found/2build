@@ -62,7 +62,8 @@ class Layout(unittest.TestCase):
         with d:
             cd = campaign(root)
             gi = (cd / ".gitignore").read_text()
-            for line in ("extensions/", "voices/", "08-delivery/", "07-video/*/takes/", "07-video/*/recordings/"):
+            for line in ("extensions/", "voices/", "08-delivery/", "07-video/*/takes/", "07-video/*/recordings/",
+                         "07-video/*/*/review/**/*.png"):
                 self.assertIn(line, gi)
             mvf(root, "extensions", "init")
             local = root / ".babysit/marketing-video"

@@ -141,6 +141,20 @@ A number or a comparison is a relation, and a relation can be shown. The line
   or a large pose change. A 43 s cut with nine shots (about 5 s each, one
   frame held 9 s) was "about half as dense as a short needs" to its cold
   viewer, who scored it 4.
+- **A camera that travels can replace most cuts.** In a scene that stays in
+  one place, move to the next framing instead of cutting to it. A
+  move counts as the picture change. One channel built in this style (20
+  videos, about 37,000 frames, measured 2026-12; a reference to check our own
+  cuts against, not a rule) averaged one move every 6 s and a median of 3 hard
+  cuts a video:
+  - a move takes 1–1.3 s on an eased curve and then drifts on, never to a dead stop;
+  - most moves are a push or a pull;
+  - a hard cut is used only for a change of place, on an impact, and the next shot is already moving the same way;
+  - framings are linked by a near layer sweeping across (a `fill` layer at small `z`), a fast `whip`, following a walking character, a push onto the object the line names, a crane back to show scale, or a cut on action.
+  With the layered rig this is a `cam` drift plus chained `keys` punch-ins
+  with no hold between them; in a room built in 3D (`lt3d.js`,
+  [07-production](07-production.md#a-place-built-once-filmed-from-several-sides))
+  it is `S.go` then `S.drift`, and `S.cut` for a change of side.
 - **The peak gets the biggest picture.** The same cut built its voice to the
   asteroid strike and showed a few brown dots, and the viewer named that the
   moment they would leave. Give the story's peak the frame's full width,

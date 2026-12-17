@@ -96,6 +96,35 @@ What the checks refuse:
 - Motion, devices, cut rhythm, key moments and the cliché test are in
   [07-craft](07-craft.md).
 
+## The shot list
+Before the scaffold, after the owner's word, write each beat's `shots` in
+the script as sized shots, the numbers a scene agent can check on its own
+snapshot. `mvf next` asks for it, and the storyboard prints it.
+
+```json
+"shots": [{"size": "WS", "subject": "the dock at night", "place": "dock", "view": "wide"},
+          {"size": "CU", "subject": "Lan's face", "fill": 0.7, "angle": "low", "move": "push",
+           "on": "never", "place": "dock", "view": "reverse"}]
+```
+- `size`: ECU, CU, MCU, MS, MWS, WS or EWS (extreme close-up to extreme
+  wide). `fill` is the subject's share of the frame height; it defaults from
+  the size (CU 0.7, MS 0.45, WS 0.2).
+- `angle`: eye, low, high, top, ots (over the shoulder), pov or dutch.
+  `move` is free text (push, pan-left, hold).
+- `on` is the spoken word the shot cuts in on; the others share the beat's
+  time evenly. The first shot opens the beat.
+- `place` and `view` name a place in the shared drawing code and one of its
+  camera setups (below). The continuity check compares a shot only with the
+  others in its place.
+- A plain string is still a planned change that the pacing check counts. A
+  beat that `direction.json` directs plans its shots there. Answer
+  `warn_notes.SH0` when a video needs no list.
+- Lint: SH1 for a shot that cannot be built as written, SH2 when under a
+  quarter of the sized shots are a medium shot or closer, SH3 when three cuts
+  in a row keep one size from one setup. On the render, PX7 flags a shot
+  unlike the rest of its named place (or the key frame), and PX8 flags a
+  shot planned close that comes out small ([08](08-delivery.md)).
+
 ## The key frame
 Settle the look on one frame before building every scene.
 - Pick the beat the video turns on, at its hardest moment to draw. When the
@@ -235,6 +264,59 @@ the cut 6: "faceless silhouettes where reactions are the story".
   wide shot of small figures tells where people stand, not what they feel.
 - One feeling per beat, changed on its word. A crowd is a few varied figures
   in front and silhouettes behind, never one design copied in a row.
+
+### A place built once, filmed from several sides
+A place that holds more than one shot is drawn once in the shared code,
+like a character, and filmed from named views, never redrawn per scene,
+since parallel scene agents each drawing it would give one place several
+looks.
+- The place's file exports its layers (far, mid, floor, near, light) and a
+  `views` map. Each view is a camera setup on those same layers (a scale, a
+  focus point and which layer sits nearest), so `wide`, `reverse` and
+  `close-<subject>` are three framings of one place.
+- **A room filmed from more than one side** is built in CSS 3D with
+  `assets/kit/lt3d.js` (the scaffold ships it; its header is the API): flat
+  2D drawing on planes and boxes, figures as cards that turn to face the
+  lens, the camera one object the timeline tweens. Ep 6 of a chibi series
+  built a bamboo room once and filmed it wide, low, over the shoulder and
+  up the stair (2026-12-17). What it taught:
+  - Place every view with `S.check(view)` before the first snapshot: each
+    figure's lens scale `p`, screen centre, height and `fill` (its share of
+    the frame height). `p` of 50 means the figure is at or behind the lens;
+    aim for 1.2–3.
+  - Give each view its shot's size: `frame: { ba: "MS" }` (or a fill share).
+    `S.views` logs a console error when the subject fills under 0.9 of that
+    size, and `npx hyperframes check` fails on it. In ep 6 the cold viewer's
+    main item was a subject too small, found after every scene was built;
+    that fix round cost about 485k tokens.
+  - A change of side is a cut (`S.cut`). A tween between two sides walks
+    the lens through the walls and the figures.
+  - Cards always show their front, so an over-the-shoulder shot draws the
+    near person as a silhouette (`back: true`) at the frame edge. The rig
+    darkens and blurs it (`back: { dim, blur }`, blur in screen px, default
+    10): only darkened, its eye still showed and it read as facing the lens.
+    Never set its CSS filter by hand: a blur in the card's own pixels shrank
+    by `rez` on screen, and 5px at `rez: 6` left the face readable.
+  - A card is rasterized at its layout size, then magnified: at p 3 it
+    went soft and blocky. `S.views` lays each card out `rez` times bigger,
+    one more than its closest view's `p` (3 to 8). Set `rez` yourself only
+    for a card a drift takes closer than any view.
+  - Something right at the lens (his fist in a point-of-view shot) is a 2D
+    layer over the set with its edge leaving the frame: as a 3D card it
+    either floated or sank into the floor plane.
+  - Push in on a card by moving the camera, never by scaling the card: the
+    rig keeps the outline's px (`--lw = 1/p`). Without it, a push to p 2.8
+    doubled a 10 px outline into a solid mass.
+- **A reverse shot turns the camera, not the world.** The far wall becomes
+  what was behind the camera, the light keeps its side in the world (so it
+  crosses the screen), and the two people keep their screen sides across
+  the cut (the 180° line): if Lan looks right in the wide, she looks right
+  in her close-up. So the reverse stands on the wide's side of the line
+  between them, over a shoulder: a camera swung 180° behind them swaps
+  their sides.
+- Name the place and view in the shot list. The continuity check compares
+  shots only inside a named place, so a shot with no `place` is never
+  checked for drift.
 
 ## Art
 Art supports a coded scene and never replaces it (Bar). Reach for it only

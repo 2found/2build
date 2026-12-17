@@ -3,6 +3,7 @@ what the video is for), never the script or the plan, and writes a verdict with 
 the plan sees the plan in the frames; one who did not sees the video."""
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
@@ -49,18 +50,23 @@ def openers(video: Path, out: Path) -> Path:
 
 
 def references(cd: Path, out: Path) -> tuple[Path | None, list[str]]:
-    """One frame, 2 s in, of the most-viewed research videos that were downloaded (03-research/top/<id>/video.mp4):
-    what the audience's feed already looks like. Never shown in the video; a reviewer's yardstick only."""
+    """One frame, 2 s in, of the most-viewed research videos that were downloaded (03-research/top/<id>/still.jpg,
+    or the video.mp4 an older campaign kept): what the audience's feed already looks like. Never shown in the video;
+    a reviewer's yardstick only."""
     rows = []
-    for v in (cd / "03-research/top").glob("*/video.mp4"):
-        meta = v.parent.parent / f"{v.parent.name}.json"
+    for d in (cd / "03-research/top").glob("*/"):
+        v = d / "still.jpg" if (d / "still.jpg").is_file() else d / "video.mp4"
+        if not v.is_file():
+            continue
+        meta = d.parent / f"{d.name}.json"
         m = load(meta) if meta.is_file() else {}
         rows.append((int(m.get("views") or m.get("view_count") or 0), v))
     rows = sorted(rows, key=lambda x: -x[0])[:REFS]
     tiles, notes = [], []
     for k, (views, v) in enumerate(rows):
         t = out.parent / f"{out.stem}-{k}.jpg"
-        r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-ss", "2", "-i", str(v), "-vf",
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                            *(["-ss", "2"] if v.suffix == ".mp4" else []), "-i", str(v), "-vf",
                             "scale=-2:560", "-frames:v", "1", str(t)], capture_output=True)
         if r.returncode == 0 and t.is_file():
             tiles.append(t)
@@ -79,6 +85,7 @@ def references(cd: Path, out: Path) -> tuple[Path | None, list[str]]:
 
 
 KEYFRAME = "review/keyframe.jpg"
+KEYFRAME_AT = "review/keyframe.json"  # {"at": second}: the continuity check holds the key frame's place to it
 KEY_W, KEY_H = 1600, 960  # the sheet's width and this video's frame height: large enough to judge a face
 
 
@@ -112,6 +119,7 @@ def keyframe(cd: Path, proj: Path, at: float) -> tuple[Path, list[str]]:
     if r.returncode or not pngs:
         raise SystemExit(f"snapshot failed (see {log}):\n{log.read_text()[-1500:]}")
     res = beside(pngs[0], cd, proj / KEYFRAME)
+    (proj / KEYFRAME_AT).write_text(json.dumps({"at": at}) + "\n", encoding="utf-8")
     shutil.rmtree(tmp, ignore_errors=True)
     return res
 

@@ -6,7 +6,7 @@ import json
 import math
 import re
 
-from . import craft, timing
+from . import craft, shots, timing
 from .checks import trend_age, STALE_DAYS
 from .common import APPLY_BENEFITS, CAMPAIGN_PLATFORMS, ID_RE, LIB, PLATFORMS, Report, copy_kind, family, hashtags, words, x_weight
 from .material import RIGHTS, SHOWABLE, SHOWN, SIGNAL_DAYS, signal_age
@@ -109,6 +109,11 @@ def lint(script: dict, campaign: dict, refs: dict, manifest: dict | None = None,
         if b.get("role") not in ROLES:
             r.warn("S1", f"{sid}.{b.get('id')}", f"role {b.get('role')!r} is not one the checks know ({sorted(ROLES)}): "
                    "fine if it is yours, but value, setup and CTA timing are then not measured on it")
+        flat = lambda s: " ".join(re.sub(r"\W", " ", str(s).lower()).split())
+        for kw in b.get("keys") or []:
+            if flat(kw) and flat(kw) not in flat(b.get("vo") or "") and flat(kw) not in flat(b.get("onscreen") or ""):
+                r.warn("K3", f"{sid}.{b.get('id')}", f"key {kw!r} is in neither this beat's vo nor its onscreen, so it lights "
+                       "nothing: use the words as written (a key lights every word of the caption run that spells it)")
     if beats[0].get("role") != "hook":
         r.fail("S1", f"{sid}.{beats[0].get('id')}", "the first beat is the hook (role: hook)")
     if not str(script.get("value", "")).strip():
@@ -576,10 +581,7 @@ def _body(script, tl, sid, brand, refs, campaign, r: Report):
         if not str(b.get("visual", "")).strip():
             r.warn("V1", where, "visual is empty: say what the viewer sees (the real screen, the person, the object)")
         dur = t["end"] - t["start"]
-        shots = max(1, len(b.get("shots") or []))
-        if dur / shots > 4.0:
-            r.warn("V2", where, f"{dur:.1f}s on {shots} shot(s): plan a visible change about every 3.5s (cut, push, "
-                   "reveal). List the planned changes in the beat's `shots`; never split a sentence to pass this")
+        shots.check_beat(b, dur, where, r)
         on = words(b.get("onscreen") or "")
         if on and len(on) > 3.0 * dur:
             r.warn("V3", where, f"{len(on)} on-screen words in {dur:.1f}s: unreadable; ≤ 3 words/s")
@@ -591,6 +593,7 @@ def _body(script, tl, sid, brand, refs, campaign, r: Report):
                 r.fail("A1", where, f"unknown art {aid} (07-video/art/art.json)")
             elif job.get("use") == "reference":
                 r.fail("A1", where, f"art {aid} is a reference sheet: it is never shown")
+    shots.check_video(beats, sid, r)
     if len(brand_beats) > 1:
         r.warn("B1", sid, f"brand spoken in {len(brand_beats)} body beats ({', '.join(brand_beats)}): ad-feel; "
                "let the product appear on screen, say its name once")

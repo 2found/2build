@@ -190,7 +190,10 @@ the script). Control scripts (`ctl-…`) skip the key, thesis and turn checks.
   at the line's end and the bed ducked a further 6 dB over the hold, unless a
   cue already sits there or the shot sets `key_sfx: false`.
   ([07-craft](07-craft.md#key-moments)). `keys` is something else: caption
-  word highlights.
+  word highlights. A key lights every word of each run of the voice that
+  spells it, so write it as the voice says it ("MỘT KẺ THUA", not "28" for
+  "hai mươi tám"); K3 warns on a key in neither the beat's `vo` nor its
+  `onscreen`.
 - **Thesis wordings.** `spine.thesis` holds 2–3 wordings of the payoff line,
   each with a different verb or stance (TH0). `mvf sheet` shows them, the owner
   picks one with `mvf approve <sid> --thesis N`, and the picked wording must be
@@ -267,7 +270,9 @@ so only live candidates remain. The keys the tool reads:
   ([formats](formats.md)); leave it out on every other beat.
 - `shots` lists the visible changes planned inside a beat (a cut, a push, a
   reveal); the pacing check counts them, so a long spoken sentence stays one
-  beat.
+  beat. A candidate script may list them as words; the produced one gets a
+  sized shot list after the owner's word
+  ([07-production](07-production.md#the-shot-list)).
 - `warn_notes` answers WARNs, keyed by code (`"V2"`) or by code and place as
   lint prints it (`"U1 s01[H2]"`).
 - Words this audience already knows (a country, the title they search for)

@@ -323,12 +323,39 @@ class Captions(unittest.TestCase):
         self.assertNotIn("00:00:00,500 --> 00:00:00,500", cue)
         self.assertIn("twenty four", cue)
 
+    def test_japanese_lines_split_at_their_own_punctuation(self):
+        # A Japanese line has no spaces: it was one token, so the whole sentence was one caption.
+        m = copy.deepcopy(MANIFEST)
+        m["cues"][1]["words"] = [{"w": w, "s": i * 0.5, "e": i * 0.5 + 0.4}
+                                 for i, w in enumerate(["ラインの一言より", "名前入りのカードを", "開いた瞬間も", "わかる"])]
+        s = script()
+        s["beats"][1]["vo"] = "ラインの一言より、名前入りのカードを。開いた瞬間も、わかる。"
+        g = caption_groups(timing.build(timing.variant(s, None), m), s)
+        texts = ["".join(t["text"] for t in x["tokens"] if t["text"][0] in "ラ名開わ") for x in g]
+        texts = [x for x in texts if x]
+        self.assertEqual(texts, ["ラインの一言より、", "名前入りのカードを。", "開いた瞬間も、", "わかる。"])
+
     def test_a_group_never_shows_before_its_beats_cut(self):
         tl = timing.build(timing.variant(script(), None), MANIFEST)
         g = caption_groups(tl, script())
         b1 = tl["beats"][1]
         first = next(x for x in g if x["tokens"][0]["s"] >= b1["start"])
         self.assertGreaterEqual(first["s"], b1["start"])
+
+    def test_a_key_of_several_words_lights_each_of_its_words(self):
+        # keys were matched one word at a time, so "MỘT KẺ THUA" never lit anything: 598 caption words, 0 keys in one episode.
+        s = script()
+        s["beats"][0]["keys"] = ["INBOX IS"]
+        tl = timing.build(timing.variant(s, None), MANIFEST)
+        toks = [t for x in caption_groups(tl, s) for t in x["tokens"]]
+        lit = {t["text"]: t["key"] for t in toks[:4]}
+        self.assertEqual(lit, {"Your": False, "inbox": True, "is": True, "lying.": False})
+
+    def test_a_key_the_beat_never_says_or_shows_warns(self):
+        s = script()
+        s["beats"][0]["keys"] = ["CẢNH MƯỜI", "inbox"]
+        k3 = [i for i in lint(s, CAMPAIGN, REFS).items if i["code"] == "K3"]
+        self.assertEqual([i["msg"].split("'")[1] for i in k3], ["CẢNH MƯỜI"])
 
     def test_groups_keep_punctuation_and_cap_three_words(self):
         tl = timing.build(timing.variant(script(), None), MANIFEST)
@@ -523,6 +550,7 @@ class Scaffold(unittest.TestCase):
             sp.write_text(json.dumps(script()))
             proj = scaffold(cd, sp, "9x16", "H1", None, ["tiktok", "x"])
             self.assertEqual(placeholders(proj), ["B01", "B02", "B03"])
+            self.assertIn("LT3D", (proj / "assets/kit/lt3d.js").read_text())  # the 3D set rig ships with every project
             (proj / "compositions/B02.html").write_text("<template><div id='root'>authored</div></template>")
             s = script()
             s["beats"][0]["vo"] = "Your inbox is lying to you every single morning."

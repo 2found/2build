@@ -17,9 +17,9 @@ or a long-form essay.
 
 **This skill sets the standards and the direction; the craft is yours.** It says
 what a video must achieve and what must never be broken, and passes on lessons
-from past campaigns. It does not prescribe a structure, a shot list, a look or
-an edit. Invent those for the product, the audience and the platform, and use
-whatever tool does it best.
+from past campaigns. It does not prescribe a structure, a look or an edit,
+and it asks for a shot list without choosing its shots. Invent those for the
+product, the audience and the platform, and use whatever tool does it best.
 
 **You own every step; `mvf` assists.** Its presets, recipes, effects and rig are
 shortcuts, and each has a raw form beside it: raw HTML or SVG plates and effects,
@@ -46,7 +46,7 @@ that wants one, and nothing asks for them
 ([07 Production](references/07-production.md#the-key-frame)).
 
 One campaign is one folder, `marketing/channels/<channel>/<slug>/` by
-default. Each stage leaves one artifact on disk, so the work survives a crash
+default (`$MVF_MARKETING_DIR` replaces `<repo>/marketing`: a host that keeps one marketing folder for the team sets it, with `$MVF_LIBRARY` for the library, and runs mvf from any directory). Each stage leaves one artifact on disk, so the work survives a crash
 and can be audited. The channel folder holds what every episode shares:
 `AGENTS.md`, a bible and production notes in `docs/`, owner decisions
 (`docs/03-decisions.md`: an open one follows its **Proposed** option until a
@@ -60,6 +60,16 @@ material, the history of every angle and script, formats and production code.
 `mvf init --subject` starts from it and a final `mvf export` saves into it.
 Read it with `mvf library`, never by opening earlier campaigns; once
 `mvf library check <campaigns dir>` says SAFE, the campaign folders can be deleted.
+
+The units have film names, and the files keep their own:
+
+| Film | Here | What it is |
+| --- | --- | --- |
+| show | channel, and a `series` in it | the cast, places, look and bible every episode shares |
+| episode | campaign (`campaign.json`) | one video and its stages |
+| scene | beat (`beats[]`, `B03`, `compositions/B03.html`) | one spoken line and the scene file that shows it |
+| shot | `beats[].shots` | one framing inside a beat: size, subject, angle, the word it cuts on ([shot list](references/07-production.md#the-shot-list)) |
+| set | `place` and its `view`s | a place drawn once in the shared code, filmed from named setups |
 
 ## How it runs
 The owner touches a campaign three times, and the agent does everything else.
@@ -107,7 +117,7 @@ pick the ideas yourself:
   at most four at once. Before they start, the key frame, `direction.json`,
   the shared drawing code (cast, places, helpers, fonts) and the scaffold
   are done and frozen. Each agent gets `SCENE_GUIDE.md`, the key frame, its
-  beat, the storyboard and the first and last frames of the beats beside
+  beat, the storyboard with its shot list and the first and last frames of the beats beside
   it. It writes only its own scene files, reads the shared ones, and asks
   for any shared change in its result instead of making it; you make it.
   It snapshots only its own beat and returns the snapshots. You lay every
@@ -186,7 +196,7 @@ checks expect.
 | 4 | strategy -> `04-strategy/angles.json` | 2-3 angles, each a benefit for a segment, standing on facts, checked fresh against the obvious videos and this owner's past ones | [04](references/04-strategy.md) |
 | 5 | script -> `05-scripts/<sid>.json` | 3 candidate scripts, each delivering its benefit early and in plain words, complete enough that a stranger can retell it, written from its ending, with 2-4 key moments, hook variants and platform copy; the kind of video and its channels from the [atlas](references/formats.md) | [05](references/05-script.md) |
 | 6 | pre-test -> `06-pretest/<round>/decision.json` | Micro Fish (or another honest test) picks one script and one hook, and strangers can retell what it told them; the owner reads the winner before production | [06](references/06-pretest.md) |
-| 7 | video -> `07-video/<sid>/` | one video: real product, the picture drawn in code (approved art only as its parts), measured audio, reviewed by looking, by a cold viewer who never read the plan, and judged by a simulated panel | [07](references/07-production.md), [craft](references/07-craft.md) |
+| 7 | video -> `07-video/<sid>/` | one video: a sized shot list, real product, the picture drawn in code (approved art only as its parts), measured audio, reviewed by looking, by a cold viewer who never read the plan, and judged by a simulated panel | [07](references/07-production.md), [craft](references/07-craft.md) |
 | 8 | delivery -> `08-delivery/<sid>-<canvas>/<platform>/` | the platform's specs, QA, captions, copy, AI labels | [08](references/08-delivery.md) |
 
 Open only the reference for the stage you are in, and only the sections you
@@ -243,8 +253,9 @@ stopped.
   file; trend sounds are added in the app.
 - **No AI likeness of a real person**, and never prompt an image model with a
   real person's name. Generated art is never the product UI, a logo or words.
-  Only approved art is shown. Realistic AI picture or voice gets the
-  platform's AI label.
+  Only approved art is shown. Realistic AI picture or voice is named in
+  the hand-off with the platform's AI label; the owner decides whether to set
+  it, and no agent switches it on by itself.
 - **Honest testing.** A pre-test records its true method: Micro Fish is a
   simulated panel, never "users", and agent readers are labelled as such. The
   winner beats a control written to lose, and the panel's retell, quoted,

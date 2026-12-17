@@ -1,6 +1,7 @@
 """Channels (mvflib/channel.py): a campaign lives in <repo>/marketing/channels/<channel>/<slug>/."""
 import json
 import os
+import shutil
 import sys
 import unittest
 from pathlib import Path
@@ -22,6 +23,54 @@ def write(p: Path, data) -> None:
 
 def read(p: Path):
     return json.loads(p.read_text())
+
+
+class MarketingDir(unittest.TestCase):
+    """$MVF_MARKETING_DIR and $MVF_LIBRARY put the campaigns and the library under a folder the host chose."""
+
+    def setUp(self):
+        self.d, self.root = repo()  # the working repo, which must stay empty
+        self.team = self.root.parent / (self.root.name + "-team")
+        self.team.mkdir()
+        self.env = {"MVF_MARKETING_DIR": str(self.team), "MVF_LIBRARY": str(self.team / ".mvf-library")}
+
+    def tearDown(self):
+        shutil.rmtree(self.team, ignore_errors=True)
+        self.d.cleanup()
+
+    def test_a_campaign_opens_under_the_marketing_dir_and_the_library_under_the_library_dir(self):
+        chd = self.team / "channels/acme"
+        write(chd / "pack/campaign.json", {"markets": ["VN"], "brand": {"names": ["Acme"]}})
+        r = mvf(self.root, "init", "ep1", "--product", "Acme", env=self.env)
+        self.assertIn(str(chd.resolve()), r.stdout)
+        self.assertTrue((chd / "ep1/campaign.json").is_file())
+        self.assertEqual(read(self.team / ".mvf-library/products/acme/campaign.json")["markets"], ["VN"])  # the pack synced
+        self.assertFalse((self.root / "marketing").exists())
+        self.assertFalse((self.root / ".babysit/marketing-video/library").exists())
+
+    def test_the_channel_flag_and_a_campaign_run_from_the_marketing_dir_itself(self):
+        mvf(self.root, "init", "ep1", "--product", "Acme", "--channel", "Hoả Long", env=self.env)
+        cd = self.team / "channels/hoa-long/ep1"
+        self.assertTrue((cd / "campaign.json").is_file())
+        r = mvf(self.team, "--campaign", str(cd), "status", env=self.env)  # no repo around the team folder
+        self.assertIn("ep1", r.stdout + r.stderr)
+
+    def test_unset_or_blank_keeps_the_repo_marketing_folder(self):
+        mvf(self.root, "init", "ep1", "--product", "Acme", env={"MVF_MARKETING_DIR": "  "})
+        self.assertTrue((self.root / "marketing/channels/acme/ep1/campaign.json").is_file())
+        self.assertEqual(channel.marketing_dir().name, "marketing")
+        self.assertEqual(channel.path("Acme").name, "acme")
+
+    def test_channel_path_follows_the_environment(self):
+        old = os.environ.get("MVF_MARKETING_DIR")
+        os.environ["MVF_MARKETING_DIR"] = str(self.team)
+        try:
+            self.assertEqual(channel.path("Hoả Long"), self.team.resolve() / "channels/hoa-long")
+        finally:
+            if old is None:
+                os.environ.pop("MVF_MARKETING_DIR")
+            else:
+                os.environ["MVF_MARKETING_DIR"] = old
 
 
 class Channel(unittest.TestCase):

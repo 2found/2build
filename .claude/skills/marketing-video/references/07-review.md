@@ -56,7 +56,7 @@ read it sees the video. `mvf viewer <proj>` writes `review/viewer-brief-vN.md`:
 1 fps frame sheets (each under 1 MP, the second stamped on each frame), the
 voice as heard with its times, the logline and what the video is for, the
 first two seconds at a larger size, and one frame each from the most-viewed
-videos research downloaded (`03-research/top/<id>/video.mp4`), as a yardstick
+videos research downloaded (`03-research/top/<id>/still.jpg`), as a yardstick
 for the level, not a look to copy. Nothing else: no script, plan or direction
 path. Give it to a fresh helper with no other context. It retells the video,
 names where it would swipe, checks each frame against the voice, for breaks
@@ -97,6 +97,10 @@ UNVERIFIABLE (VW1), or red items have no issue near their second (VW2).
   agent per scene on the strongest model only for a scene that must be
   redrawn. One cut spent four Opus agents (about a seventh of the campaign)
   enlarging subjects, and the score stayed 6.
+  Another (Kiếm Lai ep6) spent two agents, about 485k tokens, on every
+  framing red item plus a redrawn climax; the next viewer still scored 6
+  and named new items. After one round that leaves the score where it was,
+  accept the rest.
 - **Fix the class, not the seconds.** A red item names the seconds the viewer
   happened to sample; the same fault (a small subject, a repeated ground band,
   a label that repeats the caption) usually sits in beats nobody named. One

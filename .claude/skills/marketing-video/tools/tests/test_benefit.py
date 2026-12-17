@@ -180,5 +180,36 @@ class Transcript(unittest.TestCase):
         self.assertIn("1 could not be read", out.getvalue())
 
 
+    def test_a_downloaded_video_leaves_only_its_pictures(self):
+        import shutil
+        import subprocess
+        from mvflib import trendref
+        with tempfile.TemporaryDirectory() as d:
+            clip = Path(d, "src.mp4")
+            subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i",
+                            "testsrc2=s=180x320:r=10:d=5", "-pix_fmt", "yuv420p", str(clip)], check=True)
+            asked = []
+
+            def fake(args, limit=120):
+                asked.append(args)
+                shutil.copy2(clip, args[args.index("-o") + 1])
+                return subprocess.CompletedProcess(args, 0, "", "")
+            out = Path(d, "top", "x")
+            with mock.patch.object(trendref, "ytdlp", side_effect=fake):
+                sheets = topvideos.reading_frames("https://youtu.be/x", out, 5)
+            self.assertIn("res:480,ext:mp4", asked[0])  # small: the sheets are 270 px a tile
+            self.assertFalse((out / "video.mp4").exists())
+            self.assertTrue((out / "still.jpg").is_file())
+            self.assertTrue(all(Path(x).is_file() for x in sheets))
+
+            def broken(args, limit=120):
+                Path(args[args.index("-o") + 1] + ".part").write_bytes(b"x")
+                return subprocess.CompletedProcess(args, 124, "", "no answer after 600 s")
+            bad = Path(d, "top", "y")
+            with mock.patch.object(trendref, "ytdlp", side_effect=broken), self.assertRaises(SystemExit):
+                trendref.frames("https://youtu.be/y", bad)
+            self.assertEqual(list(bad.iterdir()), [])  # no .part left to fill the disk
+
+
 if __name__ == "__main__":
     unittest.main()

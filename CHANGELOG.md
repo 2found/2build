@@ -2,6 +2,24 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.142.0
+
+- marketing-video: a shot list in film terms. Each beat's `shots` takes `{size, subject, fill, angle, move, on, place, view}` (ECU to EWS). `mvf next` asks for it after the owner's approval; changing it does not void that approval. `mvf lint` checks it (SH1–SH3, V2). The storyboard shows it, and `mvf export` checks the render against it (PX7 drift by place or key frame, PX8 a close shot that is mostly one flat colour).
+- marketing-video: "a place built once, filmed from several sides". `templates/kit/lt3d.js` is a CSS 3D set rig that the scaffold copies to `assets/kit/`: flat 2D drawing on planes and boxes, figures on cards that turn to face the lens, the camera tweened by the scene timeline, and `S.cut` for a change of side.
+  - A card's `rez` is set from its closest view.
+  - A silhouette (`back: true`) is darkened and blurred in screen px.
+  - Each view can declare its subject's shot size (`frame: { ba: "MS" }`). A subject under 0.9 of that size logs a console error, so `npx hyperframes check` fails before a snapshot.
+- marketing-video: lint K3 warns about a caption key that is in neither the beat's `vo` nor its `onscreen`, so it lights no word. Caption keys now match by phrase.
+- marketing-video: less disk and fewer tokens.
+  - Top research videos download at 480p or less and are deleted after their sheets and `still.jpg` are cut.
+  - The raw render is removed once the master is written.
+  - Campaign media is copied as copy-on-write clones (`common.clone`).
+  - Review PNGs are gitignored in new campaigns.
+  - `$MVF_MARKETING_DIR` points `mvf` at a marketing folder outside the repo.
+- marketing-video: production, craft, review and delivery references gain the ep-6 lessons. The rig is documented in 07-production. 07-review notes that a fix round that leaves the score where it was ends the review: accept the rest.
+- autopilot: a rejected verification record no longer leaves a log that blocks a retry.
+- release: the Soot operating handover now points at the current 2agent docs and uses public data-pool knowledge search instead of the retired llms.txt mirror.
+
 ## 1.141.1
 
 - marketing-video: `mvf top-videos --platform tiktok` prints a one-time paste that writes the CloakBrowser `env.sh` per gathering agent (exports read from the browse skill's "CloakBrowser on request" block, session named after the folder), plus lines to wait for background jobs by their end notice and to close the browser with `close --restore mvf-research`.

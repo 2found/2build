@@ -4,8 +4,8 @@ campaign dir; every artifact has a check; every video is measured against the
 platform it ships to. Run from anywhere inside a campaign (or pass --campaign).
 
   init <slug> --product NAME [--channel C] [--series S] [--subject S] [--format F]   new campaign from templates
-                                    and the library, in <repo>/marketing/channels/<C or product>/<slug>
-                                    (--root DIR: in DIR/<slug>, no channel)
+                                    and the library, in <marketing>/channels/<C or product>/<slug>
+                                    (--root DIR: in DIR/<slug>; <marketing> = $MVF_MARKETING_DIR or <repo>/marketing)
   channel init <name> --product NAME   the channel folder's missing parts: AGENTS.md, docs/, pack/, brand/, metrics/
   format save <name> --from <sid> | ls      keep a series' look, captions, ambience, rigs, props and voice by name
   library [save|check DIR]          what earlier videos left (product pack, material, history, formats); save this
@@ -691,6 +691,8 @@ voices/
 07-video/*/*/assets/vo/
 07-video/*/*/assets/art/
 07-video/art/draft/
+# Review frames: full-size PNGs are working files; the JPG sheets are the record.
+07-video/*/*/review/**/*.png
 08-delivery/
 """
 
@@ -1081,7 +1083,7 @@ def cmd_keyframe(a):
     proj = proj_path(cd, a.proj)
     out, notes = viewer.keyframe(cd, proj, a.at)
     refs = f"this video's frame on top, the most-viewed references under it ({'; '.join(notes)})" if notes else \
-        "no reference video was downloaded (03-research/top/<id>/video.mp4), so the frame stands alone"
+        "no reference video was downloaded (03-research/top/<id>/still.jpg), so the frame stands alone"
     print(f"{out}\n{refs}. Look at it: is the place drawn, is the subject large, does the lettering read at phone size? "
           "Rework the frame until it holds up beside them, then build every scene to it.")
 
@@ -1199,7 +1201,7 @@ def main():
     p = sub.add_parser("init")
     p.add_argument("slug")
     p.add_argument("--product", required=True)
-    p.add_argument("--channel", help="the channel folder, <repo>/marketing/channels/<channel>/ (default: the product)")
+    p.add_argument("--channel", help="the channel folder, <marketing>/channels/<channel>/ (default: the product)")
     p.add_argument("--series", help="merge the channel's pack/series/<name>.json into campaign.json")
     p.add_argument("--root", help="the campaigns folder instead of a channel's (no channel skeleton, pack or series)")
     p.add_argument("--format", help="start from a saved format (`mvf format ls`)")
