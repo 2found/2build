@@ -286,9 +286,9 @@ goreleaser build --snapshot --clean
 node --test scripts/release-plan.test.mjs scripts/release-assets.test.mjs
 ```
 
-The 2found website is not updated by product releases or CI. After a release,
-sync its docs and downloads from a local `2found/2found.dev` checkout and deploy
-it explicitly, as its README describes.
+CI does not update the 2found website. Each release refreshes it as a
+post-release step: sync its docs and downloads from a local `2found/2found.dev`
+checkout, then deploy it ([RELEASE.md](../RELEASE.md#post-release-refresh-2founddev)).
 
 Main checks and release share one workflow run. Release calls the reusable
 Test workflow once, even without a version bump; PR tests stay read-only.
