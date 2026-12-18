@@ -29,9 +29,9 @@ translations) for AI and translationese tells; it is the Vietnamese edition of
 The agent picks it up when it writes or reviews Vietnamese, or type
 `/bbs:humanizer-vi`.
 
-`marketing-video` and `agent-first-docs` belong to the marketing step of the
-loop, not to product engineering. When 2market ships they move to its namespace
-and keep a `bbs:` alias.
+`marketing-video`, `agent-first-docs` and `niche-audit` belong to the market
+step of the loop, not to product engineering. When 2market ships they move to
+its namespace and keep a `bbs:` alias.
 
 ### Roles → commands
 
@@ -83,6 +83,7 @@ listing, so the agent never picks them up on its own — type the command.
 | Map the current architecture and design the next generation: diagrams, headroom, a scaling roadmap with measured triggers; `new` designs the smallest system for a product with no code yet ([guide](performance-and-architecture.md)) | `/bbs:architect` |
 | Evaluate external code | `/bbs:recon` |
 | Docs, quick start or marketing page built around one agent prompt; agent-readable Markdown | `/bbs:agent-first-docs` |
+| Find or audit a small-business niche for a one-person company or a product owner: growing market, customer words, trend check, brand gap; GO/WATCH/DROP with every claim sourced and the cheapest test first | `/bbs:niche-audit` (`find [<seed>]`, `audit <niche>`) |
 | Draw an image or cut one out locally (Qwen Image, RMBG-1.4; no account); marketing-video's `mvf art` uses it | `/bbs:image-gen` |
 
 Renamed, old commands still work: `release-prd` → `release`,
