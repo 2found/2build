@@ -6,7 +6,7 @@
 fixes issues. For UI work, it creates a prototype first. You can
 follow progress without reminding the agent to do each step.
 
-The pack contains 25 skills for product engineering and growth.
+The pack contains 26 skills for product engineering and growth.
 The companion `bbs` CLI keeps progress and evidence on disk.
 
 A 2found product. With [Soot](https://trysoot.com), powered by 2agent,
@@ -72,7 +72,7 @@ for that workflow.
 ## Full skill inventory
 
 <details>
-<summary>Browse all 25 skills and their packaged sizes</summary>
+<summary>Browse all 26 skills and their packaged sizes</summary>
 
 | Skill | Bytes | When to use |
 | --- | --- | --- |
@@ -88,6 +88,7 @@ for that workflow.
 | `implement` | 6951 | Implement a scoped code change from the user's request, an accepted plan.md, or ticket context. Use for feature work, bug fixes, endpoints, UI changes, integrations, and contained refactors. |
 | `investigate` | 1717 | Debug a failure before fixing it. Use when the user asks why something is broken, wants root cause analysis, or reports an error, regression, flaky test, crash, or unexpected behavior. |
 | `marketing-video` | 26798 | Plan and produce marketing videos for your own product on TikTok, YouTube (Shorts and long-form), Instagram and Facebook Reels, X and LinkedIn, for any product and any kind of video, from research to a script strangers can retell, art, voice, edit and per-platform files; you post them. |
+| `niche-audit` | 7417 | Find and audit a small-business niche for a one-person company (OPC) founder or a product owner, by starting from a growing market and not a hot product, reading what customers actually say, checking the trend with data and finding a brand gap; ends with a GO/WATCH/DROP verdict per niche, every claim sourced, and the cheapest test to run before spending money. |
 | `perf-audit` | 8156 | Audit one feature's or the whole system's performance for an owner who is not an engineer: what users feel, proven causes from production signals, fixes ranked easiest and safest first. Use when something feels slow, before buying capacity, or to verify a fix. |
 | `plan-draft` | 13264 | Draft a technical plan before implementation. Use when the user asks for a plan, architecture, ticket breakdown, or wants to turn a requirement into plan.md without coding yet. |
 | `qa` | 22594 | Systematically test a web application, fix issues caused by the current change, and re-verify. Use for full QA loops, critical user flows, release checks, or test-and-fix requests. |

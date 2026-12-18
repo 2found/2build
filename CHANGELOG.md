@@ -2,6 +2,11 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.143.0
+
+- niche-audit: new skill. Find and audit a small-business niche for a one-person company or a product owner — start from a growing market, read what customers actually say, check the trend with data and find the brand gap. Ends with a GO/WATCH/DROP verdict per niche, every claim sourced, and the cheapest test to run before spending money. Command-only: `/bbs:niche-audit` (`find [<seed>]`, `audit <niche>`).
+- release: refreshing 2found.dev is now a required post-release step — a 2found tool release is not complete until the site serves the tag's docs and downloads.
+
 ## 1.142.0
 
 - marketing-video: a shot list in film terms. Each beat's `shots` takes `{size, subject, fill, angle, move, on, place, view}` (ECU to EWS). `mvf next` asks for it after the owner's approval; changing it does not void that approval. `mvf lint` checks it (SH1–SH3, V2). The storyboard shows it, and `mvf export` checks the render against it (PX7 drift by place or key frame, PX8 a close shot that is mostly one flat colour).
