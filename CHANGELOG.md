@@ -2,6 +2,17 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.144.0
+
+- skills: a prompt audit for Claude Opus 5.6. Effort boosters and "full reasoning depth" lines are gone (depth comes from the model's effort setting), and rules that contradicted each other now have one owner.
+- autopilot: `implement` still goes to a `flash` subagent for every `M`/`L` plan. An `XS`/`S` plan is coded in the session when it has already read the files or already runs on `flash`.
+- autopilot, qa: a matrix with no browser step and only a few commands runs in the session instead of a separate executor.
+- qa: a code change invalidates the verdict only before it is recorded, as the other skills already said. 5–10 cases is a usual size, not a cap: every criterion and every prototype state the change owns is covered.
+- team: a ticket session plans, builds and runs focused checks. Review and QA belong to the phase; three references still said otherwise. A dependent ticket inside a phase waits for its prerequisite's `task done`.
+- marketing-video: the user's own instruction not to use subagents is respected; only a general default against them is not.
+- implement, review-pr, release: shorter wording, no pointer to a missing document, and the docs-site refresh is a general rule that the release profile details.
+- docs: `docs/operations.md` now explains `bbs team hold` and `bbs team grant`.
+
 ## 1.143.0
 
 - niche-audit: new skill. Find and audit a small-business niche for a one-person company or a product owner — start from a growing market, read what customers actually say, check the trend with data and find the brand gap. Ends with a GO/WATCH/DROP verdict per niche, every claim sourced, and the cheapest test to run before spending money. Command-only: `/bbs:niche-audit` (`find [<seed>]`, `audit <niche>`).
