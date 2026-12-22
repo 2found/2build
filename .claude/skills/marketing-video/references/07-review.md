@@ -99,8 +99,7 @@ UNVERIFIABLE (VW1), or red items have no issue near their second (VW2).
   enlarging subjects, and the score stayed 6.
   Another (Kiếm Lai ep6) spent two agents, about 485k tokens, on every
   framing red item plus a redrawn climax; the next viewer still scored 6
-  and named new items. After one round that leaves the score where it was,
-  accept the rest.
+  and named new items.
 - **Fix the class, not the seconds.** A red item names the seconds the viewer
   happened to sample; the same fault (a small subject, a repeated ground band,
   a label that repeats the caption) usually sits in beats nobody named. One

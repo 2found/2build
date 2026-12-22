@@ -211,14 +211,11 @@ than undoing a package publication or declaring the whole release complete.
    version, or prove the upgrade channel resolves to this release. Verify any
    website/download catalog the release is expected to update. Restore local
    mode's workflow states on success, failure or interruption; missing
-   restoration blocks completion. For the 2found tools, a release also
-   publishes agent-facing docs: `2found.dev` serves a committed snapshot
-   (`content/<product>/source/` + `snapshot.json` + `catalog.json`), and the
-   start guide links those pages for the agent to read. After the tool release
-   lands, sync that snapshot to the released revision and release
-   `2found.dev` — then verify the updated pages actually render. A release
-   that leaves the docs pointing at the old source SHA ships stale
-   instructions to new agents; record it as a concern. Finish only after
+   restoration blocks completion. When published docs or a website serve a
+   copy of this repository's docs (the 2found tools: `2found.dev` commits a
+   snapshot per product), refresh it to the released revision as the profile
+   says, release that site and verify the updated pages render. Docs left on
+   the old source are a recorded concern. Finish only after
    required post-release work.
    What this release learned that changes the next one (an unrecorded manual
    step, a rollback or post-deploy check that differed from the profile) is

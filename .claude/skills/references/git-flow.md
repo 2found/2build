@@ -21,11 +21,13 @@ unfinished job**: the work counts only when its phase commit is on base.
 1. `bbs ticket ensure --mode=worktree` cuts the ticket's worktree
    ([where](worktrees.md)) from local base (scratch branch `<type>/<id>_<slug>`; it never gains a
    commit). `--mode=trunk` (the default) rides the current checkout.
-2. The worker plans, builds, reviews and QAs there. Verification evidence
+2. The worker plans, builds and runs its focused checks there; in a Team
+   project review and QA belong to the phase (step 7 on). Verification evidence
    records what was checked, so a commit is never needed to prove anything;
    nothing stales a recorded gate.
-3. Tickets of one phase are independent and never take each other's work;
-   what one needs from another lands first, in an earlier phase.
+3. Tickets of one phase never take each other's work into their own tree;
+   what one builds on lands first, in an earlier phase. A `blocked_by` edge
+   inside a phase only delays the dependent.
 4. The worker's succeeded `bbs team task done` snapshots the worktree on a
    hidden ref `refs/bbs/tickets/<id>` — plumbing, never on a branch; there
    is no seal step, and `integrate` snapshots any edit made after it.

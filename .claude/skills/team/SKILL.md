@@ -1,6 +1,6 @@
 ---
 name: team
-description: An autonomous product team on Orca. The human touches a project twice — gives the requirement, confirms the spec and approves the basic design; later receives the handover, reviews the product and gives the release go — and the team does everything between, with no mid-run waits on a human. It clarifies the requirement, designs the whole product once (architecture, prototype, a decision-complete brief per ticket, release phases), builds each phase as one autopilot ticket by default (parallel tickets only for disjoint parts), lands one commit per phase as soon as it is built, reviews and QAs it cumulatively on base, fixes handover feedback itself and releases. Requires Orca (worktrees and terminals only). Use it to hand over a whole project and get back a released product, with phased releases, independent verification or parallel disjoint parts; for one change, even a day-long one, use autopilot.
+description: An autonomous product team on Orca. The human touches a project twice — approves the spec and basic design, then reviews the handover and gives the release go. Requires Orca (worktrees and terminals only). Use it to hand over a whole project and get back a released product, with phased releases, independent verification or parallel disjoint parts; for one change, even a day-long one, use autopilot.
 ---
 # team
 

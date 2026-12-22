@@ -107,6 +107,6 @@ Use project-contract.md for the durable report and execution.md for scope,
 readiness and the final completion receipt (typed phase evidence is the QA
 worker's, phase-qa.md). A `done` heartbeat alone is not completion.
 The parent becomes `done` once every phase landed (and released, where its mode
-asks). After successful `bbs team complete`, the external watcher drops the
+asks). After successful `bbs team complete`, the external watcher drops
 the lead from its set and leaves its terminal open and idle — never closed,
 nudged or prompted — so the human can read the recap and ask follow-ups there.

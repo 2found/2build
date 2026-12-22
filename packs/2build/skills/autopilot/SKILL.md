@@ -174,8 +174,6 @@ readiness.
   path and any retry after a failed check keep `high`.
 - **`design-ui` always runs in a subagent** — init step 4, builder step 2, a
   Team ticket's prototype extension.
-  Its prompt carries this line verbatim:
-  `Make it really good, use lots of tokens and iterate till you're proud of it.`
   Dispatch it from this session
   before `plan-draft`, never from inside a `plan-draft` subagent: nested
   delegation is rejected on some harnesses. A `plan-draft`
@@ -209,9 +207,12 @@ readiness.
   editing; it may apply its fix in ticket scope, and this session re-runs
   the reproducer before accepting it. A `perf-audit` subagent measures and
   writes its report; it changes no code — a fix it ranks is `implement` work.
-- **`implement` always runs in a subagent on the `flash` tier**, at every
-  ticket size and for UI/UX work too; this session never codes a plan step
-  itself. An `M`/`L` plan with two or more milestones (a manifest's rows
+- **`implement` runs in a subagent on the `flash` tier** for every `M`/`L`
+  plan, UI/UX work included. An `XS`/`S` plan also goes to one, unless this
+  session has already read the files it touches or already runs on the
+  `flash` tier; then code it here, because the subagent's start-up reading
+  can cost more than it saves.
+  An `M`/`L` plan with two or more milestones (a manifest's rows
   count) is dispatched one milestone at a time, in plan order; any other
   plan is one dispatch. Each dispatch gets its milestone, the earlier
   milestones' handoffs, and the plan's acceptance checks for it; the
@@ -412,9 +413,9 @@ back evidence, never a verdict.
    model. Never dispatch the whole review skill to a native child or external
    process, even when a smaller or different model is available. This
    execution boundary is load-bearing: `review-pr` at medium and higher effort
-   uses the Task tool for its own independent finder and verifier agents, and
+   uses the subagent tool for its own independent finder and verifier agents, and
    making it a child creates nested delegation that some harnesses reject.
-   The review skill's own Task fan-out is allowed and required. Honor its
+   The review skill's own subagent fan-out is allowed and required. Honor its
    resolved effort; if the current session cannot provide the required
    fan-out, record `BLOCKED` rather than delegating the whole skill or silently
    lowering review effort.
@@ -439,9 +440,10 @@ back evidence, never a verdict.
    final primary-journey pass back to the same executor when the harness can
    continue it (Claude Code: `SendMessage`), so its warm cache is reused;
    otherwise run a new executor. Record the executor's model,
-   runs and report paths in the checkpoint. Run the whole QA in this session
-   only when the harness has no subagent tool or the executor cannot reach
-   the target, and record why. If the session lacks what a check needs (no
+   runs and report paths in the checkpoint. Run the whole QA in this session,
+   and record why, when the harness has no subagent tool, the executor cannot
+   reach the target, or the matrix has no browser step and is only a few
+   commands. If the session lacks what a check needs (no
    browser, no runnable target), the skill's named fallback applies and the
    limitation is recorded; a missing capability is never a fabricated PASS.
 3. **Run one mutating gate at a time:** finish the current-session
@@ -560,8 +562,8 @@ does not replace normal cleanup.
 ## Rules
 - Disk state must always be enough for a cold session to resume — but disk is
   the backup, not the brain; in a live session use everything already learned.
-- Full reasoning depth at every step; requirement and plan are single-pass on
-  wording, not on thinking. `review-pr` and `qa` are the gates — the
+- Requirement and plan are single-pass on wording.
+  `review-pr` and `qa` are the gates — the
   evidence `bbs autopilot verification record` accepts for them is what the
   push/PR hook and `bbs team task done` check. They are proportional: a
   gate that is not needed is named with `task done --no-gate "<why>"`, and a
@@ -581,7 +583,8 @@ does not replace normal cleanup.
   non-technical user must be able to keep the build moving without knowing
   git.
 - Never force-push, drop data, or send external messages.
-- Always run QA before final handoff and record its gate with
+- Run QA before final handoff, unless the phase owns it or `--no-gate` names
+  why not, and record its gate with
   `BABYSIT_TICKET="$TICKET" bbs autopilot verification begin --gate qa` and `record`
   (real checks, or the blocker under `limitations`). "Implemented but not QA'd" is
   incomplete; happy-path-only QA is incomplete — include at least one

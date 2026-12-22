@@ -11,7 +11,6 @@ description: Design and iterate a reviewable UI from the user's jobs, using the 
 > remain unavailable until the CLI is installed.
 
 # design-ui
-Make it really good, use lots of tokens and iterate till you're proud of it.
 
 Own project continuity and a reviewable design handoff. Visual direction comes
 from the brief and the design authority, not a preset style. Usability is not

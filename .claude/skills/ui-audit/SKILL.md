@@ -4,7 +4,6 @@ description: Audit a running app's UI/UX against the shared UI bar, from the use
 disable-model-invocation: true
 ---
 # ui-audit
-Make it really good, use lots of tokens and iterate till you're proud of it.
 
 Follow [preamble](../references/preamble.md) and the
 [Auto-Decision Framework](../references/auto-decision-framework.md). The

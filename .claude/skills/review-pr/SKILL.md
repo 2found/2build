@@ -15,8 +15,8 @@ How to execute:
    reorder, or "improve" it. These strings are tuned; edits change behavior.
 
 The parenthesized minified identifiers (`IFl`, `H2o`, `P2o`, …) are anchors
-that map each region 1:1 to the extraction doc; keep them so the mirror can be
-re-verified against a future dump. The angle, ladder and output text mirrors
+that map each region 1:1 to the upstream prompt; keep them so the mirror can be
+re-verified against a future dump of it. The angle, ladder and output text mirrors
 upstream verbatim; the **fan-out does not**: upstream runs one subagent per
 angle and one verifier per candidate, which re-reads the same diff and files
 up to 8 + 48 times with no shared cache. 2build runs every level from medium
@@ -236,7 +236,7 @@ handled in this diff (cite the guard); or pure style with no observable effect.
 ```
 ## Phase 2 — Verify (1-vote, 3-state)
 Dedup candidates that point at the same line/mechanism, keeping the one with
-the most concrete failure scenario. Run **one verifier** via the Task tool
+the most concrete failure scenario. Run **one verifier** with the subagent tool
 for all remaining candidates: give it the shared brief and the candidate
 list grouped by file. For each candidate, independently and without letting
 one verdict sway the next, it returns exactly one of:
@@ -249,7 +249,7 @@ Keep candidates where the vote is CONFIRMED or PLAUSIBLE.
 ```
 ## Phase 2 — Verify (1-vote, recall-biased)
 Dedup near-duplicates (same defect, same location, same reason → keep one).
-Run **one verifier** via the Task tool for all remaining candidates: give it
+Run **one verifier** with the subagent tool for all remaining candidates: give it
 the shared brief and the candidate list grouped by file. For each candidate,
 independently, it returns exactly one of **CONFIRMED / PLAUSIBLE / REFUTED**.
 <recall ladder D2o>
@@ -345,7 +345,7 @@ should be one a maintainer would act on.
 <Phase 0: gather the diff>
 <Subagent layout F0n>
 ## Phase 1 — Find candidates (3 correctness angles + 3 cleanup angles + 1 altitude angle + 1 conventions angle, up to 6 each)
-Run **2 finder subagents** via the Task tool: the correctness finder takes
+Run **2 finder subagents** with the subagent tool: the correctness finder takes
 Angles A–C, the cleanup finder the other 5 plus the 2build angles. Each angle
 surfaces **up to 6 candidate findings** with `file`, `line`, a one-line
 `summary`, and a concrete `failure_scenario`.
@@ -381,7 +381,7 @@ missed bug ships. Err on the side of surfacing.
 <Phase 0>
 <Subagent layout F0n>
 ## Phase 1 — Find candidates (5 correctness angles + 3 cleanup angles + 1 altitude angle + 1 conventions angle, up to 8 each)
-Run **2 finder subagents** via the Task tool: the correctness finder takes
+Run **2 finder subagents** with the subagent tool: the correctness finder takes
 Angles A–E, the cleanup finder the other 5 plus the 2build angles. Each angle
 surfaces **up to 8 candidate findings**. Do NOT let one angle's conclusions
 suppress another's — if two angles flag the same line for different reasons,

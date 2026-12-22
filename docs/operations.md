@@ -421,6 +421,23 @@ go run ./cmd/bbs setup
 
 The `Lint Workflows` GitHub Action runs on pushes and PRs that touch workflow `.md` files. See `.github/workflows/lint-workflows.yml`.
 
+## Who approves: hold and grant
+
+By default a team lead resolves its workers' plan approvals itself with
+`bbs ticket approval self-resolve`: it fills the same rubric the dashboard
+uses with named evidence, writes the same approval record and logs it to
+`decisions.jsonl`. No grant is needed, so an overnight batch does not stall on
+the first worker that adds a component. The
+[project contract](../.claude/skills/team/references/project-contract.md) owns
+what still goes to a human.
+
+- `bbs team hold <id>` makes approvals human-held again. It writes a `hold:`
+  block (who, when) to `~/.babysit/foremen/<id>.yaml`. `bbs team hold release
+  <id>` takes effect at the next checkpoint; nothing is rolled back.
+- `bbs team grant <id>` only narrows the default: `--hours`, `--max`,
+  `--tickets`. `--unbounded` must be typed. `bbs team grant revoke <id>`
+  returns to the unbounded default; it does **not** force human-held.
+
 ## Watching a team
 
 A team lead drives its batch from its own terminal, so its worst failure is the

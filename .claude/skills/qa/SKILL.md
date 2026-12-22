@@ -136,8 +136,10 @@ Exercise the application like a user and leave reproducible evidence.
    subagent with a fresh context — in every mode, Team integration
    included; a caller's own executor assignment (autopilot § Current-session
    gates) satisfies this. This session keeps only the matrix, the returned
-   block and the failures it triages; run inline only when no subagent tool
-   exists or the executor cannot reach the target, and record why. Web UI:
+   block and the failures it triages. Run inline, and record why, when no
+   subagent tool exists, the executor cannot reach the target, or the matrix
+   has no browser step and is only a few commands (a cold executor costs more
+   than it saves). Web UI:
    the `browse` engine — Read only `../browse/SKILL.md` § Engine before the
    first browser command; its session-name export and setup are mandatory. Non-UI: a real
    call sequence (curl, CLI, the repo's e2e suite). Never "test" a flow by
@@ -181,7 +183,8 @@ Exercise the application like a user and leave reproducible evidence.
    meaningful coverage may suffice. Rerun the original reproducer, affected
    flow and checks on the repaired code.
 7. Finish with one full end-to-end pass of the primary user journey on the
-   final code state — any code change after it invalidates the verdict.
+   final code state: a code change made before the verdict is recorded means
+   running it again. Once recorded, nothing stales it.
    Screenshot this verdict-bearing pass — and each failure or fixed
    reproducer — to
    `bbs ticket path evidence --skill qa --name <f>.png --write`; list the
@@ -236,8 +239,9 @@ journey** delivers the feature's core value end-to-end; it carries the
 verdict and runs last. Tie every failure to the criterion it violates, with
 reproduction steps.
 ## Case count
-5–10 cases: the full matrix from the acceptance criteria plus
-adjacent-regression cases. When the diff touches auth, money or data paths,
+Usually 5–10 cases: the acceptance criteria plus adjacent-regression cases.
+That is a typical size, not a cap: every criterion and every prototype state
+the change owns is covered, several to one journey where they fit. When the diff touches auth, money or data paths,
 `security`, `a11y` and `compat` must carry a real grade — an `N/A` there needs
 a reason that would survive review — off-script exploration is mandatory, and
 the harness's `security-review` runs too when it has one.
@@ -258,7 +262,7 @@ change can't touch is `N/A` **with a one-line reason** — never a silent skip.
 - **security**: A = permission gates + input safety (authz, injection) probed · B = auth-required paths checked · C = noted, not tested · D = access-control gap seen
 - **a11y**: A = keyboard path, labels/roles, contrast, clear error copy · B = keyboard + visible focus · C = not checked · D = blocking defect — A or B cites an `agent-browser a11y` run on each changed screen, its violations fixed or listed
 - **perf**: A = responsive under realistic data volume · B = no obvious lag on happy path · C = not observed · D = timeout/jank seen
-- **freshness** (always applies): A = final full e2e pass on the *final* code state · B = e2e passed but code changed after · C = partial/stale e2e · D = unit/curl/code-read only
+- **freshness** (always applies): A = final full e2e pass on the *final* code state · B = e2e passed but code changed before the verdict was recorded · C = partial/stale e2e · D = unit/curl/code-read only
 Grades are letters `A`–`D` or `N/A: <reason>`; anything else ("ok",
 "pass") is a missing grade.
 `PASS`/`FIXED` require **every applicable** dimension at B or better and

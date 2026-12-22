@@ -6,7 +6,7 @@
 
 Before implementing:
 
-- If multiple interpretations exist, present them - don't pick silently.
+- If multiple interpretations exist, name them - don't pick silently. With a human at the keyboard, ask when the choice changes what lands; a skill running unattended decides and logs it ([Auto-Decision Framework](#decisions-run-through-the-auto-decision-framework)).
 - If a simpler approach exists, say so. Push back when warranted.
 
 ## 2. Simplicity First
@@ -48,20 +48,6 @@ Transform tasks into verifiable goals:
 - "Add validation" → "Write tests for invalid inputs, then make them pass"
 - "Fix the bug" → "Write a test that reproduces it, then make it pass"
 - "Refactor X" → "Ensure tests pass before and after"
-
-For multi-step tasks, state a brief plan:
-
-```
-1. [Step] → verify: [check]
-2. [Step] → verify: [check]
-3. [Step] → verify: [check]
-```
-
-Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
-
----
-
-**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
 
 ## 2build
 
@@ -200,8 +186,9 @@ When to reach for it (and how to think about it when editing it):
 Workflows are split along the four points where a human actually adds value:
 
 1. **Requirement accepted** → `requirement.md` on the ticket. Autopilot drafts it in Flow steps 1–2 and stops at `--stop-after=requirement` if requested; requirement drafting is part of autopilot, not a separate skill.
-2. **Plan accepted** → `plan.md` on the ticket. Owner: autopilot init via `plan-draft`; user-facing work first runs `design-ui` (always a subagent on the `pro` tier — Opus at high effort on Claude Code; UI/UX implementation prefers the same tier), so the plan carries the UI spec + prototype **before** the design approval — one question, never a block to paste, where design is reviewed ahead of implementation; `--auto` judges it in-session and builds on (builder build mode covers the case init didn't seed it); stops at `--stop-after=plan` if requested. **Team (the product-team skill, formerly Foreman) meets the human twice. Brief: it clarifies the requirement, writes the spec back with every question in one batch, and — once the human confirms it — presents one basic design (architecture, whole-product prototype, a decision-complete brief per ticket, and a release-phase plan in `project.json`) for human approval before any phase ticket; `--auto` explicitly delegates that approval and persists across resumes (but never a release go, and never a contract that moves a seed out from behind the handover go). Handover: the last phase is the only `ask` phase — the CLI rejects `ask` earlier — and its release request carries the recap; earlier phases are `none` unless the human marked them `auto` at design approval. Nothing between waits on the human: ticket plans are approved inside the ticket session (`XS`/`S` none, `M`/`L` self-approved by the worker as the lead's delegate via `approval self-resolve --team <id>`, escalating to the lead only on the floor or a material deviation), and a money/auth/irreversible-data plan under a human-approved design is approved by the lead at high effort, because the human approved it with the design.** A team lead writes the same approval-record verdict the dashboard writes, via `bbs ticket approval self-resolve`, after filling the same rubric with named evidence and logging it to `decisions.jsonl` — no explicit grant required, so an overnight or cron-driven batch does not stall on the first worker that adds a component. Opt back into human-held with `bbs team hold <id>` (a `hold:` block on `~/.babysit/foremen/<id>.yaml`, naming who held and when); release with `hold release` (effective at the next checkpoint — nothing is rolled back). Optional bounds only: `bbs team grant <id>` (`--hours`, `--max`, `--tickets`; `--unbounded` must be typed) narrows default autonomy; `grant revoke` returns to unbounded default autonomy and does **not** force human-held. Two things no posture reaches: money, auth and irreversible-data plans under a design the lead approved for itself escalate to a human, and a rubric that can't be filled ends in `BLOCKED` with the gaps named rather than an approval or a wait.
-3. **QA ready** → work implemented, reviewed, checked with `qa` or a named fallback, and left uncommitted in the checkout. Owner: `builder` (implement / build / child / verify modes) — the default end-to-end stop. For a multi-ticket project, `team` owns this checkpoint project-wide, one release phase at a time: one supervised autopilot session per ticket (a bbs Task/Dispatch in an Orca terminal on its own worktree) running plan → approval → implement → focused checks in a single Dispatch, a phase's ready tickets launched in parallel as one batch (a dependent waits for its prerequisite's report) so the lead wakes once per phase, a follow-up only for a session that ended without success, a shared resource serialized on `bbs ticket surface acquire`, each passing ticket's tree recorded by its `task done`, then **one commit per phase** (`bbs team integrate`, the lead resolving every conflict) that `bbs team land` fast-forwards local base to at once, one review and cumulative QA of every criterion so far on exactly that landed commit (the QA session fixes each failure itself as a fix commit; release waits on it), then the **handover**: the last phase's release request (`bbs team release --request`, never self-resolvable) carries the recap; the human approves (release via `/bbs:release`), or sends feedback, which one fix session fixes within the spec and hands over again (beyond the spec it is a contract change back at the design review); `auto` phases released mid-run on the approved design; a failed release stops the line and its release session fixes forward. `bbs team readiness --phase` enforces that order. A durable parent report separates execution, delivery and cleanup; `bbs team complete` renders it with project state into `recap.html` for the human, and the lead's terminal stays open afterwards. Verdicts and readiness are always verified from disk.
+2. **Plan accepted** → `plan.md` on the ticket. Owner: autopilot init via `plan-draft` (builder's build mode when init didn't seed it). User-facing work runs `design-ui` first, in a `pro`-tier subagent, so the plan carries the UI spec and prototype **before** the design approval, which is one question, never a block to paste. `--auto` judges it in-session and builds on; `--stop-after=plan` stops here.
+   **Team meets the human twice**: the brief (spec confirmed, then one basic design approved before any phase ticket) and the handover (the last phase's release request, the only `ask` phase). Ticket plans between them never wait on the human. `--auto` delegates the design approval, never a release go. Owners: [project contract](.claude/skills/team/references/project-contract.md) for the brief, plan approvals and the safety floor, [phases](.claude/skills/team/references/phases.md) for release modes and the handover, [operations](docs/operations.md#who-approves-hold-and-grant) for hold and grant. Two things no posture reaches: a money, auth or irreversible-data plan under a design the lead approved for itself goes to a human, and a rubric that can't be filled ends in `BLOCKED` with the gaps named.
+3. **QA ready** → work implemented, reviewed, checked with `qa` or a named fallback, and left uncommitted in the checkout. Owner: `builder` (implement / build / child / verify modes), the default end-to-end stop. For a multi-ticket project `team` owns it one release phase at a time: ticket sessions plan, build and run focused checks; the phase becomes **one commit** landed on local base; one review and a cumulative QA run on exactly that commit; release waits on it. `bbs team readiness --phase` enforces that order, and verdicts are always verified from disk. Owners: [git flow](.claude/skills/references/git-flow.md), [phases](.claude/skills/team/references/phases.md), [phase QA](.claude/skills/team/references/phase-qa.md), [delivery](.claude/skills/team/references/delivery.md).
 4. **PR ready** → a human reviews the QA handoff and, if the team wants a PR, invokes `create-pr`. No workflow crosses this checkpoint: autopilot never commits (the one exception is the `new` workflow's skeleton commit on a repository it started from empty), and Team's only commits are the phase commit (and its QA fix commits) it lands on local base; nothing is pushed before phase QA passes and the release. A single ticket committed, pushed or PR'd on its own is unfinished work, not a delivery.
 
 When adding or editing a workflow, be explicit about which checkpoint it stops at, and make sure the final step's handoff comment ends with a `Next:` line pointing at the human's next action (read + accept plan, review QA evidence, run `create-pr`, etc.). A workflow that crosses a checkpoint without stopping should say so in its frontmatter description (see `builder.md`).
@@ -251,12 +238,12 @@ babysit/
 ├── hooks/             # command-hook manifest + OMP extension adapter (see docs/artifact-gated-approval.md)
 ├── tests/             # shell + python suites for bins, workflows, and autopilot integration
 │                      #   (tests/fixtures/lib/ — shared shell library, lock.sh)
-├── docs/              # roadmap, identity, workspaces, operations, artifact-gated-approval
+├── docs/              # identity, workspaces, operations, artifact-gated-approval, …
 ├── web/               # dashboard SPA (Vite/React) over ~/.babysit state; release
 │                      #   builds stage it into internal/webui/dist for //go:embed
 │                      #   (scripts/build-webui.sh), so brew-only installs can serve it
 └── .claude/
-    └── skills/        # see "Skill inventory by invocation mode" above
+    └── skills/        # see "Skill inventory by `INVOKER` compatibility" above
 ```
 
 Skills are namespaced with the `bbs:` prefix when installed globally (e.g. `bbs:implement`).
@@ -277,8 +264,9 @@ for the registry's files, the `RELATED_*_REPO` fallback rule, and the
 
 A ticket is identified by three signals, in priority order:
 
-1. **`BABYSIT_TICKET`** env var — set by autopilot's §0.X Workspace phase or
-   by `bbs ticket session attach <id>`. Always wins.
+1. **`BABYSIT_TICKET`** env var — autopilot sets it on each `bbs` call;
+   `bbs ticket session attach <id>` prints the export for a fresh shell.
+   Always wins.
 2. **`tickets/<ticket>/manifest.yaml`** — durable identity anchor; one row
    per repo with `name / branch / canonical / worktree / base / pushed`.
 3. **Branch regex** `^(feat|fix|chore|bug|refactor|hotfix)/<ticket>_<slug>` —
@@ -327,7 +315,7 @@ Five fields must stay in sync across plugin ecosystems:
 | `.codex-plugin/plugin.json` | `version` | Codex |
 | `package.json` | `version` | OMP |
 
-Quick check: `grep -r "version" .claude-plugin/ .codex-plugin/ package.json VERSION` — all five should show the same value. CI enforces this too: `.github/workflows/release.yml` fails the run when they disagree, rather than shipping a plugin that misreports its own version.
+Quick check: `rg -uu 'version|^[0-9]' .claude-plugin/ .codex-plugin/ package.json VERSION` — all five should show the same value. CI enforces this too: `.github/workflows/release.yml` fails the run when they disagree, rather than shipping a plugin that misreports its own version.
 
 **Bumping VERSION on `main` is the release.** `release.yml` validates all five
 version fields, calls the full test workflow, then tags the verified source.

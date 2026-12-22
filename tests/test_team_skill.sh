@@ -87,7 +87,7 @@ has_all "ticket-runs-whole-loop-in-one-session" \
 has_all "ticket-session-ownership" \
   '### Ticket session ownership' 'fresh' 'session' \
   'foreman_keep_settled_workers' 'shut' \
-  '`repair`' '`redirect`' '`deliver`' \
+  '`repair`' '`redirect`' \
   '### Reuse a ticket session' '--terminal "$TICKET_TERMINAL"' '`transport-matched`' \
   'Never reuse one ticket' 'holds no lease'
 

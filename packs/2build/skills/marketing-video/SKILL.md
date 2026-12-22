@@ -102,23 +102,20 @@ pick the ideas yourself:
   source pulls go into `00-material/` and the source lists. You then read
   the pack yourself and pick the ideas: a script written from a helper's
   summary has lost the details it needed. A gathering agent re-reads its
-  whole context on every call (two of them once spent 150 calls and five
-  times the main context's tokens), so its brief pastes the exact commands,
+  whole context on every call, so its brief pastes the exact commands,
   the reference lines it needs (never "read <whole file>") and the
   `agent-browser` path from `mvf doctor`; it writes any output longer than
   about 3k characters to a file and prints only its head, and skips a
   blocked site after one try. The brief also names how much is enough (for
   example 30 top videos with transcripts) and a cap of about 40 calls; the
-  agent returns when it has either, with what it has (one ran 31 minutes
-  until the owner asked to stop it).
+  agent returns when it has either, with what it has.
 - **Product captures** (stage 1, or as soon as the script names a screen;
   at the latest when the script goes to the owner, for the leading script,
   so it runs while they read):
   one capture agent records every screen and recording the script needs
   into `01-product/captures/`, with the login steps, what to crop and the
   `agent-browser` path in its brief; you look at what it returns. Production
-  starts with the captures on disk and never records them itself (one
-  production agent spent 47 calls and a fifth of its tokens capturing).
+  starts with the captures on disk and never records them itself.
 - **Each scene, after the key frame is yours:** one agent per scene, always
   (two or three short neighbouring beats may share one), run in parallel,
   at most four at once. Before they start, the key frame, `direction.json`,
@@ -156,8 +153,9 @@ pick the ideas yourself:
   the caller starts a fresh agent from it. Each fix round after a review
   starts fresh the same way, from the review notes and file paths.
 
-These roles are part of their stage, so a caller's "no subagents" default
-does not cover them. With no agent tool, work in one context and re-read
+These roles are part of their stage, so a harness's or caller's general
+default against subagents does not cover them; the user's own instruction not
+to use them does. Then, or with no agent tool, work in one context and re-read
 `campaign.json` and the script before each stage.
 
 Between those points the agent loops on **`mvf next`**, which names the one

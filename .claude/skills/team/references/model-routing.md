@@ -13,7 +13,7 @@ Single-purpose assignments (basic design, phase integration, heavy QA,
 release, handover fix, delivery in a fresh session) get their own routes.
 `autopilot` does not select models: every step in one invocation runs on the
 model of the session opened by the human or the lead, except `design-ui`
-(a `pro`-tier subagent) and `implement` (always a `flash`-tier subagent;
+(a `pro`-tier subagent) and `implement` (normally a `flash`-tier subagent;
 autopilot SKILL.md § Subagent steps). Neither skill switches a running worker's model.
 
 ## Route inputs
@@ -107,8 +107,8 @@ implementation rides the same session instead of buying a cold start. Built in,
 `normal` tickets run on `pro` (Claude `opus` at high effort): a stronger model
 that lands the ticket in one session is cheaper than a follow-up, which costs
 a cold start. A `simple` ticket runs on `flash` (Claude `sonnet` at high
-effort): `implement` always runs in a `flash` subagent, so its main thread
-only reads the brief, dispatches, runs focused checks and reports. The route
+effort): it codes a small plan itself and sends a larger one to a `flash`
+subagent, then runs focused checks and reports. The route
 lookup cannot tell a `--kind phase` session from a `--kind ticket` one, and a
 phase session also integrates, reviews and QAs its phase: classify it at least
 `normal`. Phase integration (`normal`/`normal`)
@@ -160,8 +160,8 @@ models fail with the settings path. Other settings namespaces are ignored.
 These are routing policy, not vendor capability or price claims.
 
 Do not switch a worker's agent from quota or usage. Pin the harness at spawn
-or adopt: `--plan-worker`, `--implement-worker`, `--qa-worker` (default: this
-the lead's own agent). `bbs team model --quota` is refused.
+or adopt: `--plan-worker`, `--implement-worker`, `--qa-worker` (default: the
+lead's own agent). `bbs team model --quota` is refused.
 
 Resolve configured aliases against the live native binding. For OMP, read the
 selected role's binding; its provider/model/effort belong to that role.

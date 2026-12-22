@@ -91,7 +91,7 @@ attempt with `"phase"` named; the CLI captures the phase subject (the contract
 plus every ticket of phases 1..k) and refuses a phase that is not ready or an
 integration worktree that is not clean at the phase commit.
 
-Release receipts and requests are [phases](phases.md#5-release)': `bbs team release --request`
+Release receipts and requests are [phases](phases.md#5-release): `bbs team release --request`
 and `--file` write `release-request.json` on the phase ticket and
 `project-releases/<id>.json` on the parent, and the snapshot reads them back.
 

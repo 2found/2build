@@ -1,8 +1,8 @@
 # Worker launch and route persistence
 
-Read the canonical contract in [model routing](references/model-routing.md)
+Read the canonical contract in [model routing](model-routing.md)
 for task/phase classification, tiers, ticket overrides and OMP role bindings.
-For the lead Dispatches, this reference owns worker agent selection, launch
+For Dispatches the lead creates, this reference owns worker agent selection, launch
 and resume. New routes use explicit intent (`--plan-worker` / `--implement-worker` /
 `--qa-worker`, default this lead's harness) or a compatible ticket pin; BBS
 preferences do not select an agent.
@@ -11,8 +11,8 @@ preferences do not select an agent.
 
 Classify task complexity and phase class using the canonical contract. Select
 an agent from `--plan-worker` (basic design), `--implement-worker` (ticket
-sessions), or `--qa-worker` (phase QA / integration). Omitted means this
-the lead's own harness. Then obtain model/effort and tier with
+sessions), or `--qa-worker` (phase QA / integration). Omitted means the
+lead's own harness. Then obtain model/effort and tier with
 `bbs team model --dir "$REPO" --agent <selected-agent> --complexity <simple|normal|hard> --phase-class <normal|critical|design> --json`.
 Do not pass `--quota` and do not replace the selected agent from usage.
 Use the assignment repo/worktree, not the coordinator repo in a multi-repo run.
@@ -100,7 +100,7 @@ call above; every other agent never loads it.
 Only a session that is still live qualifies (a settled worker is shut down:
 [ticket session ownership](tickets.md#ticket-session-ownership)); otherwise
 start a fresh worker in the ticket worktree and point its spec at the ticket's
-handoffs. A follow-up on a ticket (`repair`, `redirect`, `deliver`) goes to
+handoffs. A follow-up on a ticket (`repair` or `redirect`) goes to
 that ticket's existing session only when its previous Dispatch settled with an
 accepted report, the handle is the exact one recorded for this ticket (`bbs
 team task show`), and `orca terminal show` still names its agent. It inherits

@@ -27,13 +27,11 @@ guardrails.
   evidence. New discoveries follow `../../shared/finding-unknowns.md`; preserve
   them durably, and record changed assumptions/decisions in `## Deviations`.
   An unresolved acceptance blocker prevents a completion claim.
-- The plan file is the Claude Code plan: derive the native task list
-  (TaskCreate) from `plan.md` — you own task order, one task per verifiable
-  unit — and keep it live: in_progress when started, completed only after its
-  check passes. Create the tasks in one message and send each status update
-  alongside the next work call, never as a turn of its own. A deviation
-  updates the task list and `## Deviations`; never track the work in an
-  ad-hoc list beside the plan.
+- Mirror `plan.md` into the native task list
+  ([preamble](../../shared/preamble.md#native-task-list)), one task per
+  verifiable unit in the order you choose. Send status updates alongside the
+  next work call, never as a turn of their own. A deviation updates the list
+  and `## Deviations`.
 - File size ([budget](../../shared/file-size.md)): put a new responsibility
   in a new file; never grow a file past the budget, or at all once it is
   past it, unless the plan accepted it. Read a file over ~400 lines by range
@@ -74,8 +72,8 @@ guardrails.
   `../../shared/auto-decision-framework.md` before dependent work; reversibility
   alone does not authorize a new direction. Never silently absorb a deviation.
 - Never branch, commit, or push — leave the change in the working tree.
-  Skills are infra-isolated; git belongs to the invoking workflow
-  (autopilot) or the human.
+  Skills are infra-isolated; git belongs to Team or the human
+  ([git flow](../../shared/git-flow.md)).
 - When planning verification, read [test](../test/SKILL.md) and use its
   `create` workflow scoped to this change: identify changed behavior, plausible
   failures, existing evidence, the lowest credible layer and whether another

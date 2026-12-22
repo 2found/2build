@@ -11,7 +11,6 @@ disable-model-invocation: true
 > skill reports `BBS_DEGRADED` and stops.
 
 # ui-audit
-Make it really good, use lots of tokens and iterate till you're proud of it.
 
 Follow [preamble](../../shared/preamble.md) and the
 [Auto-Decision Framework](../../shared/auto-decision-framework.md). The

@@ -3,7 +3,6 @@ name: design-ui
 description: Design and iterate a reviewable UI from the user's jobs, using the project's design authority and existing screens, to the shared UI bar (jobs that finish, one owner per feature, simple, scannable, one component system, fast). Use for UI design requests or a workflow's design/prototype handoff; a direct build request can use the working UI as its prototype.
 ---
 # design-ui
-Make it really good, use lots of tokens and iterate till you're proud of it.
 
 Own project continuity and a reviewable design handoff. Visual direction comes
 from the brief and the design authority, not a preset style. Usability is not

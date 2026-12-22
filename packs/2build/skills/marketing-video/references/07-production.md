@@ -153,8 +153,8 @@ Settle the look on one frame before building every scene.
 - Every other scene is built to that frame. Write it by hand too, or generate
   it from `direction.json` ([07-direction](07-direction.md)) where the kit
   reaches the same level; a generated scene that looks poorer than the key
-  frame is rewritten by hand (`"custom"`). `mvf next` asks for the key frame
-  the key frame, and the other scenes are then built in parallel
+  frame is rewritten by hand (`"custom"`). `mvf next` asks for the key
+  frame, and the other scenes are then built in parallel
   (SKILL.md § Contexts).
 
 The same three beats were built both ways. The kit version, written as data
@@ -527,7 +527,9 @@ keep. Use, adapt or skip any step below.
     captions. Without the file, the captions fall back to another font.
   - `fps` (24 to 60) sets a look drawn on frames, such as anime held on
     threes at 24. The project renders at that rate and every delivery file
-    keeps it. Left out, the rate is 30. A project switched to another hook keeps the old opening as
+    keeps it. Left out, the rate is 30.
+
+  A project switched to another hook keeps the old opening as
   `<beat>.<hook>.html`. `--from` copies body scenes from another project, and
   a copy follows its source until you edit it.
 - **Direction** (optional). `07-video/<sid>/direction.json` describes shots

@@ -11,7 +11,7 @@ this prose or the lead's memory.
 |---|---|---|
 | Project | the parent ticket, its accepted contract and basic design | The lead |
 | Phase | a release increment: a phase ticket (direct child of the parent) whose children are that phase's tickets | The lead |
-| Ticket | one worktree, one worker session, plan → build → review → QA; work left uncommitted | its ticket worker |
+| Ticket | one worktree, one worker session, plan → build → focused checks; work left uncommitted | its ticket worker |
 | Phase commit | the phase's finished tickets composed into **one commit** on local base (plus a fix commit per QA fix round) | The lead (`bbs team integrate` / `land`) |
 
 ## The phase plan

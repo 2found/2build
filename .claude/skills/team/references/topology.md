@@ -49,21 +49,22 @@ under that phase's ticket.
    children to this team.
    Bind the accepted seed with `bbs team bind "$PARENT" --seed <key>
    --child "$TICKET"` and include their parent acceptance IDs in the Task.
-   Once every ticket is linked, emit the DAG with the dispatch plan — see [runtime](references/runtime.md), **Intake and DAG**.
+   Once every ticket is linked, emit the DAG with the dispatch plan — see [runtime](runtime.md), **Intake and DAG**.
 4. Validate every recorded worktree path and the base before dispatch. A
    missing worktree of a finished ticket (its `task done` recorded a
    snapshot) needs nothing: `integrate` builds from the snapshot ref, and
    `bbs ticket ensure` recreates the worktree only when a fix needs it. One
    that never finished is re-dispatched. A worktree with unexpected changes
    is a recovery case, not permission to replace it.
-5. Launch every ticket of the phase in one batch: they are independent.
+5. Launch every ready ticket of the phase in one batch; one with a
+   `blocked_by` edge waits for its prerequisite's `task done`.
 
 ## Split by context
 
 A ticket boundary is a prompt-cache boundary. A worker session's cost is
 dominated by re-reading its context every turn, which the cache serves at a
 tenth of the input price; a new session pays again to load the requirement,
-plan and code, then runs its own review and QA cycle. In measured runs
+plan and code. In measured runs
 (2026-10, 135 worker sessions) each extra session cost about 2M
 input-equivalent tokens against about 6M for a median whole ticket, and 34 of
 66 tickets needed one — nearly all to refresh or repair against a sibling that
@@ -119,7 +120,7 @@ Resolve the worker bound on every fresh invocation or resume: parse
 `FOREMAN_MAX_WORKERS` from `bbs team resource status` (never `eval`). It is
 `parallel_max_workers` when that is a positive integer, otherwise (unset or
 `auto`) min(16, max(2, CPUs - 2)); an invalid value fails the command, so
-report `BLOCKED`. It is the batch size and a per-the lead
+report `BLOCKED`. It is the batch size and a per-lead
 ceiling; every Dispatch also reserves machine-global weighted capacity before
 `bbs team task launch`. The broker serializes admission across foremen and derives the
 host CPU/RAM budget. `parallel_global_units` can lower that budget, never raise
@@ -198,7 +199,7 @@ ticket work: this is a lead Dispatch (Task id named), its effective
 works the loop directly; the lead never types `/goal` or any prompt into a
 worker pane. It also names the resource
 profile the lead reserved for this Task, and whether it is a ticket assignment
-or a follow-up (`repair`, `redirect`, `deliver`) on an existing
+or a follow-up (`repair` or `redirect`) on an existing
 ticket session, with the trigger evidence and the gates it invalidates. The worker invokes the installed skill
 directly in that turn, skips the developer design-approval question, uses
 `bbs team task ask` for a genuine User Challenge, and follows the
