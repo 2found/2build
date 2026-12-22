@@ -64,6 +64,20 @@ An effect alone looks like a sticker; the body around it sells the hit.
 | washed out glow on paper | glow belongs on dark plates; on paper use ink: lines, solid shapes |
 | it pops off | let it shrink, fade or fall away before it ends |
 
+### Poses
+A pose tells the line before the face does, and in a short most frames are
+held poses.
+- **One curve through the body,** from the back foot through the spine to the
+  head or the reaching hand. A straight spine on two level feet is a figure
+  waiting for a scene.
+- **Nothing mirrored.** Weight on one leg, shoulders tilted against the hips,
+  the two hands doing different things, the head turned to what it wants.
+- **Read it filled in black.** The action must show in the outline: a fist, a
+  cup or a pointing hand clear of the body, daylight between arm and torso.
+- **Pick the extreme.** Snapshot the wind-up or the just-after, not the
+  passing middle, and push it past what feels natural: a phone and a chibi
+  body both shrink it.
+
 ### Characters that act
 A drawn character reads as alive through a few habits, whatever the style.
 Numbers are frames at 24 fps. The rates, blink and mouth counts come from
@@ -184,6 +198,10 @@ ones the viewer should keep. Each gets the picture and the sound at once:
   of your own within 0.3 s replaces the hit, and `key_sfx: false` drops it.
 - Nothing new enters during the hold. A key moment that shares the frame with
   an entrance loses to the entrance.
+- **Hold the framing, not the picture.** The voice is silent here, so the
+  picture has to carry it: the listener's face changes, dust settles, the
+  camera keeps drifting. 16 of 72 cold viewers named a silent gap at the
+  second they would swipe.
 
 ## Clichés
 A frame that could open anyone's video tells the viewer this one is like the

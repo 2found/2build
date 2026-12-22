@@ -104,24 +104,36 @@ snapshot. `mvf next` asks for it, and the storyboard prints it.
 ```json
 "shots": [{"size": "WS", "subject": "the dock at night", "place": "dock", "view": "wide"},
           {"size": "CU", "subject": "Lan's face", "fill": 0.7, "angle": "low", "move": "push",
-           "on": "never", "place": "dock", "view": "reverse"}]
+           "act": "jaw set, chin down, eyes past the lens", "on": "never", "place": "dock", "view": "reverse"}]
 ```
 - `size`: ECU, CU, MCU, MS, MWS, WS or EWS (extreme close-up to extreme
   wide). `fill` is the subject's share of the frame height; it defaults from
   the size (CU 0.7, MS 0.45, WS 0.2).
-- `angle`: eye, low, high, top, ots (over the shoulder), pov or dutch.
-  `move` is free text (push, pan-left, hold).
+- `angle`: eye, low, high, top, ots (over the shoulder), pov or dutch,
+  chosen by the line: low on whoever holds the power, high on whoever has
+  lost it, ots when the line is about the two of them, pov for what someone
+  sees, dutch once, when the ground goes. A cut from high to low on the same
+  person is the turn. `move` is free text (push, pan-left, hold).
+- `act` is what the body does at the shot's peak, in words a drawing can
+  follow (weight, hands, head, where the eyes go). Without it a scene agent
+  places the kit's `stand` pose, front-on, arms down.
 - `on` is the spoken word the shot cuts in on; the others share the beat's
-  time evenly. The first shot opens the beat.
+  time evenly. The first shot opens the beat. List the shots in the order of
+  the voice: every time the board and the render checks read comes from here.
+- A wide says where we are, in about a second; the time goes to who and what
+  the line is about.
 - `place` and `view` name a place in the shared drawing code and one of its
   camera setups (below). The continuity check compares a shot only with the
   others in its place.
 - A plain string is still a planned change that the pacing check counts. A
   beat that `direction.json` directs plans its shots there. Answer
   `warn_notes.SH0` when a video needs no list.
-- Lint: SH1 for a shot that cannot be built as written, SH2 when under a
-  quarter of the sized shots are a medium shot or closer, SH3 when three cuts
-  in a row keep one size from one setup. On the render, PX7 flags a shot
+- Lint: SH1 for a shot that cannot be built as written or is out of the
+  voice's order, SH2 when under a quarter of the sized shots are a medium
+  shot or closer, SH3 when three cuts in a row keep one size from one setup,
+  SH4 when over a third of the time is wider than a medium shot, SH5 for one
+  framing held over 5 s, SH6 for a key moment with no medium shot or closer,
+  SH7 when under a fifth of the shots leave eye level. On the render, PX7 flags a shot
   unlike the rest of its named place (or the key frame), and PX8 flags a
   shot planned close that comes out small ([08](08-delivery.md)).
 
@@ -139,7 +151,16 @@ Settle the look on one frame before building every scene.
 - `mvf keyframe <proj> --at <second>` snapshots it and writes
   `review/keyframe.jpg`: your frame on top, then one frame each from the
   most-viewed videos research downloaded. Look at it and rework the frame
-  until it holds up beside them. They set the level, not the look.
+  until it holds up beside them. They set the level, not the look. A portrait
+  frame also shows in grey: if the subject sinks into the ground there, move
+  the ground's lightness, not the outline.
+- Settle the light here too, and write it in the scene brief: which side the
+  key light comes from, the shadow's colour (the place's cool or dark, never
+  black), a contact shadow under every foot, far layers paler, less saturated
+  and without ink lines. Draw a figure's shade with its form, in the kit. A
+  filter that laid a shade and a rim along the finished silhouette lost all
+  four blind pairs to the plain figures (2026-12-22): the shade read as a
+  bruise on the cheek, the rim as a sticker's edge.
 - With no preset, the look is a choice. Before finishing the frame, rough out
   two or three different directions for it (a palette, a way of drawing, a
   type) as quick stills and pick one for the whole video. Take the palette
@@ -176,6 +197,26 @@ A later video took a manuscript page beside a figure seen from behind as its
 key frame, and it held up. The scenes built after it had round heads a few
 pixels tall and a faceless silhouette for the lead, and a cold viewer scored
 the cut 6: "faceless silhouettes where reactions are the story".
+
+## The board
+Between the key frame and the animation, every planned shot is looked at once
+as a still. 72 cold-viewer reports on finished cuts (to 2026-12) held 485 red
+items and no APPROVE: about half were a subject small or lost in the frame, a
+fifth a crop at the edge, a fifth a face that could not be read, a seventh
+lettering over a body. All of these show on a still, and were found after
+every scene had been animated and rendered.
+- **Block.** Each scene agent places every shot of its beats: the real
+  figures in their `act`, the place and view, the cards and labels, a hard cut
+  on each `on` word, no tweens. The root carries `data-mvf="blocked"`, which
+  keeps a delivery export closed until the scene is animated.
+- **Board.** `mvf board <proj>` takes one still per shot at its middle, with
+  the captions on, and writes `review/board-brief-vN.md` for a fresh helper
+  who sees the sheets and the voice, never the plan. Read the sheets yourself
+  as well: with the voice covered, do the pictures alone tell the story?
+- **Fix the kind, then animate.** A kind of fault is fixed in every shot that
+  has it, named or not. After fixes, board once more; what the second board
+  still marks goes into the animating agents' briefs. Those are fresh agents:
+  the blocked file, its board tiles and the notes are their brief.
 
 ## Characters drawn in code
 - Code draws realistic people and animals badly, however long it takes.

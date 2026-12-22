@@ -593,7 +593,7 @@ def _body(script, tl, sid, brand, refs, campaign, r: Report):
                 r.fail("A1", where, f"unknown art {aid} (07-video/art/art.json)")
             elif job.get("use") == "reference":
                 r.fail("A1", where, f"art {aid} is a reference sheet: it is never shown")
-    shots.check_video(beats, sid, r)
+    shots.check_video(beats, tl["beats"], sid, r)
     if len(brand_beats) > 1:
         r.warn("B1", sid, f"brand spoken in {len(brand_beats)} body beats ({', '.join(brand_beats)}): ad-feel; "
                "let the product appear on screen, say its name once")

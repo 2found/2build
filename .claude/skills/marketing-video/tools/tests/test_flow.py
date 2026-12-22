@@ -167,7 +167,9 @@ class Owner(unittest.TestCase):
         self.assertEqual(self.nxt()["run"], "mvf keyframe s01-test/9x16 --at <second>")  # one finished frame first
         (proj / "review").mkdir()
         (proj / "review/keyframe.jpg").write_text("x")
-        self.assertIn("to the key frame's level", self.nxt()["what"])
+        self.assertIn("block the scenes ['B01']", self.nxt()["what"])
+        (proj / "compositions/B01.html").write_text('<div data-mvf="blocked"></div>')
+        self.assertIn("animate the blocked", self.nxt()["what"])  # a reviewed cut is past the board
         (proj / "compositions/B01.html").write_text("<div></div>")
         with mock.patch.object(judge, "choice", return_value=None):
             x = self.nxt()

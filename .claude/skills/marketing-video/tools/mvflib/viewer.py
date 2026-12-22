@@ -90,18 +90,21 @@ KEY_W, KEY_H = 1600, 960  # the sheet's width and this video's frame height: lar
 
 
 def beside(frame: Path, cd: Path, out: Path) -> tuple[Path, list[str]]:
-    """A frame of this video, large, over a strip of the reference frames."""
+    """A frame of this video, large, over a strip of the reference frames. A portrait frame leaves room beside it for
+    the same frame in grey: whether the subject stands off the ground is a question of lightness, which colour hides."""
     out.parent.mkdir(parents=True, exist_ok=True)
     ff = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"]
     refs, notes = references(cd, out.parent / f"{out.stem}-refs.jpg")
+    pair = ("[0]format=yuv420p,split[c][m];[m]format=gray,format=yuv420p[g];[c][g]hstack,"
+            "crop=if(gt(iw/2\\,ih)\\,iw/2\\,iw):ih:0:0,")  # a landscape frame fills the sheet: colour only
     if refs:
         subprocess.run([*ff, "-i", str(frame), "-i", str(refs), "-filter_complex",
-                        f"[0]scale={KEY_W}:{KEY_H}:force_original_aspect_ratio=decrease:force_divisible_by=2,"  # a 16:9 frame at KEY_H is wider than the sheet
+                        f"{pair}scale={KEY_W}:{KEY_H}:force_original_aspect_ratio=decrease:force_divisible_by=2,"  # a 16:9 frame at KEY_H is wider than the sheet
                         f"pad={KEY_W}:{KEY_H}:(ow-iw)/2:0[a];[1]scale={KEY_W}:-2[b];[a][b]vstack",
                         "-frames:v", "1", str(out)], check=True)
         refs.unlink()
     else:
-        subprocess.run([*ff, "-i", str(frame), "-vf", f"scale=-2:{KEY_H}", "-frames:v", "1", str(out)], check=True)
+        subprocess.run([*ff, "-i", str(frame), "-filter_complex", f"{pair}scale=-2:{KEY_H}", "-frames:v", "1", str(out)], check=True)
     return out, notes
 
 

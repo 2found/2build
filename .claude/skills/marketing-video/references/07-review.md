@@ -91,6 +91,10 @@ UNVERIFIABLE (VW1), or red items have no issue near their second (VW2).
   render again and run `mvf viewer` once more; ship on APPROVE, or with what
   is left `accepted` and the reason written. You cannot check your own
   framing fix: you made the frame the viewer called empty.
+- **Staging was the board's job.** A framing, crop or covered-face item that
+  first appears here in a planned shot means the board was skipped or its
+  notes were not carried into the animation: look at the board sheet before
+  fixing the scene ([07-production](07-production.md#the-board)).
 - **Size a fix round by what it changes.** Red items with a measured target
   (a subject's size, a position, a timing, a caption's place) go to one
   helper on the mid-tier model (Sonnet), with the numbers in its brief; one

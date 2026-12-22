@@ -228,7 +228,7 @@ def _act(who, what, run=None, ref=None, why=None):
 def next_action(cd: Path, stage_report, lint_fails) -> dict:
     """The first thing not done, in order. `stage_report(stage)` is mvf's checker (None = not started);
     `lint_fails(sid)` counts a script's lint FAILs."""
-    from . import judge, viewer
+    from . import board, judge, viewer
     from .export import open_review
     from .scaffold import placeholders
     from .viewer import KEYFRAME
@@ -319,8 +319,18 @@ def next_action(cd: Path, stage_report, lint_fails) -> dict:
                         why=None if holes else "the scenes are built but the look was never set beside the references: "
                         "make the key frame now and bring every scene to it")
         if holes:
-            return _act("agent", f"author the scenes {holes} of {rel} to the key frame's level",
-                        ref="references/07-production.md#the-key-frame")
+            return _act("agent", f"block the scenes {holes} of {rel}: every planned shot placed at its peak pose in the key "
+                        "frame's look, cut on its word, nothing animated (root marked data-mvf=\"blocked\")",
+                        ref="references/07-production.md#the-board")
+        still, bd = board.blocked(proj), board.answer(proj)
+        if open_review(proj) is None and (bd is None or (bd["verdict"] != "APPROVE" and bd["round"] < board.ROUNDS)):
+            return _act("agent", (f"board {rel}: one still per shot, judged by a fresh helper" if bd is None else
+                                  f"fix each kind of fault the board of {rel} marks, in every shot that has it, then board it once more"),
+                        run=f"mvf board {rel}", ref="references/07-production.md#the-board",
+                        why="staging costs a moved figure to fix here and a rebuilt scene after the render")
+        if still:
+            return _act("agent", f"animate the blocked scenes {still} of {rel} to the key frame's level",
+                        ref="references/07-production.md#the-board")
         if not (proj / "assets/music").is_dir() or not any((proj / "assets/music").iterdir()):
             return _act("agent", f"score {rel}", run=f"mvf score {rel} --bed auto:<mood>", ref="references/07-production.md#tool")
         if open_review(proj) is None:

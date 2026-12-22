@@ -117,14 +117,17 @@ pick the ideas yourself:
   beat, the storyboard with its shot list and the first and last frames of the beats beside
   it. It writes only its own scene files, reads the shared ones, and asks
   for any shared change in its result instead of making it; you make it.
-  It snapshots only its own beat and returns the snapshots. You lay every
-  beat's snapshot beside the key frame on one sheet, send a beat that
-  drifts to a fresh fix agent with the sheet and your note (the fixes in
+  It snapshots only its own beat and returns the snapshots. The scenes are
+  built in two passes with fresh agents: all of them blocked (every shot a
+  still), one `mvf board` judged by a fresh helper and its faults fixed, then
+  all of them animated ([the board](references/07-production.md#the-board)).
+  Lay every beat's snapshot beside the key frame on one sheet, send a beat
+  that drifts to a fresh fix agent with the sheet and your note (the fixes in
   parallel too), then render once.
   Renders run one at a time. A long-form cut has too many beats for that:
   give each agent one chapter (its beats are its scenes), at most four at
   once.
-- **Every review:** the predict, overlap, coldread and viewer helpers.
+- **Every review:** the predict, overlap, coldread, board and viewer helpers.
 - **Production as a whole:** once the owner approves the script, stage 7
   runs in fresh contexts that read the disk (`mvf next`). A production agent
   builds the key frame, the shared drawing code and the scaffold, then
@@ -194,7 +197,7 @@ checks expect.
 | 4 | strategy -> `04-strategy/angles.json` | 2-3 angles, each a benefit for a segment, standing on facts, checked fresh against the obvious videos and this owner's past ones | [04](references/04-strategy.md) |
 | 5 | script -> `05-scripts/<sid>.json` | 3 candidate scripts, each delivering its benefit early and in plain words, complete enough that a stranger can retell it, written from its ending, with 2-4 key moments, hook variants and platform copy; the kind of video and its channels from the [atlas](references/formats.md) | [05](references/05-script.md) |
 | 6 | pre-test -> `06-pretest/<round>/decision.json` | Micro Fish (or another honest test) picks one script and one hook, and strangers can retell what it told them; the owner reads the winner before production | [06](references/06-pretest.md) |
-| 7 | video -> `07-video/<sid>/` | one video: a sized shot list, real product, the picture drawn in code (approved art only as its parts), measured audio, reviewed by looking, by a cold viewer who never read the plan, and judged by a simulated panel | [07](references/07-production.md), [craft](references/07-craft.md) |
+| 7 | video -> `07-video/<sid>/` | one video: a sized shot list, every shot judged as a still before it moves, real product, the picture drawn in code (approved art only as its parts), measured audio, reviewed by looking, by a cold viewer who never read the plan, and judged by a simulated panel | [07](references/07-production.md), [craft](references/07-craft.md) |
 | 8 | delivery -> `08-delivery/<sid>-<canvas>/<platform>/` | the platform's specs, QA, captions, copy, AI labels | [08](references/08-delivery.md) |
 
 Open only the reference for the stage you are in, and only the sections you
@@ -346,8 +349,8 @@ inside a campaign.
   build the video, not the only one. Any route that meets the standards is fine.
 - Local engines, data sources and recipes are gitignored extensions
   ([contract](references/07-production.md#extensions)).
-- Fresh helpers (`mvf predict`, `mvf overlap`, `mvf coldread`, `mvf viewer`)
-  get a brief with only what their role may see, a budget of 15 tool calls,
+- Fresh helpers (`mvf predict`, `mvf overlap`, `mvf coldread`, `mvf board`,
+  `mvf viewer`) get a brief with only what their role may see, a tool-call budget,
   and a short reply; the details go to a file.
 
 The cold viewer and its fixes, the prediction and overlap tests, the writing

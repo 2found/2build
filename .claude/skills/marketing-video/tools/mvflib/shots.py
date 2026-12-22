@@ -12,6 +12,11 @@ NEAR = ("ECU", "CU", "MCU", "MS")  # a bust or closer: a face reads at phone siz
 ANGLES = ("eye", "low", "high", "top", "ots", "pov", "dutch")
 NEAR_SHARE = 0.25  # three cuts their maker scored 7 had every character under a third of the frame (2026-11-11)
 PACE_S = 4.0
+# Starting points, from the two cuts that had a sized list (2026-12-22): both passed SH2 (69% and 80% of shots near), one was
+# wide for 38% of its time, both held single framings for 5-8 s, one left eye level in 5 of 45 shots.
+WIDE_TIME = 1 / 3
+HOLD_S = 5.0
+EYE_LEVEL = 0.2
 
 
 def sized(beat: dict) -> list[dict]:
@@ -26,6 +31,16 @@ def _norm(w: str) -> str:
     return "".join(ch for ch in w.lower() if ch.isalnum())
 
 
+def _cuts(shots: list[dict], said: list[tuple[str, float]], start: float) -> list[float | None]:
+    out, floor = [], start
+    for s in shots:
+        key = _norm(str(s.get("on") or ""))
+        hit = next((t for w, t in said if key and w == key and t >= floor), None)
+        out.append(hit)
+        floor = hit if hit is not None else floor
+    return out
+
+
 def times(beat: dict, slot: dict) -> list[tuple[dict, float, float]]:
     """(shot, start, end) in video seconds for a beat's sized shots: a shot with `on` starts on the first
     timeline word that matches it at or after the shot before; the others share the time left evenly."""
@@ -33,14 +48,17 @@ def times(beat: dict, slot: dict) -> list[tuple[dict, float, float]]:
     if not shots:
         return []
     a, b = float(slot["start"]), float(slot["end"])
-    ws = slot.get("words") or []
-    starts: list[float | None] = []
-    floor = a
-    for s in shots:
-        key = _norm(str(s.get("on") or ""))
-        hit = next((float(w["s"]) for w in ws if key and _norm(w["w"]) == key and float(w["s"]) >= floor), None)
-        starts.append(hit)
-        floor = hit if hit is not None else floor
+    said = [(_norm(w["w"]), float(w["s"])) for w in slot.get("words") or []]
+    starts = _cuts(shots, said, a)
+    if any(s is None and any(w == _norm(str(x.get("on") or "")) for w, _ in said) for x, s in zip(shots, starts)):
+        # a word already spoken when its turn came: the list is not in the voice's order (SH1), so take the voice's
+        first = {id(x): next((t for w, t in said if w == _norm(str(x.get("on") or ""))), None) for x in shots[1:]}
+        after, keys = a, {id(shots[0]): a}
+        for x in shots[1:]:  # a shot without a word stays behind the one it was listed after
+            after = first[id(x)] if first[id(x)] is not None else after
+            keys[id(x)] = after
+        shots = sorted(shots, key=lambda x: keys[id(x)])
+        starts = _cuts(shots, said, a)
     starts[0] = a  # the first shot opens the beat, whatever word it names
     for i, s in enumerate(starts):  # fill the gaps between known starts evenly
         if s is None:
@@ -59,7 +77,8 @@ def check_beat(b: dict, dur: float, where: str, r: Report):
     if dur / n > PACE_S:
         r.warn("V2", where, f"{dur:.1f}s on {n} shot(s): plan a visible change about every 3.5s (cut, push, "
                "reveal). List the planned changes in the beat's `shots`; never split a sentence to pass this")
-    vo = {_norm(w) for w in words(b.get("vo") or "")}
+    spoken = [_norm(w) for w in words(b.get("vo") or "")]
+    vo, late = set(spoken), 0
     for k, s in enumerate(b.get("shots") or []):
         if not isinstance(s, dict):
             continue
@@ -76,15 +95,53 @@ def check_beat(b: dict, dur: float, where: str, r: Report):
             r.warn("SH1", at, f"angle {s['angle']!r}: one of {', '.join(ANGLES)}")
         if s.get("on") and _norm(str(s["on"])) not in vo:
             r.warn("SH1", at, f"on {s['on']!r} is not a word of this beat's vo: the cut lands on a spoken word")
+        elif s.get("on"):
+            nxt = next((i for i in range(late, len(spoken)) if spoken[i] == _norm(str(s["on"]))), None)
+            if nxt is None:
+                r.warn("SH1", at, f"on {s['on']!r} is said before the shot above it cuts: list the shots in the order of the voice, "
+                       "or every time and check read off this list is wrong")
+            late = nxt if nxt is not None else late
         if s.get("view") and not s.get("place"):
             r.warn("SH1", at, "a view is a camera setup of a place: name the place too")
 
 
-def check_video(beats: list[dict], sid: str, r: Report):
-    """SH2: the subject is large often enough to read; SH3: one framing held across three cuts."""
+def is_near(shot: dict) -> bool:
+    return str(shot["size"]).upper() in NEAR or fill(shot) >= SIZES["MS"]
+
+
+def check_time(beats: list[dict], slots: list[dict], sid: str, r: Report):
+    """SH4: how long the subject is small, since a share of shots hides one long wide; SH5: one framing held too long."""
+    ts = [(b, s, t0, t1) for b, slot in zip(beats, slots) for s, t0, t1 in times(b, slot)]
+    total = sum(t1 - t0 for *_, t0, t1 in ts)
+    wide = [(b["id"], t1 - t0) for b, s, t0, t1 in ts if not is_near(s)]
+    if len(ts) >= 4 and total and sum(d for _, d in wide) / total > WIDE_TIME:
+        worst = ", ".join(f"{bid} {d:.1f}s" for bid, d in sorted(wide, key=lambda x: -x[1])[:4])
+        r.warn("SH4", sid, f"{sum(d for _, d in wide) / total:.0%} of the time the subject is smaller than a medium shot "
+               f"(longest: {worst}): a wide says where we are in about a second, then the cut goes to who or what the line is about")
+    # a plain string beside the sized shots is a planned change whose time is not known: that beat is left to V2
+    held = [f"{b['id']} {str(s['size']).upper()} {t1 - t0:.1f}s" for b, s, t0, t1 in ts
+            if t1 - t0 > HOLD_S and len(sized(b)) == len(b.get("shots") or [])]
+    if held:
+        r.warn("SH5", sid, f"one framing for over {HOLD_S:g}s: {', '.join(held[:6])}. A slow push is still the same picture: "
+               "cut on a word inside it (the reaction, the hand, the thing named) or list the change that happens there")
+
+
+def check_video(beats: list[dict], slots: list[dict], sid: str, r: Report):
+    """SH2: the subject is large often enough to read; SH3: one framing held across three cuts; SH6: a key moment
+    seen from afar; SH7: every shot from eye level; and check_time's SH4, SH5."""
+    check_time(beats, slots, sid, r)
     flat = [(b["id"], s) for b in beats for s in sized(b)]
+    far = [b["id"] for b in beats if b.get("key_moment") and sized(b) and not any(is_near(s) for s in sized(b))]
+    if far:
+        r.warn("SH6", sid, f"key moment with no medium shot or closer: {', '.join(far)}. The line to remember gets the largest "
+               "picture of its stretch: the face it lands on, or the event at `fill` 0.6 and up")
+    if len(flat) >= 8:
+        turned = [s for _, s in flat if s.get("angle") not in (None, "", "eye")]
+        if len(turned) / len(flat) < EYE_LEVEL:
+            r.warn("SH7", sid, f"{len(turned)} of {len(flat)} shots leave eye level: choose the camera's height by who holds "
+                   "the power in the line (07-production, The shot list)")
     if len(flat) >= 4:
-        near = [s for _, s in flat if str(s["size"]).upper() in NEAR or fill(s) >= SIZES["MS"]]
+        near = [s for _, s in flat if is_near(s)]
         if len(near) / len(flat) < NEAR_SHARE:
             r.warn("SH2", sid, f"{len(near)} of {len(flat)} planned shots are a medium shot or closer: a subject "
                    "under a third of the frame is a small figure in an empty phone. Plan the beats about how "
@@ -100,7 +157,7 @@ def check_video(beats: list[dict], sid: str, r: Report):
 
 
 def cell(beat: dict) -> str:
-    """The storyboard's Shots cell: `CU Lan's face 70% low push @word [dock/reverse]` per shot."""
+    """The storyboard's Shots cell: `CU Lan's face 70% low push (jaw set, eyes down) @word [dock/reverse]` per shot."""
     out = []
     for s in beat.get("shots") or []:
         if not isinstance(s, dict):
@@ -110,6 +167,8 @@ def cell(beat: dict) -> str:
         if fill(s):
             bits.append(f"{fill(s):.0%}")
         bits += [str(s[k]) for k in ("angle", "move") if s.get(k)]
+        if s.get("act"):
+            bits.append(f"({s['act']})")
         if s.get("on"):
             bits.append(f"@{s['on']}")
         if s.get("place"):
