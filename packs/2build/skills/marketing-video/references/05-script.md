@@ -160,6 +160,22 @@ viewer and what usually breaks it). What holds across all of them:
   existed, sent viewers to nothing, and two cold viewers named it the
   weakest line. Ask for the follow on the platform they are on, and put the
   other platform in the description or a pinned comment.
+- **Each beat happens because of the last.** Read the beats in order and say
+  the link aloud: "so" or "but" holds a viewer, "and then" is where the order
+  could change and nobody would notice. Cut or re-order that beat.
+- **`visual` is an action someone could film:** who does what to what, and
+  what changes by the end of the line. "The concept of rank" or "Lan stands in
+  the yard" gives production nothing but a title card or a still figure. If no
+  action comes, the line is a statement: rewrite it as the moment that shows
+  it.
+- **After the hook, stay in the story.** The beat after the hook shows the
+  hook's own person or thing going on. Cold viewers put the swipe on a cut
+  from a lively hook to a page of text, an app screen, or a card of title,
+  author and chapter count; the source goes in a corner tag, or in a later
+  beat that needs it.
+- **On-screen words add, they do not echo.** The captions already print the
+  voice. A card carries the number, the name or the contrast, one at a time;
+  the next replaces it.
 - **Write several hooks**, each a different way in. The clearest becomes H1.
   Variants replace beat B01 only, so the pre-test isolates the hook.
 

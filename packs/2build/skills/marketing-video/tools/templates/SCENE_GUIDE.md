@@ -58,8 +58,23 @@ second is advice to overrule when the scene calls for it.
   does not fill it.
 - **Frame 0 of B01 is the cover.** It shows the subject and the hook line,
   never black, a logo or a title card.
-- **Done means real.** Delete `data-mvf="placeholder"` from your root.
-  `mvf export` refuses a project that still has one.
+- **Done means real.** Change `data-mvf="placeholder"` on your root to
+  `data-mvf="blocked"` when every shot is placed, and delete it when the scene
+  is animated. `mvf export` refuses a project that still has either.
+
+## Block first, animate second
+Your brief says which of the two passes is yours.
+- **Block:** every planned shot at its peak pose (its `act`), in its place and
+  view, with its cards, cut hard on its word. No tweens, particles or easing.
+  Snapshot each shot at its middle, check the list below, hand back.
+- **Animate:** start from the blocked file and the board's notes. Keep each
+  shot's framing and pose; add what leads to it and what settles after it.
+
+On each blocked still: the subject reaches its `fill`; its head, face and
+working hands are inside the frame; a face that reacts is turned to the lens
+and at least 200 px wide; no card or caption band crosses a face or the
+action; the pose still reads filled in black; and the shot is unlike the one
+before it in size or angle.
 
 ## Defaults (change them when the video calls for it)
 - **Reuse the runtime if it helps.** Generated scenes run on `window.MVK`
@@ -77,7 +92,7 @@ second is advice to overrule when the scene calls for it.
   place, light, figure size and lettering.
 - **Shoot the planned shots.** Your beat's Shots cell in STORYBOARD.md gives
   each shot's size, subject, fill (the subject's share of the frame height),
-  angle, move and the word it cuts on. Snapshot each shot and check the
+  angle, move, act (in brackets: what the body does) and the word it cuts on. Snapshot each shot and check the
   subject reaches its fill. A shot in a named place uses that place's shared
   code and view, never a redrawn copy. A shot you change is a line in your
   report.

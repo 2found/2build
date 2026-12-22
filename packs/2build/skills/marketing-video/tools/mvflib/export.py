@@ -280,6 +280,9 @@ def export(campaign_dir: Path, proj: Path, platforms: list[str], draft: bool = F
     holes = placeholders(proj)
     if holes and not draft:
         raise SystemExit(f"placeholder scenes left: {holes}. Author them (SCENE_GUIDE.md) or pass --draft for a rough cut")
+    from .board import blocked
+    if blocked(proj) and not draft:
+        raise SystemExit(f"blocked scenes not animated yet: {blocked(proj)}. Animate them, then delete data-mvf=\"blocked\"")
     if meta.get("timing") != "measured" and not draft:
         raise SystemExit("timing is estimated: run `mvf voice` (or set voice.mode none) and re-scaffold before a delivery export")
     if script.get("id") and meta.get("script_sha256"):

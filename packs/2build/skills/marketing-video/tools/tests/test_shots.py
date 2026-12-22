@@ -59,6 +59,38 @@ class Lint(unittest.TestCase):
         self.assertNotIn("SH2", found)
 
 
+    def test_time_spent_wide_held_and_level_warn(self):
+        def found(beats, slots):
+            r = Report()
+            shots.check_video(beats, slots, "s", r)
+            return codes(r, "WARN")
+        cu, ws = {"size": "CU", "subject": "face"}, {"size": "WS", "subject": "yard"}
+        slot = lambda k, d: {"start": 10.0 * k, "end": 10.0 * k + d, "words": []}  # noqa: E731
+        beats = [{"id": "B01", "shots": [cu, {**cu, "size": "MS"}, {**cu, "angle": "low"}]}, {"id": "B02", "shots": [ws]}]
+        w = found(beats, [slot(0, 6.0), slot(1, 6.0)])  # three of four shots are near, half the time is wide
+        self.assertIn("SH4", w)
+        self.assertIn("SH5", w)  # B02 is one framing for 6 s
+        self.assertNotIn("SH2", w)
+        w = found(beats, [slot(0, 9.0), slot(1, 3.0)])
+        self.assertFalse({"SH4", "SH5"} & set(w), w)
+        beats[1]["shots"].append("then the gate falls")  # a planned change with no time of its own
+        self.assertNotIn("SH5", found(beats, [slot(0, 9.0), slot(1, 6.0)]))
+        beats[1] = {"id": "B02", "key_moment": True, "shots": [ws]}
+        self.assertIn("SH6", found(beats, [slot(0, 9.0), slot(1, 3.0)]))
+        beats[1]["shots"] = [{**ws, "fill": 0.7}]  # an event that fills the frame is a large picture
+        self.assertNotIn("SH6", found(beats, [slot(0, 9.0), slot(1, 3.0)]))
+        level = [{"id": f"B{k}", "shots": [cu, {**ws, "angle": "eye"}]} for k in range(4)]
+        slots = [slot(k, 3.0) for k in range(4)]
+        self.assertIn("SH7", found(level, slots))
+        level[0]["shots"][0] = level[1]["shots"][0] = {**cu, "angle": "low"}
+        self.assertNotIn("SH7", found(level, slots))
+
+    def test_a_list_out_of_the_voices_order_warns(self):
+        a, b = {"size": "CU", "subject": "x", "on": "go"}, {"size": "MS", "subject": "y", "on": "never"}
+        self.assertIn("SH1", warns({"vo": "I will never go", "shots": [{"size": "WS", "subject": "z"}, a, b]}))
+        self.assertEqual(warns({"vo": "I will never go", "shots": [{"size": "WS", "subject": "z"}, b, a]}), [])
+
+
 class Times(unittest.TestCase):
     SLOT = {"start": 2.0, "end": 6.0, "words": [{"w": "I", "s": 2.1, "e": 2.3}, {"w": "will", "s": 2.3, "e": 2.6},
                                                  {"w": "never,", "s": 3.0, "e": 3.4}, {"w": "go", "s": 4.0, "e": 4.3}]}
@@ -70,11 +102,17 @@ class Times(unittest.TestCase):
         self.assertEqual(t, [(2.0, 3.0), (3.0, 4.5), (4.5, 6.0)])
         self.assertEqual(shots.times({"shots": ["push"]}, self.SLOT), [])
 
+    def test_a_list_out_of_order_is_timed_by_the_voice(self):
+        beat = {"shots": [{"size": "WS", "subject": "a"}, {"size": "MS", "subject": "c", "on": "go"},
+                          {"size": "CU", "subject": "b", "on": "never"}]}
+        self.assertEqual([(s["subject"], a, b) for s, a, b in shots.times(beat, self.SLOT)],
+                         [("a", 2.0, 3.0), ("b", 3.0, 4.0), ("c", 4.0, 6.0)])
+
     def test_storyboard_prints_the_shot_list(self):
         beat = {"id": "B01", "role": "hook", "vo": "x", "shots": [
-            {"size": "cu", "subject": "Lan's face", "angle": "low", "move": "push", "on": "never", "place": "dock",
-             "view": "reverse"}, "then a whip"]}
-        self.assertEqual(shots.cell(beat), "CU Lan's face 70% low push @never [dock/reverse]; then a whip")
+            {"size": "cu", "subject": "Lan's face", "angle": "low", "move": "push", "act": "jaw set", "on": "never",
+             "place": "dock", "view": "reverse"}, "then a whip"]}
+        self.assertEqual(shots.cell(beat), "CU Lan's face 70% low push (jaw set) @never [dock/reverse]; then a whip")
         md = storyboard_md({"id": "s01", "beats": [beat]}, {"duration": 2.0, "timing": "estimated",
                                                            "beats": [{"start": 0.0, "end": 2.0}]},
                            {"canvas": "9x16", "W": 1080, "H": 1920}, [], "H1")

@@ -2,6 +2,13 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.145.0
+
+- marketing-video: the board. Production runs in two passes: scene agents first block every shot as a still (real figures in their pose, the place and view, hard cuts on the spoken words, no tweens), `mvf board <proj>` cuts one still per shot and a fresh helper who never saw the plan judges the sheets against the voice. Faults are fixed by kind across every shot, the board runs once more, and only then do fresh agents animate. A blocked scene carries `data-mvf="blocked"`, which keeps a delivery export closed. Motivation: 72 cold-viewer reports on finished cuts held 485 red items and no APPROVE, and most of them (small subject, edge crop, unreadable face, lettering over a body) stand still on a still.
+- marketing-video: the shot list grows `act` — what the body does at the shot's peak, in words a drawing can follow — and the camera angle is chosen by the line (low on power, high on loss, ots for the two of them, a high-to-low cut is the turn). Shots are listed in the order of the voice; lint SH1 now flags a cut-in word that was already spoken.
+- marketing-video: new shot-list lint from the 2026-12 cuts: SH4 (over a third of the time wider than a medium shot), SH5 (one framing held over 5 s), SH6 (a key moment with no medium shot or closer), SH7 (under a fifth of the shots leave eye level).
+- marketing-video: craft and script guidance from the same reviews — light is settled on the key frame (which side the key light is on, a coloured shadow, a contact shadow under every foot; a filter-drawn shade and rim lost all four blind pairs), poses carry the line before the face does, a silent gap is where viewers swipe, and the script stage tests "so/but" links between beats and rewrites statement lines as the moment that shows them.
+
 ## 1.144.0
 
 - skills: a prompt audit for Claude Opus 5.6. Effort boosters and "full reasoning depth" lines are gone (depth comes from the model's effort setting), and rules that contradicted each other now have one owner.
