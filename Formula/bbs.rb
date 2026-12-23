@@ -5,8 +5,8 @@
 #
 # Delivers the compiled `bbs` multicall binary. All core bins are now Go,
 # reachable as `bbs <sub>` (ticket, config, secrets, upgrade, design,
-# dashboard, autopilot, foreman), plus the `bbs-config` / `bbs-env` argv0
-# aliases. It does NOT install the
+# dashboard, autopilot, foreman), plus the `bbs-config` argv0
+# alias. It does NOT install the
 # babysit skill pack (skills and workflows), which
 # comes from git clone + go run ./cmd/bbs setup.
 #
@@ -15,28 +15,28 @@
 class Bbs < Formula
   desc "2build CLI — Go multicall for config, env, slug, ticket, and more"
   homepage "https://2found.dev/tools/2build/"
-  version "1.145.1"
+  version "1.146.0"
   license "MIT"
 
   on_macos do
     on_arm do
       url "https://github.com/2found/2build/releases/download/v#{version}/bbs_#{version}_darwin_arm64.tar.gz"
-      sha256 "262844f1156c3f2f0d752c48cbf604c4720155ef67976878eaefe915632ba15a"
+      sha256 "6a67b76cd4fcc3a77cf35a9b781c41ca56eed00fc2a51643f6cf649e4661e2d7"
     end
     on_intel do
       url "https://github.com/2found/2build/releases/download/v#{version}/bbs_#{version}_darwin_amd64.tar.gz"
-      sha256 "d05afc05dd584171c7bb70d893b379f7b8b7eaeb00e213d9a87b49b9683e9b7f"
+      sha256 "cd58dcabdce59524c6ddd1fdc2b791e0180aa438ad95196dad5e4098a702c1be"
     end
   end
 
   on_linux do
     on_arm do
       url "https://github.com/2found/2build/releases/download/v#{version}/bbs_#{version}_linux_arm64.tar.gz"
-      sha256 "72301bf34735919dc2b54a7f9bfdde642ca43102dda485c3d84a47b0fc1babbb"
+      sha256 "52358b0f4e1fc11a2c4ec3cdd0a81f303569517a9028dc7f33f724d7568ef8a7"
     end
     on_intel do
       url "https://github.com/2found/2build/releases/download/v#{version}/bbs_#{version}_linux_amd64.tar.gz"
-      sha256 "985f4176f60fdb57e60ce43799fb05604124cee6cae8635de568ccc44a542d89"
+      sha256 "8ffe4031e1758e0e983255ceda11f56a24c9d06c1fac2b737dccf8dc3871f929"
     end
   end
 
@@ -45,7 +45,6 @@ class Bbs < Formula
     # Multicall aliases: dispatch keys on argv0, so bbs-<name> runs "bbs <name>".
     # Only subcommands the CLI registers today are aliased.
     bin.install_symlink bin/"bbs" => "bbs-config"
-    bin.install_symlink bin/"bbs" => "bbs-env"
   end
 
   test do
