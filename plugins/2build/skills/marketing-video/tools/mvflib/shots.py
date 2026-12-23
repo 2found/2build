@@ -4,18 +4,19 @@ snapshot. A shot may still be a plain string (a planned visible change); only a 
 Script checks are WARN: the list is a plan, and the render is checked against it (mvflib/continuity.py)."""
 from __future__ import annotations
 
-from .common import Report, words
+import json
+
+from .common import Report, note, words
 
 # Film shot sizes, closest first, with the share of the frame height the subject fills when `fill` is left out.
 SIZES = {"ECU": 0.95, "CU": 0.7, "MCU": 0.55, "MS": 0.45, "MWS": 0.33, "WS": 0.2, "EWS": 0.08}
 NEAR = ("ECU", "CU", "MCU", "MS")  # a bust or closer: a face reads at phone size
 ANGLES = ("eye", "low", "high", "top", "ots", "pov", "dutch")
 NEAR_SHARE = 0.25  # three cuts their maker scored 7 had every character under a third of the frame (2026-11-11)
-PACE_S = 4.0
-# Starting points, from the two cuts that had a sized list (2026-12-22): both passed SH2 (69% and 80% of shots near), one was
-# wide for 38% of its time, both held single framings for 5-8 s, one left eye level in 5 of 45 shots.
+PACE_S = 4.0  # the one number for how often the picture changes: V2 and SH5 here, V3 in direction.py
+STILL = ("", "hold", "drift", "static", "still")  # moves that stay on the framing; any other brings a new one
+# Suggestions, not standards: SH4, SH5 and SH7 come from two cuts of one channel (2026-12-22), so they are INFO.
 WIDE_TIME = 1 / 3
-HOLD_S = 5.0
 EYE_LEVEL = 0.2
 
 
@@ -25,6 +26,17 @@ def sized(beat: dict) -> list[dict]:
 
 def fill(shot: dict) -> float:
     return float(shot.get("fill") or SIZES.get(str(shot.get("size")).upper(), 0.0))
+
+
+def moves(shot: dict) -> bool:
+    return str(shot.get("move") or "").strip().lower() not in STILL
+
+
+def people(script: dict, direction: dict) -> bool:
+    """Whether someone acts in this video: a shot has an `act`, or a directed layer a `rig`. With nothing planned yet
+    nobody can tell, so yes. The key frame and the board are asked for only then (flow.py)."""
+    plan = [s for b in script.get("beats") or [] for s in sized(b)]
+    return any(s.get("act") for s in plan) or '"rig"' in json.dumps(direction) or not (plan or direction.get("beats"))
 
 
 def _norm(w: str) -> str:
@@ -73,10 +85,10 @@ def times(beat: dict, slot: dict) -> list[tuple[dict, float, float]]:
 
 def check_beat(b: dict, dur: float, where: str, r: Report):
     """V2 (pacing, any shot counts) and SH1 (a sized shot that cannot be built or measured as written)."""
-    n = max(1, len(b.get("shots") or []))
+    n = max(1, len(b.get("shots") or []) + sum(moves(s) for s in sized(b)))
     if dur / n > PACE_S:
-        r.warn("V2", where, f"{dur:.1f}s on {n} shot(s): plan a visible change about every 3.5s (cut, push, "
-               "reveal). List the planned changes in the beat's `shots`; never split a sentence to pass this")
+        r.warn("V2", where, f"{dur:.1f}s on {n} change(s) of picture: plan one about every {PACE_S:g}s (a cut, a camera "
+               "move to a new framing, a reveal). List the planned changes in the beat's `shots`; never split a sentence to pass this")
     spoken = [_norm(w) for w in words(b.get("vo") or "")]
     vo, late = set(spoken), 0
     for k, s in enumerate(b.get("shots") or []):
@@ -116,14 +128,14 @@ def check_time(beats: list[dict], slots: list[dict], sid: str, r: Report):
     wide = [(b["id"], t1 - t0) for b, s, t0, t1 in ts if not is_near(s)]
     if len(ts) >= 4 and total and sum(d for _, d in wide) / total > WIDE_TIME:
         worst = ", ".join(f"{bid} {d:.1f}s" for bid, d in sorted(wide, key=lambda x: -x[1])[:4])
-        r.warn("SH4", sid, f"{sum(d for _, d in wide) / total:.0%} of the time the subject is smaller than a medium shot "
+        r.info("SH4", sid, f"{sum(d for _, d in wide) / total:.0%} of the time the subject is smaller than a medium shot "
                f"(longest: {worst}): a wide says where we are in about a second, then the cut goes to who or what the line is about")
     # a plain string beside the sized shots is a planned change whose time is not known: that beat is left to V2
     held = [f"{b['id']} {str(s['size']).upper()} {t1 - t0:.1f}s" for b, s, t0, t1 in ts
-            if t1 - t0 > HOLD_S and len(sized(b)) == len(b.get("shots") or [])]
+            if t1 - t0 > PACE_S and not moves(s) and len(sized(b)) == len(b.get("shots") or [])]
     if held:
-        r.warn("SH5", sid, f"one framing for over {HOLD_S:g}s: {', '.join(held[:6])}. A slow push is still the same picture: "
-               "cut on a word inside it (the reaction, the hand, the thing named) or list the change that happens there")
+        r.info("SH5", sid, f"one framing for over {PACE_S:g}s: {', '.join(held[:6])}. Unless the hold is the point, cut on a "
+               "word inside it (the reaction, the hand, the thing named), move the camera to a new framing, or list the change")
 
 
 def check_video(beats: list[dict], slots: list[dict], sid: str, r: Report):
@@ -138,7 +150,7 @@ def check_video(beats: list[dict], slots: list[dict], sid: str, r: Report):
     if len(flat) >= 8:
         turned = [s for _, s in flat if s.get("angle") not in (None, "", "eye")]
         if len(turned) / len(flat) < EYE_LEVEL:
-            r.warn("SH7", sid, f"{len(turned)} of {len(flat)} shots leave eye level: choose the camera's height by who holds "
+            r.info("SH7", sid, f"{len(turned)} of {len(flat)} shots leave eye level: choose the camera's height by who holds "
                    "the power in the line (07-production, The shot list)")
     if len(flat) >= 4:
         near = [s for _, s in flat if is_near(s)]
@@ -177,8 +189,8 @@ def cell(beat: dict) -> str:
     return "; ".join(out)
 
 
-def missing(script: dict, directed: set[str]) -> list[str]:
+def missing(script: dict, directed: set[str], campaign: dict | None = None) -> list[str]:
     """Beats with no sized shot that direction.json does not direct: the shot list is not written for them."""
-    if "SH0" in (script.get("warn_notes") or {}):
+    if note("SH0", script, campaign):
         return []
     return [b["id"] for b in script.get("beats") or [] if b["id"] not in directed and not sized(b)]

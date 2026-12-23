@@ -20,7 +20,7 @@ function go(hash: string) {
 function MilestoneList({ items, today }: { items: PlanItem[]; today: string }) {
   const ms = items.filter(i => i.p.kind === 'milestone').sort((a, b) => (b.p.start || '').localeCompare(a.p.start || ''));
   const cols = '20px 112px minmax(0,1fr) 90px 150px 160px';
-  if (!ms.length) return <EmptyState title="No milestones" body="Mark a ticket `bbs ticket set-kind milestone` and its phases `phase`." />;
+  if (!ms.length) return <EmptyState title="No milestones" body="Import a plan with `kind: milestone` and `kind: phase` entries: `bbs ticket import plan.yaml`." />;
   return (
     <div className="overflow-x-auto" style={frame}>
       <DenseRow columns={cols} header>

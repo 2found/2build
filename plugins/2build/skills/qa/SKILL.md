@@ -140,7 +140,8 @@ Exercise the application like a user and leave reproducible evidence.
    Automated coverage never replaces the executed journeys below.
 5. Execute the flows end-to-end with a real client. Whenever the harness has
    a subagent tool, steps 2, 5, 7 and 8 run in one **Executor mode**
-   subagent with a fresh context — in every mode, Team integration
+   subagent (Claude Code: `model: "sonnet"`, `effort: "medium"`) with a fresh
+   context — in every mode, Team integration
    included; a caller's own executor assignment (autopilot § Current-session
    gates) satisfies this. This session keeps only the matrix, the returned
    block and the failures it triages. Run inline, and record why, when no
@@ -237,6 +238,8 @@ RUBRIC: <proposed grades from what was executed>
 REPORT: <run-<n>.md path> <run-<n>.json path>
 CLEANUP: <owned resources stopped and verified; retained ones named>
 ```
+Name in the report every case or check you skipped, assumed or could not
+observe; state as fact only what the run showed.
 `BLOCKED` means the run itself could not execute (target down, missing
 credential, tool failure), named in `FAILURES`.
 ## Case design

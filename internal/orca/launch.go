@@ -42,7 +42,6 @@ func (c *Client) LaunchAgent(l AgentLaunch) (json.RawMessage, error) {
 // TerminalInfo is what `terminal show` attests about a launched worker.
 type TerminalInfo struct {
 	Handle          string `json:"handle"`
-	WorktreePath    string `json:"worktreePath"`
 	AgentIdentity   string `json:"agentIdentity"`
 	ExecutionHostID string `json:"executionHostId"`
 }
@@ -68,8 +67,6 @@ func (c *Client) ShowTerminal(handle string) (TerminalInfo, error) {
 type LaunchRequest struct {
 	AgentID        string
 	HostID         string
-	Model          string
-	Effort         string
 	TerminalHandle string
 }
 

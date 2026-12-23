@@ -89,7 +89,7 @@ def skill_name(s):
 class Session:
     def __init__(self, harness, path, project):
         self.harness, self.path, self.project = harness, path, project
-        # ('turn', tokens, model) | ('result', key, chars, errored) | ('skill', name) | ('compact',)
+        # ('turn', tokens, model[@effort]) | ('result', key, chars, errored) | ('skill', name) | ('compact',)
         self.events = []
         self.subagents = []       # (label, [(tokens, model), ...])
         self.calls = collections.Counter()
@@ -143,7 +143,10 @@ def claude_walk(rows, s, collect_calls=True):
             mid = m.get('id')
             if mid and mid not in seen and m.get('usage'):
                 seen.add(mid)
-                s.events.append(('turn', claude_tokens(m['usage']), m.get('model') or '?'))
+                model = m.get('model') or '?'
+                if d.get('effort'):
+                    model += '@' + d['effort']
+                s.events.append(('turn', claude_tokens(m['usage']), model))
         elif typ == 'user':
             cont = m.get('content')
             if isinstance(cont, list):

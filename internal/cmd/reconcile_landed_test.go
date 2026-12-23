@@ -35,13 +35,7 @@ func gitIn(t *testing.T, dir string, args ...string) string {
 // manifest points at it. Returns the repo dir and the ticket home.
 func ticketRepo(t *testing.T, branch string) (string, string) {
 	t.Helper()
-	repo := t.TempDir()
-	gitIn(t, repo, "init", "-q", "-b", "main", ".")
-	if err := os.WriteFile(filepath.Join(repo, "f"), []byte("a\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	gitIn(t, repo, "add", "-A")
-	gitIn(t, repo, "commit", "-qm", "init")
+	repo := copyRepo(t, "f", "a\n")
 
 	th := t.TempDir()
 	manifest := fmt.Sprintf(""+

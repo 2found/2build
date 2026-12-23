@@ -21,7 +21,7 @@ and its verified outcomes.
 | Repository | `2found/2build` |
 | CLI | `bbs` |
 | Skill/plugin namespace | `bbs` |
-| Soot pack | `2build` |
+| Soot plugin | `2build` |
 | One-ticket workflow | **Autopilot** (`/bbs:autopilot`) |
 | Project workflow | **Team** (`/bbs:team`, `bbs team`) |
 

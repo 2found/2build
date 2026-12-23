@@ -123,13 +123,13 @@ core bins are now Go and ship inside this one binary, reachable as `bbs <sub>`:
 | `bbs config …` (alias `bbs-config`) | `config` | read/write `~/.babysit/config.yaml` |
 | `bbs ticket …` | `ticket` | ticket identity core (`env`, `resolve`, `set-verdict`, `verdict-status`, `session`, `board`) — see the strangler note below |
 | `bbs update` | `update` | update the active CLI installation, an additional Homebrew copy when one is installed, and installed harness plugins; `update check` probes for a newer release |
-| `bbs secrets …` (alias `bbs-env`) | `secrets` | project-local `.babysit/.env` credential loader (`load` / `seed` / `ensure-gitignore`), env resolution with `.env.base` auto-load (`resolve` / `is-set` / `list-prefix` / `prompt`), and `.babysit/qa.yaml` fields (`qa probe` / `qa list` / …) |
+| `bbs secrets …` | `secrets` | project-local `.babysit/.env` credential loader (`load` / `seed`) and `.babysit/qa.yaml` fields (`qa probe` / `qa list` / …) |
 
 **Strangler note on `ticket`:** the Go `ticket` command owns the identity core
 (resolve, verdicts, session, board), the index.json state-accessors
 (`env`, `get`, `set-status`, `set-phase`, `set-parent`, `set-sibling`,
 `set-pointer`, `ensure-size`, `append-history`), the file-only
-manifest.yaml ops (`init`, `get-manifest`, `set-branch`), the base-ops
+`init` op, the base-ops
 (`surface` lease, `adopt`), `ensure`, and
 `path`/`list`/`reconcile`. `bbs ticket` is now entirely
 self-contained in the binary — a brew-only install runs every subcommand
@@ -205,8 +205,8 @@ bbs install
 ```
 
 Add the PATH entry to your shell's startup file if it is missing, then verify
-`bbs --version` in a new shell. The `bbs-config` / `bbs-env` compatibility aliases
-are optional; current skills call `bbs <subcommand>` directly.
+`bbs --version` in a new shell. The `bbs-config` compatibility alias
+is optional; current skills call `bbs <subcommand>` directly.
 
 ## Troubleshooting the first install
 
@@ -245,16 +245,13 @@ commands, so Git-Bash/WSL remains the fully supported path.
 
 ## How the aliases work
 
-`bbs` inspects `argv[0]`: the alias `bbs-config` runs the `config` subcommand,
-and the alias `bbs-env` runs the env resolver that now also answers to
-`bbs secrets resolve`. The Homebrew formula installs the real binary once and
-adds `bbs-config` / `bbs-env` as symlinks to it — so the `bbs-*` names work
-exactly like the in-repo dev symlinks, without a separate build per bin.
+`bbs` inspects `argv[0]`: the alias `bbs-config` runs the `config` subcommand.
+The Homebrew formula installs the real binary once and adds `bbs-config` as a
+symlink to it.
 
-`env` and `qa-config` are still reachable as top-level commands, but hidden
-from `bbs --help`: they moved under `secrets`, and the old spellings stay only
-so a brew-updated binary keeps working for a skill pack that hasn't upgraded
-yet. New callers should use `bbs secrets …`.
+`qa-config` is still reachable as a top-level command, but hidden from
+`bbs --help`: it moved under `secrets`, and the old spelling stays only so a
+brew-updated binary keeps working for a skill pack that hasn't upgraded yet. New callers should use `bbs secrets …`.
 
 ## For maintainers: cutting a release
 
@@ -283,7 +280,7 @@ replace their assets; a changed build needs a new version.
 ```sh
 goreleaser check
 goreleaser build --snapshot --clean
-node --test scripts/release-plan.test.mjs scripts/release-assets.test.mjs
+node --test scripts/release-plan.test.mjs scripts/release-assets.test.mjs scripts/go-test.test.mjs
 ```
 
 CI does not update the 2found website. Each release refreshes it as a

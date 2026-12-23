@@ -399,7 +399,7 @@ esac
 	}
 	t.Setenv("ORCA_CLI_COMMAND", path)
 	for tick := 0; tick < 2; tick++ {
-		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		ctx, cancel := context.WithCancel(context.Background())
 		c, err := orca.PreflightContext(ctx)
 		if err != nil {
 			cancel()
@@ -410,6 +410,9 @@ esac
 			cancel()
 			t.Fatal(err)
 		}
+		// The one-second budget is for the lease that hangs, not for starting
+		// the stub, which alone can take that long on a busy machine.
+		time.AfterFunc(time.Second, cancel)
 		released := reconcileResourceLeases(ctx, b, status.Leases, c, time.Now())
 		cancel()
 		if tick == 1 && len(released) != 1 {

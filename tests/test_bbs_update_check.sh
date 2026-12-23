@@ -42,7 +42,7 @@
 # prints usage instead; the chelp cases assert the Go side alone.
 #
 # The $0 bug (reference:15 derives BABYSIT_DIR from `dirname "$0"` with no
-# readlink -f, unlike bin/bbs-env) IS now a deliberate divergence — the one
+# readlink -f) IS now a deliberate divergence — the one
 # place the port stops matching the oracle. The bash never resolved the symlink,
 # so a ~/.claude-style shim derived $HOME instead of the checkout: update-check
 # found no VERSION and exited 0 silently, and upgrade told a healthy clone it

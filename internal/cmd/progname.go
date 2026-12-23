@@ -8,16 +8,16 @@ import (
 )
 
 // The subcommands that exist as `bbs <sub>`. The `bbs-<sub>` spellings are
-// legacy argv0 aliases, and a Homebrew install ships only two of them
-// (bbs-config, bbs-env) — so help text that spells a command `bbs-ticket`
+// legacy argv0 aliases, and a Homebrew install ships only one of them
+// (bbs-config) — so help text that spells a command `bbs-ticket`
 // hands a brew-only user something that is not on their PATH.
 //
 // Longest alternatives first: Go's regexp is leftmost-first, so `update-check`
 // must be tried before `update` would ever shadow it. Names deliberately
 // absent are the ones that only look like aliases — `bbs-serving`,
 // `bbs-qa-lease`, `bbs-merge-base` are lock and state identifiers, not
-// commands, and must survive untouched. `qa-config` and `env` are absent for a
-// different reason: renamedRe below consumes them first.
+// commands, and must survive untouched. `qa-config` is absent for a
+// different reason: renamedRe below consumes it first.
 var aliasRe = regexp.MustCompile(
 	`(^|[^/[:alnum:]_-])bbs-(update-check|autopilot|dashboard|secrets|upgrade|update|config|design|ticket|slug)([^[:alnum:]_-]|$)`)
 
@@ -25,13 +25,12 @@ var aliasRe = regexp.MustCompile(
 // still spell the old name (byte-parity with the frozen bash oracles is what
 // the differential harnesses assert), so the space-form rewrite has to do more
 // than drop a hyphen — it has to name where the surface actually lives now.
-// Applied before aliasRe, which is why those two names are missing from it.
+// Applied before aliasRe, which is why that name is missing from it.
 var renamedRe = []struct {
 	re *regexp.Regexp
 	to string
 }{
 	{regexp.MustCompile(`(^|[^/[:alnum:]_-])bbs-qa-config([^[:alnum:]_-]|$)`), "${1}bbs secrets qa${2}"},
-	{regexp.MustCompile(`(^|[^/[:alnum:]_-])bbs-env([^[:alnum:]_-]|$)`), "${1}bbs secrets${2}"},
 }
 
 // retarget rewrites `bbs-<sub>` to `bbs <sub>` in user-facing help text, but
@@ -39,8 +38,8 @@ var renamedRe = []struct {
 // compat symlink it returns the text byte-for-byte unchanged.
 //
 // That conditional is what makes this safe: the differential harnesses in
-// tests/ drive the Go binary through argv0 aliases (a temp-dir bbs-ticket or
-// bbs-env symlinked to the binary) and diff its output against the frozen
+// tests/ drive the Go binary through argv0 aliases (a temp-dir bbs-ticket
+// symlinked to the binary) and diff its output against the frozen
 // tests/fixtures/*.reference, so those comparisons stay byte-identical. Only
 // the space-form invocation — the one every skill and doc now uses — gets the
 // rewritten text, so help always echoes back the spelling the caller used.

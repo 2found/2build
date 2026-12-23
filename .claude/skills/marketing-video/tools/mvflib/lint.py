@@ -8,7 +8,7 @@ import re
 
 from . import craft, shots, timing
 from .checks import trend_age, STALE_DAYS
-from .common import APPLY_BENEFITS, CAMPAIGN_PLATFORMS, ID_RE, LIB, PLATFORMS, Report, copy_kind, family, hashtags, words, x_weight
+from .common import APPLY_BENEFITS, CAMPAIGN_PLATFORMS, ID_RE, LIB, PLATFORMS, Report, answered, copy_kind, family, hashtags, words, x_weight
 from .material import RIGHTS, SHOWABLE, SHOWN, SIGNAL_DAYS, signal_age
 
 RECIPES = json.loads((LIB / "recipes.json").read_text(encoding="utf-8"))["recipes"]
@@ -178,7 +178,7 @@ def lint(script: dict, campaign: dict, refs: dict, manifest: dict | None = None,
     _material(script, sid, refs, r)
     craft.check(script, tl, sid, refs, r, control=str(sid).startswith("ctl-"))
     r.info("T0", sid, f"{tl['timing']} runtime {tl['duration']:.1f}s over {len(beats)} beats")
-    _answered(script, r)
+    answered(script, campaign, r)
     if tl["duration"] > craft.SHORT_S:
         _fold(script, tl, sid, r)
     return r
@@ -204,21 +204,6 @@ def _fold(script: dict, tl: dict, sid: str, r: Report, most: int = 3):
         per = "; ".join(f"{t}: {n}" for t, n in counts.items() if t)
         r.warn(code, sid, f"×{len(its)} ({', '.join(beats[:12])}{', …' if len(beats) > 12 else ''})"
                + (f" by chapter: {per}" if per else "") + f". First: {its[0]['msg']}")
-
-
-def _answered(script: dict, r: Report):
-    """A WARN is advice to follow or answer in writing. script.warn_notes holds the answers, keyed by the code
-    ("V2") or by the code and where it fired ("U1 s01[H2]"); an answered WARN stays visible as INFO."""
-    notes = script.get("warn_notes") or {}
-    if not isinstance(notes, dict):
-        r.warn("S2", script.get("id", "?"), "warn_notes is {\"CODE\" or \"CODE where\": \"why this advice is not followed\"}")
-        return
-    for it in r.items:
-        if it["level"] != "WARN":
-            continue
-        why = notes.get(f"{it['code']} {it['where']}") or notes.get(it["code"])
-        if str(why or "").strip():
-            it["level"], it["msg"] = "INFO", f"answered: {str(why).strip()} (was: {it['msg']})"
 
 
 def _hook(s, tl, tag, platforms, brand, r: Report):
@@ -265,7 +250,7 @@ def _tension(s, tag, r: Report):
     b0 = s["beats"][0]
     text = f"{b0.get('vo') or ''} {b0.get('onscreen') or ''}"
     if text.strip() and not TENSION.search(text) and not any(w in NUM_WORDS for w in words(text.lower())):
-        r.warn("H7", tag, "the hook names a topic but gives no reason to stay: a question, a stake, a contradiction, "
+        r.info("H7", tag, "the hook names a topic but gives no reason to stay: a question, a stake, a contradiction, "
                "a number or a scene that makes a stranger need what comes next. Keep it specific; a generic "
                "question is weaker than a specific claim")
 
@@ -438,7 +423,8 @@ def _story(script, tl, sid, angle, refs, r: Report):
     """The spine: one question the viewer stays to answer, loops that keep a question open
     from the hook to the payoff, and no run of beats that only lists facts."""
     sp = script.get("spine") or {}
-    for k in ("question", "stakes", "turn", "payoff", "takeaway"):
+    told = craft.is_told(script)
+    for k in ("question", "stakes", "turn", "payoff", "takeaway") if told else ("payoff", "takeaway"):
         if not str(sp.get(k, "")).strip():
             r.warn("N1", f"{sid}.spine", f"{k} is empty: say what keeps the viewer watching and what they get at the end, "
                    "whatever shape the video takes")
@@ -451,6 +437,8 @@ def _story(script, tl, sid, angle, refs, r: Report):
     beats = script["beats"]
     pos = {b["id"]: i for i, b in enumerate(beats)}
     loops = sp.get("loops") or []
+    if not told:
+        return
     if not loops:
         r.warn("N2", f"{sid}.spine", "no loops: name what the viewer is waiting for and where it lands, so the "
                "pull can be measured; or say how this video holds attention instead")
@@ -500,7 +488,7 @@ def _story(script, tl, sid, angle, refs, r: Report):
     ev = sorted(set(events) | {0.0, last_close})
     for e0, e1 in zip(ev, ev[1:]):
         if e1 - e0 > 12:
-            r.warn("N4", sid, f"{e0:.1f}–{e1:.1f}s: {e1 - e0:.0f}s with no question opened or answered and nothing "
+            r.info("N4", sid, f"{e0:.1f}–{e1:.1f}s: {e1 - e0:.0f}s with no question opened or answered and nothing "
                    "learned; re-hook, or name the scene the viewer is waiting through as a loop")
     touched = {lp.get("_o") for lp in loops} | {lp.get("_c") for lp in loops}
     run = []
@@ -717,7 +705,7 @@ def _topic(s, tag, brand, terms, r: Report):
         if need and len(need & have) >= math.ceil(0.6 * len(need)):
             return
     if terms:
-        r.warn("H6", tag, f"the hook names none of the segment's search terms {terms[:3]}: a stranger hearing only it "
+        r.info("H6", tag, f"the hook names none of the segment's search terms {terms[:3]}: a stranger hearing only it "
                "cannot tell what the video is about. Open on the topic in their words (\"Top 10 …\", the title, the "
                "event); a metaphor or insider reference only pays off for people who already know")
 

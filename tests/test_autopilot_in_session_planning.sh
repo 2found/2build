@@ -155,7 +155,7 @@ assert policy["tiers"] == {
               "claude": {"model": "opus", "effort": "high"},
               "omp": {"model": "@slow"}},
     "max":   {"codex": {"model": "gpt-6-astra", "effort": "high"},
-              "claude": {"model": "opus", "effort": "high"},
+              "claude": {"model": "opus", "effort": "xhigh"},
               "omp": {"model": "@plan"}},
 }, policy["tiers"]
 assert "offload" not in policy, policy
@@ -186,6 +186,11 @@ require 'The file takes exactly these three keys' "$VERIFY"
 require 'returns its ID as `data.id`' "$VERIFY"
 require '## 5. Subagent model routing (medium and above)' "$REVIEW"
 require 'finder, the cleanup finder and the verifier (which also runs any sweep) —' "$REVIEW"
+require 'Effort: "high" for the' "$REVIEW"
+require 'the verifier only after both finders have reported' "$REVIEW"
+require '`model: "sonnet"`, `effort: "medium"` (it' "$SKILL"
+require '[waits for its report](../references/preamble.md#subagents)' "$SKILL"
+require 'A launch message is not a result' "$ROOT/.claude/skills/references/preamble.md"
 require '### Subagent layout (`F0n`, 2build; medium and above)' "$REVIEW"
 require '### 2build angles (`F1n`: File size, Plan conformance; cleanup finder)' "$REVIEW"
 require '[--plan <plan.md>]' "$REVIEW"

@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -345,25 +344,25 @@ func snapshotGitState(dir, base string, digest func(string) (string, error)) (sn
 }
 
 func snapshotGitStateOnce(dir, base string, digest func(string) (string, error)) (snapshotGit, error) {
-	head, err := gitOutputStrict(dir, "rev-parse", "HEAD")
+	statusRaw, err := gitOutputBytes(dir, "status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all")
 	if err != nil {
 		return snapshotGit{}, err
 	}
-	branch := gitOutIn(dir, "branch", "--show-current")
-	statusRaw, err := gitOutputBytes(dir, "status", "--porcelain=v2", "-z", "--untracked-files=all")
-	if err != nil {
-		return snapshotGit{}, err
+	head, branch, upstream, dirty := parseBranchStatus(string(statusRaw))
+	if head == "" {
+		return snapshotGit{}, fmt.Errorf("git status: HEAD has no commit")
 	}
 	treeDigest, err := digest(dir)
 	if err != nil {
 		return snapshotGit{}, err
 	}
 	baseRef := base
-	if gitOKIn(dir, "rev-parse", "--verify", "-q", "refs/remotes/origin/"+base) {
+	baseSHA := gitOutIn(dir, "rev-parse", "--verify", "-q", "refs/remotes/origin/"+base)
+	if baseSHA != "" {
 		baseRef = "origin/" + base
+	} else {
+		baseSHA = gitOutIn(dir, "rev-parse", baseRef)
 	}
-	baseSHA := gitOutIn(dir, "rev-parse", baseRef)
-	upstream := gitOutIn(dir, "rev-parse", "--abbrev-ref", "@{u}")
 	remoteHead := ""
 	observedAt := ""
 	if upstream != "" {
@@ -377,9 +376,43 @@ func snapshotGitStateOnce(dir, base string, digest func(string) (string, error))
 	}
 	return snapshotGit{
 		Branch: branch, Head: head, TreeDigest: treeDigest, BaseRef: baseRef, BaseSHA: baseSHA,
-		Dirty: len(statusRaw) > 0, Upstream: upstream, RemoteHead: remoteHead,
+		Dirty: dirty, Upstream: upstream, RemoteHead: remoteHead,
 		RemoteObservedAt: observedAt, PushedExactly: remoteHead != "" && remoteHead == head,
 	}, nil
+}
+
+// parseBranchStatus reads `git status --porcelain=v2 --branch -z`: one call
+// instead of asking for HEAD, the branch and its upstream separately. head is
+// "" before the first commit, branch "" when detached, and upstream "" when
+// the configured one no longer exists (git then leaves out branch.ab).
+func parseBranchStatus(raw string) (head, branch, upstream string, dirty bool) {
+	tracked := false
+	for _, rec := range strings.Split(raw, "\x00") {
+		h, isHeader := strings.CutPrefix(rec, "# ")
+		if !isHeader {
+			dirty = dirty || rec != ""
+			continue
+		}
+		k, v, _ := strings.Cut(h, " ")
+		switch k {
+		case "branch.oid":
+			if v != "(initial)" {
+				head = v
+			}
+		case "branch.head":
+			if v != "(detached)" {
+				branch = v
+			}
+		case "branch.upstream":
+			upstream = v
+		case "branch.ab":
+			tracked = true
+		}
+	}
+	if !tracked {
+		upstream = ""
+	}
+	return head, branch, upstream, dirty
 }
 
 func workingTreeDigest(dir string) (string, error) {
@@ -433,9 +466,7 @@ func gitOutputStrict(dir string, args ...string) (string, error) {
 }
 
 func gitOutputBytes(dir string, args ...string) ([]byte, error) {
-	c := exec.Command("git", args...)
-	c.Dir = dir
-	b, err := c.Output()
+	b, err := git.Run(dir, args...)
 	if err != nil {
 		return nil, fmt.Errorf("git %s: %w", strings.Join(args, " "), err)
 	}

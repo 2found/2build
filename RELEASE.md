@@ -12,7 +12,7 @@ This profile covers `2found/2build`, base `main`, under the one
 one commit. Use a prepared version if present; otherwise derive semver from
 the public CLI/skill contract changes. Tag `v<version>`. Add the `CHANGELOG.md`
 section from the previous published stable tag with `bbs changelog add` (older
-releases live in `CHANGELOG-ARCHIVE.md`), then regenerate the Soot pack with
+releases live in `CHANGELOG-ARCHIVE.md`), then regenerate the Soot plugin with
 `python3 scripts/build-2build-pack.py` before final verification.
 
 Normal mode: [.github/workflows/release.yml](.github/workflows/release.yml)
@@ -38,11 +38,11 @@ resolve any `go mod tidy` changes before freezing the source tag.
 Run required checks locally from this repo root:
 
 ```sh
-node --test scripts/release-plan.test.mjs scripts/release-assets.test.mjs
+node --test scripts/release-plan.test.mjs scripts/release-assets.test.mjs scripts/go-test.test.mjs
 python3 tests/test_codex_plugin.py
 python3 scripts/build-2build-pack.py --check-tree
 go build -o bbs ./cmd/bbs
-go test ./...
+scripts/go-test.sh
 goreleaser check
 ```
 

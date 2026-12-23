@@ -200,7 +200,7 @@ export function setTicketFields(project: string, ticket: string, patch: FieldsPa
   return post<{ ticket: string; changed: string[] }>(`/api/tickets/${project}/${ticket}/fields`, patch);
 }
 
-/** `bbs ticket decide` as the person running the dashboard. `go` needs a target outcome. */
+/** Records go/later/drop as the person running the dashboard. `go` needs a target outcome. */
 export function decideTicket(project: string, ticket: string, decision: 'go' | 'later' | 'drop', note: string, evidence: string[]) {
   return post<{ ticket: string; decision: string }>(`/api/tickets/${project}/${ticket}/decision`, { decision, note, evidence });
 }

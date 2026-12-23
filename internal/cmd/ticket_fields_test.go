@@ -94,23 +94,6 @@ func TestDecideGoNeedsTargetAndHuman(t *testing.T) {
 	if historyCount(t, st, "loop_decision") != 1 {
 		t.Fatal("loop_decision history row missing")
 	}
-
-	t.Setenv("BABYSIT_FOREMAN", "")
-	t.Setenv("OPENCLAW_SESSION", "")
-	for _, role := range []string{"orca", "scanner", "mayor"} {
-		t.Setenv("AGENT_ROLE", role)
-		if humanGate("decide") == nil {
-			t.Fatalf("decide allowed for AGENT_ROLE=%s", role)
-		}
-	}
-	t.Setenv("AGENT_ROLE", "developer")
-	if humanGate("decide") != nil {
-		t.Fatal("decide refused for a developer")
-	}
-	t.Setenv("BABYSIT_FOREMAN", "f-1")
-	if humanGate("decide") == nil {
-		t.Fatal("decide allowed inside a Team run")
-	}
 }
 
 func TestCheckOverdueAfterDone(t *testing.T) {
@@ -205,7 +188,8 @@ func TestRepairRelationsAddsMissingInverses(t *testing.T) {
 		d.Set("parent", "bs-z") // a parent with no record needs no inverse
 		return ticket.WriteDoc(b.IndexPath(), d)
 	})
-	fixes, err := planRepairs(ph, nil)
+	docs, err := loadProjectDocs(ph)
+	fixes := planRepairsDocs(docs)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -219,7 +203,8 @@ func TestRepairRelationsAddsMissingInverses(t *testing.T) {
 		!strings.Contains(ticket.ReadDoc(b.IndexPath()).Get("relations.blocked_by"), "bs-a") {
 		t.Fatal("repair did not write the inverses")
 	}
-	again, _ := planRepairs(ph, nil)
+	docs, _ = loadProjectDocs(ph)
+	again := planRepairsDocs(docs)
 	if len(again) != 0 {
 		t.Fatalf("repair is not idempotent: %+v", again)
 	}

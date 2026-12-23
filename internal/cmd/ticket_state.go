@@ -18,7 +18,7 @@ import (
 // append-history.
 // Write operations use the shared .index.lock; relationship commands append
 // history events after successful writes. Manifest.yaml operations
-// (init/get-manifest/set-branch) and the git-mutating base-ops stay delegated.
+// (init) and the git-mutating base-ops stay delegated.
 
 // actorRole mirrors bash ${AGENT_ROLE:-${GT_ROLE:-developer}}.
 func actorRole() string {

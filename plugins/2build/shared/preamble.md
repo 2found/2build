@@ -23,6 +23,21 @@ a file and print the exit code plus `tail -n 30`; filter with `rg` rather
 than dumping. Look at a screenshot only when layout is the question; read
 text, errors and DOM state as text.
 
+## Subagents
+Some harnesses (Claude Code) start every subagent in the background: the
+launch call returns at once and the report arrives later as a notification.
+- **Wait for the report.** A launch message is not a result; act on nothing
+  the subagent was sent to find or do until its report is in.
+- **How to wait.** Do work that touches none of its files, if there is any;
+  otherwise end the turn, and the report resumes you. Never poll, sleep or
+  read its transcript. Ending a turn this way is a wait, not a stop: it does
+  not break a rule to keep going until a condition holds.
+- "One at a time" means the next launch follows the previous report.
+- Pass the model and effort on each call wherever the skill names them. An
+  omitted effort is the harness's choice and changes with the model version.
+- A subagent starts its own only when its tool list has the subagent tool;
+  without it, the step comes back as a named gap.
+
 <a id="escalation-channels"></a>
 
 ## One mode, four escalation channels
@@ -123,7 +138,8 @@ bbs skill exit --invocation <SESSION_ID> --outcome <outcome>
 ```
 Run after success, error or abort. Outcomes: `success`, `error`, `abort`,
 `blocked`, `needs_context`, `done_with_concerns`, `unknown`; the CLI
-lower-cases what it gets and records `done`/`succeeded` as `success`. Exit correlates the event, computes duration and removes only its
+lower-cases what it gets and records `done`/`succeeded` as `success`. When
+compaction lost the ID, pass `--name <skill>` instead of `--invocation`. Exit correlates the event, computes duration and removes only its
 invocation marker. Session records remain available for recovery.
 
 ## Completion Status Protocol

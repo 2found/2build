@@ -139,3 +139,58 @@ checks the script against synthetic Claude Code, Codex and OMP logs.
 | 19 | `plan-draft` on `flash` for `S`, or up to `M` with a design `Code map`, off the floor paths; `implement` at medium effort on `XS`/`S`; each milestone's acceptance reads hunks of files the plan does not name (silent scope drift fails it) | `autopilot/SKILL.md` | plan model price, thinking output |
 | 20 | **File size budget** (800 lines per hand-written source file, or the entrypoint's own): new responsibilities in new files, an over-budget file never grows, big files read by range. Stated in the 2build pointer every session loads; checked at each milestone and by review-pr's File size angle; native ESLint/SwiftLint ratchet seeded by setup-project; oversized files reported by harness-audit | `references/file-size.md`, `implement`, `plan-draft`, `autopilot`, `review-pr`, `setup-project`, `harness-audit` | whole-file reads of 2–5k-line files (~25–60k tokens each, re-read every turn) |
 | 21 | review-pr **Plan conformance** angle (`--plan`, in the cleanup finder; no new subagent) | `review-pr/SKILL.md` `F1n`, autopilot gate | quality: silent departures from the plan's Approach and contracts |
+
+## Changes made on 2026-12-23
+
+Opus and Sonnet 5.6 default to `medium` effort (5.5 defaulted to `high`), so
+every subagent launched without an effort dropped a level unannounced: in the
+session logs, 20 of 25 review subagents and all 6 QA executors on 5.6 ran at
+`medium`, while `implement`, which names its effort, stayed at `high`.
+
+| # | Change | Where | Targets |
+|---|---|---|---|
+| 22 | Effort named for every pinned subagent: review-pr's correctness finder and verifier `high`, cleanup finder `medium`; QA executor `medium` | `review-pr/SKILL.md` §5, `autopilot/SKILL.md`, `qa/SKILL.md` | silent effort drift |
+| 23 | One shared rule for waiting on a subagent, because Claude Code starts them in the background; the worker Stop hook no longer tells a worker to report while its subagent runs | `references/preamble.md` § Subagents, `hook_worker_report.go` | acting on a launch message; a needless turn per wait |
+| 24 | `max` on Claude is Opus at `xhigh` (was `high`, the same as `pro`) | `internal/config/foreman_models.go` | the measurement below |
+| 25 | A fresh `implement` subagent once the warm one's last report shows over ~150k tokens | `autopilot/SKILL.md` | about 3% of implement spend |
+| 26 | Model, effort and token use recorded per skill run; `bbs team complete` closes the `team` run (4 starts, 0 ends since 2026-11-01) | `bbs skill exit`, [operations](operations.md#telemetry) | measurement |
+
+### Effort measurement
+
+Six bugs this repository had fixed, given as a symptom report on the commit
+before the fix, one run per cell, graded with the tests of the real fix. Cost
+is Claude Code's own figure in dollars. The last column covers the three tasks
+Fable ran.
+
+| Model, effort | Solved | Cost, 6 tasks | Cost, 3 tasks |
+|---|---|---|---|
+| Sonnet 5.6 medium | 4 (6) | 1.75 | 0.90 |
+| Sonnet 5.6 high | 6 | 2.29 | 1.15 |
+| Opus 5.6 medium | 5 (6) | 5.18 | 2.70 |
+| Opus 5.6 high | 6 | 5.37 | 2.69 |
+| Opus 5.6 xhigh | 6 | 9.14 | 4.79 |
+| Opus 5.6 max | 6 | 15.67 | 7.37 |
+| Fable 5.2 high | 3 of 3 | not run | 6.59 |
+
+In brackets: solved once the test allowed a changed internal signature, or a
+lease kept for a dispatch that had ended before the reservation. Both were
+defensible readings of the report. The tasks are small and every
+arm solves them, so this ranks cost, not quality on hard work:
+
+- Opus `high` costs 4% more than `medium`; `pro` stays at `high`.
+- Sonnet `high` costs 31% more; `implement` stays at `medium` for `XS`/`S` and
+  `high` for `M`/`L`.
+- `max` had to stay on Opus and under Fable's price. `xhigh` does (27% less);
+  Opus at `max` effort does not (12% more). No quality gain of `xhigh` over
+  `high` was measured.
+- Sonnet as a reviewer of the same six fixes undone found the main defect in
+  all six at both efforts (1.23 at `medium`, 1.63 at `high`). A removed guard
+  is easy to spot, so this does not show that `medium` is enough; the
+  correctness finder and the verifier keep `high`, as before 5.6.
+
+### Checked and not done
+
+| Lever | Why not |
+|---|---|
+| A rule to move a long session to a new one | the costliest session held many tickets the user sent one after another; compaction already reset its context |
+| "Make visuals look better." in `design-ui` | two briefs with and without it: no visible gain, and one page with it had a misaligned column |

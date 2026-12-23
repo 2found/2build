@@ -19,9 +19,22 @@ func runWorkerReportGate(payload []byte, stdout io.Writer) {
 	// loops at a full context read per turn; the watcher settles it instead.
 	var body struct {
 		Active bool `json:"stop_hook_active"`
+		Tasks  []struct {
+			Type   string `json:"type"`
+			Status string `json:"status"`
+		} `json:"background_tasks"`
 	}
-	if json.Unmarshal(payload, &body) == nil && body.Active {
+	_ = json.Unmarshal(payload, &body)
+	if body.Active {
 		return
+	}
+	// A turn that ends while a subagent runs is a wait, not a stop: Claude
+	// Code starts subagents in the background and resumes the session with
+	// the result. A background shell (a dev server) is not such a wait.
+	for _, task := range body.Tasks {
+		if task.Type == "subagent" && task.Status == "running" {
+			return
+		}
 	}
 	t, d := foreman.DispatchForTerminal(os.Getenv("ORCA_TERMINAL_HANDLE"))
 	if d == nil {

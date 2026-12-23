@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/2found/2build/internal/config"
+	"github.com/2found/2build/internal/git"
 	"github.com/spf13/cobra"
 )
 
@@ -140,7 +141,7 @@ func babysitHome() string {
 // selfBin is the path to the running binary. Companion subcommands are reached
 // through it as `<self> ticket …` rather than through a bbs-ticket argv0 alias:
 // the bash resolved siblings by $SCRIPT_DIR → PATH → ~/.claude, which silently
-// found nothing on a brew install (it ships only bbs-config and bbs-env), and
+// found nothing on a brew install (it ships only bbs-config), and
 // the callers' isExecutable() guards then reported every artifact as absent.
 // The binary can always reach itself.
 func selfBin() string {
@@ -207,9 +208,7 @@ func gitOut(args ...string) string { return gitOutIn("", args...) }
 
 // gitOutIn is gitOut scoped to dir ("" = process cwd).
 func gitOutIn(dir string, args ...string) string {
-	c := exec.Command("git", args...)
-	c.Dir = dir
-	out, err := c.Output()
+	out, err := git.Run(dir, args...)
 	if err != nil {
 		return ""
 	}
@@ -221,9 +220,8 @@ func gitOK(args ...string) bool { return gitOKIn("", args...) }
 
 // gitOKIn is gitOK scoped to dir ("" = process cwd).
 func gitOKIn(dir string, args ...string) bool {
-	c := exec.Command("git", args...)
-	c.Dir = dir
-	return c.Run() == nil
+	_, err := git.Run(dir, args...)
+	return err == nil
 }
 
 func (a *apState) postComment(ticket, body string) {

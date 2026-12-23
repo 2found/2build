@@ -4,7 +4,7 @@
 #
 # Covers the slice ported in internal/cmd/ticket_manifest.go +
 # internal/ticket/manifest.go: init (index.json seed + manifest.yaml seed),
-# get-manifest, set-branch. `ensure` and the base-ops stay bash-delegated and are
+# `ensure` and the base-ops stay bash-delegated and are
 # out of scope here.
 #
 # Method: run each command against the Go binary (./bbs, driven through a
@@ -117,22 +117,9 @@ both() { run_step bash "$@"; run_step go "$@"; }
 
 # ── the shared command sequence ───────────────────────────────────────
 both bs-mfst1 init                                             # standalone fresh init
-both bs-mfst1 get-manifest                                     # emit JSON
-both bs-mfst1 get-manifest bs-mfst1                            # explicit-ticket arg
-# The seeded repo name is the derived slug (mktemp-based); read it back so the
-# set-branch success path targets a real entry rather than a guessed name.
-REPO="$( cd "$ROOT/go-repo" && env BABYSIT_TICKET=bs-mfst1 \
-  BABYSIT_PROJECT_HOME="$ROOT/go-home/projects/gitsrc" \
-  "$ROOT/go-cmd" get-manifest | jq -r '.repos[0].name' )"
-both bs-mfst1 set-branch bs-mfst1 "$REPO" feat/bs-mfst1_renamed # update the repo branch (success)
-both bs-mfst1 get-manifest                                      # branch now reflects the rename
-both bs-mfst1 set-branch bs-mfst1 no-such-repo feat/x           # unknown repo → exit 2
 both bs-mfst1 init                                             # non-fresh: no 2nd history row, manifest untouched
 both bs-mfst2 init --parent bs-mfst1 --origin-type child --seed s1 \
      --plan plan.md --design-doc design.md --position 2 --repo custom-repo --worktree wt
-both bs-mfst2 get-manifest                                     # sub-ticket manifest reflects --repo/--worktree
-both bs-nope  get-manifest                                     # missing manifest → exit 1
-both bs-nope2 set-branch bs-nope2 gitsrc feat/y                # missing manifest → exit 1
 
 # ── assert per-step stdout/stderr/exit identical ─────────────────────
 if diff -u <(mask < "$ROOT/bash.steps") <(mask < "$ROOT/go.steps") > "$ROOT/steps.diff"; then

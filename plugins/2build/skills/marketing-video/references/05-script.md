@@ -45,6 +45,12 @@ with your reason. Never bend the script to silence a WARN that is wrong for it
 (a rhetorical question added for a loop check, a sentence split for a pacing
 check, a role relabelled); answer it instead.
 
+Three checks count words and cannot hear a hook or a scene, so they print as
+INFO and need no answer: H6 (no search term in the hook), H7 (no word of
+tension in it) and N4 (12 s with nothing new). In 29 produced scripts, 68 of
+their 73 lines were answered as wrong for the video. Read them; the pre-test
+decides.
+
 ## The benefit
 A viewer stays, saves and sends a video for what it does for *them*. The story,
 demo or joke is the proof; the benefit is the product. In one campaign, two
@@ -194,10 +200,14 @@ What cold readers punished, in general terms:
 ## Craft
 Lint WARNs on each of these (answer one in `warn_notes` when it is wrong for
 the script). Control scripts (`ctl-…`) skip the key, thesis and turn checks.
+A format that shows something (demo, tutorial, comparison, listicle, launch,
+reaction, challenge, meme) holds the viewer by what is on screen: lint asks it
+for a payoff and a takeaway, never for a question, stakes, a turn, loops or
+thesis wordings. Any other format, one you named yourself too, is asked.
 - **Write the ending first.** Decide the payoff line and the picture it lands
   on before the hook. Everything the ending needs is set up in the first third,
   so the last beat pays off instead of explaining. Nothing new comes after the
-  payoff except a CTA or an end card (E1). The payoff keeps its own seconds
+  payoff except the apply beat, a CTA or an end card (E1). The payoff keeps its own seconds
   after the last word: 2 s when the video ends there, 1.5 s when a CTA follows
   (E2); give the last beat `"hold": <seconds>` (a `tempo` of `hold` adds no time).
 - **Key moments.** Mark the 2–4 lines a viewer should remember with
@@ -290,7 +300,12 @@ so only live candidates remain. The keys the tool reads:
   sized shot list after the owner's word
   ([07-production](07-production.md#the-shot-list)).
 - `warn_notes` answers WARNs, keyed by code (`"V2"`) or by code and place as
-  lint prints it (`"U1 s01[H2]"`).
+  lint prints it (`"U1 s01[H2]"`). A rule of the whole channel (episodes of
+  two minutes, a cover of ten words) is answered once, by code, in the
+  `warn_notes` of the channel's `pack/campaign.json` or `pack/series/<name>.json`:
+  new campaigns take it into `campaign.json`, where it answers for every
+  script. A script's own answer comes first. Move an answer up only when the
+  owner settled the rule, not because it was typed three times.
 - Words this audience already knows (a country, the title they search for)
   go in `campaign.known_words`, so the stranger checks (U1, U2) skip them; the
   segment's search terms and the brand are skipped already.

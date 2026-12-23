@@ -65,7 +65,7 @@ class OutsiderHook(unittest.TestCase):
         s = script()
         s["beats"][0].update(vo="Bạn cho thằng em hàng xóm một con cá.", onscreen="cho rồi có đòi lại?")
         rep = lint(s, AWARE, refs("core"))
-        self.assertIn("H6", codes(rep, "WARN"))
+        self.assertIn("H6", codes(rep, "INFO"))
         self.assertNotIn("U1", codes(rep))
 
     def test_lore_piling_up_before_half_way_warns(self):

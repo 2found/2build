@@ -28,7 +28,7 @@ func resolveEnv() identity.Env {
 
 // resolveProject is resolveEnv without the manifest cwd rung — for commands
 // whose target ticket is an explicit argument. An ambiguous cwd must not
-// reject `get-manifest <ticket>` or `switch <ticket>`; the env-conflict
+// reject `surface release --ticket <ticket>`; the env-conflict
 // abort still applies.
 func resolveProject() identity.Env {
 	env, err := ticket.ResolveProject()

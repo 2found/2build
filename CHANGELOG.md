@@ -2,6 +2,20 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.146.0 — 2026-12-23
+
+- **skills: every pinned subagent names its effort.** Opus and Sonnet 5.6 default to `medium`, so review and QA subagents had silently dropped a level. review-pr's correctness finder and verifier run at `high`, its cleanup finder and the QA executor at `medium`.
+- **team: `max` on Claude is Opus at `xhigh`** (was `high`, the same as `pro`). It serves `hard` tickets and `hard` designs and costs about 1.7 times as much as `high` on the tasks measured in [docs/token-economics.md](docs/token-economics.md). To keep the old binding, set `foreman.models.tiers.max.claude.effort` to `high` in `~/.babysit/settings.json`.
+- skills: one shared rule for waiting on a subagent. Claude Code starts subagents in the background, so a launch message is not a result, and a turn that ends to wait is not a stop.
+- hooks: a Team worker that ends its turn while its subagent runs is no longer told to report.
+- bbs: skill runs record model, effort and, under Claude Code, token use per model and thread (counts only, never text, kept on this machine). `bbs skill exit --name <skill>` closes a run whose ID was lost, and `bbs team complete` closes the `team` run. `/bbs:token-audit` shows effort beside the model.
+- implement, qa: the report names what was assumed, skipped or not tested.
+- **bbs: commands nobody called are gone.** `ticket set-kind|set-product|set-window|loop|decide|record-actual|repair-relations|get-manifest|set-branch|clear`, `secrets resolve|is-set|list-prefix|prompt|ensure-gitignore`, and the hidden `bbs env` and `bbs workspace`. Each has its replacement in [docs/companion-cli.md](docs/companion-cli.md). Decisions and actual results are recorded on the ticket's page in the dashboard. Homebrew no longer installs the `bbs-env` alias.
+- bbs: fewer git processes. A command asks git once where a repository is and whether a commit exists, and reads HEAD, branch and upstream together with the status: 33–45% fewer git calls in the heavy project commands measured.
+- Soot plugin: the build no longer copies `.pyc` files into `plugins/2build`.
+- development: `scripts/go-test.sh` runs the whole Go suite in several processes at low priority, one run per machine at a time. Unused code, old design files under `artifacts/` and `web/prototype/`, and `scripts/upgrade-local` are removed.
+- marketing-video: pictures are drawn in code and the image generator is optional; no video needs its 10 GB of weights. The key frame and the board are asked for only when the video has people. Three script checks and three shot checks that were mostly answered as wrong are now INFO, and a rule of a whole channel is answered once in its pack.
+
 ## 1.145.1 — 2026-12-23
 
 - **The Soot plugin moved to `plugins/2build` with the manifest `soot-plugin.json`.** Soot 0.32.0 reads plugins by that name. Add it with `soot add https://github.com/2found/2build --path plugins/2build`; an older Soot keeps using 1.145.0 and `packs/2build`. The `bbs` CLI and the skills are unchanged.

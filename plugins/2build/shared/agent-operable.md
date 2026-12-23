@@ -29,7 +29,7 @@ before building against it, and treat these as pointers.
 
 - **Tools** (`docs/agents.md`, `docs/extensions.md`): a product action is a
   tool entry in a plugin's `soot-plugin.json`; its operation id is `<plugin>_<tool>`.
-  A service-backed pack forwards the tool envelope to the product service
+  A service-backed plugin forwards the tool envelope to the product service
   (`soot tool-forward`, `POST <service_url>/v1/tool` with a bearer token; JSON
   out, 128 KiB at most, 15 s, no redirects, no retries). A write declares
   `mode: "write"`; `preflight: true` answers `hook: "tool.preflight"` without
@@ -46,5 +46,5 @@ before building against it, and treat these as pointers.
   product docs, README/CHANGELOG and the website as sources when filling a
   knowledge gap.
 - **Evals** (`docs/evolution.md`): evals run in dry-run mode by default. A
-  pack `write`/`repair` tool executes only its `tool.preflight` hook there, so
+  plugin `write`/`repair` tool executes only its `tool.preflight` hook there, so
   a write with no preflight cannot be meaningfully evaluated.

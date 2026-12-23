@@ -4,7 +4,7 @@
 // The bash shelled out to bbs-slug to keep one resolver; this calls
 // internal/slug in-process for the same reason. The distinction matters: as a
 // subprocess it depended on a bbs-slug argv0 alias existing on PATH, and a brew
-// install ships only bbs-config and bbs-env. A missing alias is not an error
+// install ships only bbs-config. A missing alias is not an error
 // here — Resolve() swallows it — so the whole ladder silently degraded to
 // SLUG=unknown, pointing every ticket path at ~/.babysit/projects/unknown.
 // In-process, the resolver is always reachable.

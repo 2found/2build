@@ -87,6 +87,31 @@ class Board(unittest.TestCase):
 class Steps(Next):
     """`mvf next` from the blocked scenes to the animated ones."""
     test_the_shot_list_comes_before_the_scaffold = test_an_answered_sh0_skips_the_shot_list = None
+    test_the_campaign_answers_sh0_for_every_script = None
+
+    def plan(self, shot, **notes):
+        s = json.loads(self.sp.read_text())
+        for b in s["beats"]:
+            b["shots"] = [shot]
+        self.sp.write_text(json.dumps({**s, "warn_notes": notes}))
+
+    def test_no_key_frame_or_board_when_nobody_acts_or_the_script_says_why(self):
+        proj = self.cd / "07-video/s01-test/9x16"
+        (proj / "compositions").mkdir(parents=True)
+        (proj / "mvf.json").write_text("{}")
+        scene = proj / "compositions/B01.html"
+        scene.write_text('<div data-mvf="placeholder"></div>')
+        lan = {"size": "CU", "subject": "Lan", "act": "jaw set"}
+        self.plan(lan)
+        self.assertIn("mvf keyframe", self.nxt()["run"])
+        self.plan(lan, KF0="the look of episode 3")
+        self.assertIn("block the scenes", self.nxt()["what"])
+        for shot, notes in ((lan, {"KF0": "episode 3", "BD0": "one held close-up"}), ({"size": "CU", "subject": "page"}, {})):
+            scene.write_text('<div data-mvf="placeholder"></div>')
+            self.plan(shot, **notes)
+            self.assertIn("build the scenes ['B01']", self.nxt()["what"])
+            scene.write_text("<div></div>")
+            self.assertIn("mvf score", self.nxt()["run"])
 
     def test_block_board_fix_board_animate(self):
         proj = self.cd / "07-video/s01-test/9x16"

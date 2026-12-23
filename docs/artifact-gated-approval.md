@@ -8,7 +8,7 @@ The repository's Git pre-commit hook remains separate.
 | --- | --- | --- |
 | `pre-tool-gate` | Before shell tools | Check ticket review/QA artifacts before push, PR creation, or PR merge |
 | `session-writer` | Session start and after shell tools | Refresh dashboard session identity, throttled to once per minute |
-| `worker-report-gate` | `Stop` / OMP `session_stop` | Remind a worker once per stop to report its open Orca Dispatch |
+| `worker-report-gate` | `Stop` / OMP `session_stop` | Remind a worker once per stop to report its open Orca Dispatch, except while a subagent it started is still running |
 
 ## Installation and agent contracts
 

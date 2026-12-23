@@ -33,7 +33,8 @@ python3 <skill-dir>/scripts/token_audit.py context --repo <repo> --days 30
 
 - `usage`: weighted tokens (input-token equivalents; see the script header)
   split by main thread vs subagents, token component (input, cache write
-  5m/1h, cache read, output), active skill, model, subagent label, tool-result
+  5m/1h, cache read, output), active skill, model@effort (Claude Code; an
+  effort no skill asked for is drift), subagent label, tool-result
   carry, and friction (errored calls, `--help` lookups, repeated commands and
   skill runs). Scope Team workers with `--project babysit-worktrees`.
 - `context`: every skill root the harness scans, each skill's listed chars and

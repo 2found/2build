@@ -324,7 +324,7 @@ func migrateProject(projectHome string, dry bool, actor string) (migrateReport, 
 		}
 		rep.Tickets = append(rep.Tickets, mt)
 	}
-	rep.Relations = nonNil(planRepairsDocs(docs, nil))
+	rep.Relations = nonNil(planRepairsDocs(docs))
 	if !dry {
 		if _, err := applyRepairs(base, rep.Relations, actor); err != nil {
 			return rep, err

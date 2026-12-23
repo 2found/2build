@@ -82,7 +82,7 @@ fi
 has_all "ticket-runs-whole-loop-in-one-session" \
   'One context, one session' 'select its route once' \
   'every follow-up' 'without stopping between steps' 'only delays the dependent' \
-  'you own its resolution in that wake' 'one foreground subagent' 'never a ticket follow-up' 'approval self-resolve'
+  'you own its resolution in that wake' 'one subagent' 'never a ticket follow-up' 'approval self-resolve'
 
 has_all "ticket-session-ownership" \
   '### Ticket session ownership' 'fresh' 'session' \

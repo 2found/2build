@@ -250,6 +250,24 @@ class Report:
         print(f"   {self.fails} FAIL, {self.warns} WARN")
 
 
+def note(code: str, script: dict, campaign: dict | None = None, where: str = "") -> str:
+    """The written answer to a check, or "". The script answers a code for one place ("V2 s01.B03") or everywhere
+    ("V2"); the campaign's own `warn_notes` (the channel's pack or series fills them) answers a code for every script."""
+    own, shared = (d.get("warn_notes") if isinstance(d.get("warn_notes"), dict) else {} for d in (script, campaign or {}))
+    return str(own.get(f"{code} {where}") or own.get(code) or shared.get(code) or "").strip()
+
+
+def answered(script: dict, campaign: dict, r: Report) -> None:
+    """A WARN is advice to follow or answer in writing (`note`); an answered WARN stays visible as INFO."""
+    for who, d in ((script.get("id", "?"), script), ("campaign.json", campaign)):
+        if not isinstance(d.get("warn_notes") or {}, dict):
+            r.warn("S2", who, "warn_notes is {\"CODE\" or \"CODE where\": \"why this advice is not followed\"}")
+    for it in r.items:
+        why = note(it["code"], script, campaign, it["where"]) if it["level"] == "WARN" else ""
+        if why:
+            it["level"], it["msg"] = "INFO", f"answered: {why} (was: {it['msg']})"
+
+
 def x_weight(text: str) -> int:
     """X's weighted post length (twitter-text v3 config): code points in the
     listed ranges weigh 1, everything else (CJK, emoji) 2; every URL counts 23."""

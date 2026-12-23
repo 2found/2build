@@ -387,7 +387,11 @@ func foremanProjectCommand(verb string, args []string) error {
 	case "progress":
 		return projectProgressCommand(st, kv)
 	case "complete":
-		return projectComplete(st, kv["foreman"])
+		if err := projectComplete(st, kv["foreman"]); err != nil {
+			return err
+		}
+		closeOpenSkillRun("team", "success")
+		return nil
 	case "recap":
 		s, err := projectRead(st)
 		if err != nil {

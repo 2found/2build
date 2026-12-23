@@ -73,9 +73,9 @@ func NewRootCmd() *cobra.Command {
 	// `completion` command is not part of it.
 	root.CompletionOptions.DisableDefaultCmd = true
 	root.AddCommand(
-		newConfigCmd(), newEnvCmd(), newSlugCmd(), newTicketCmd(), newQAConfigCmd(),
+		newConfigCmd(), newSlugCmd(), newTicketCmd(), newQAConfigCmd(),
 		newSecretsCmd(), newDashboardCmd(), newCompanyCmd(), newHooksCmd(),
-		newForemanCmd(), newContractCmd(), newWorkspaceCmd(), newSemanticDecisionCmd(),
+		newForemanCmd(), newContractCmd(), newSemanticDecisionCmd(),
 		guardHelp(newSkillRuntimeCmd()), newAgentCmd(),
 		newSetupCmd(), newInstallCmd(),
 		newBootstrapCmd(), newStarterCmd(),

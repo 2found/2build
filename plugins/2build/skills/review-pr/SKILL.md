@@ -448,8 +448,9 @@ Do not change user configuration or execution permissions.
 
 ## 5. Subagent model routing (medium and above)
 
-Append this policy after §4. It sets only the model the subagent tool runs
-each subagent on; the angle prompts stay word for word. Tiers are relative to
+Append this policy after §4. It sets only the model and reasoning effort the
+subagent tool runs each subagent on; the review level (§0) is a separate
+setting and does not change them. The angle prompts stay word for word. Tiers are relative to
 the models the harness advertises, so the policy is harness-neutral.
 
 ```text
@@ -458,11 +459,13 @@ finder, the cleanup finder and the verifier (which also runs any sweep) —
 on the mid tier.
 The final synthesis and any --fix edits stay in this session.
 mid is the tier between the smallest model the subagent tool advertises and
-the top tier (Claude Code: model "sonnet"). Never
+the top tier (Claude Code: model "sonnet"). Effort: "high" for the
+correctness finder and the verifier, "medium" for the cleanup finder. Never
 route above this session's model: if the session already runs at or below a
 tier, inherit. When the subagent tool has no model selector, or advertises a
 single model, inherit for every role. Never let routing drop a finder or a
 vote: if a routed model is unavailable, rerun that subagent on the inherited
-model. Pass the model explicitly; never rely on a machine default such as
-CLAUDE_CODE_SUBAGENT_MODEL.
+model. Pass the model and effort explicitly; never rely on a machine default
+such as CLAUDE_CODE_SUBAGENT_MODEL. A launch message is not a report: start
+the verifier only after both finders have reported.
 ```

@@ -58,9 +58,8 @@ entry. `add-repo` records the running harness version. A missing
 `harness_version` is valid and silent; a known older version is shown by
 `bbs config workspace show`.
 
-`repo_type` changes behavior: `monorepo` disables sibling-repo fan-out because
-its related code is already inside the same checkout. `polyrepo` and an unset
-value keep fan-out enabled.
+`repo_type` (`monorepo` or `polyrepo`, optional) describes the repo;
+`bbs config workspace show` prints it and no command changes behavior by it.
 
 ## Sibling paths
 

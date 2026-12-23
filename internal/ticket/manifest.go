@@ -180,35 +180,3 @@ func orDefault(s, def string) string {
 	}
 	return s
 }
-
-// MarshalManifest renders a manifest byte-identically to manifest_read's
-// `json.dump(out, sys.stdout)`: fixed key order (the dict insertion / file
-// order, not sorted), Python default ", " / ": " separators, version as the int
-// 1, and pushed as a real bool. Only reached after version 1 is confirmed.
-func MarshalManifest(m *Manifest) []byte {
-	var b strings.Builder
-	b.WriteString(`{"version": 1`)
-	for _, kv := range [][2]string{
-		{"ticket", m.Ticket}, {"title", m.Title},
-		{"created_at", m.CreatedAt}, {"updated_at", m.UpdatedAt},
-	} {
-		b.WriteString(", " + pyScalar(kv[0]) + ": " + pyScalar(kv[1]))
-	}
-	b.WriteString(`, "repos": [`)
-	for i, r := range m.Repos {
-		if i > 0 {
-			b.WriteString(", ")
-		}
-		b.WriteString("{" + pyScalar("name") + ": " + pyScalar(r.Name))
-		for _, kv := range [][2]string{
-			{"branch", r.Branch}, {"canonical", r.Canonical},
-			{"worktree", r.Worktree}, {"base", r.Base},
-		} {
-			b.WriteString(", " + pyScalar(kv[0]) + ": " + pyScalar(kv[1]))
-		}
-		b.WriteString(", " + pyScalar("pushed") + ": " + yamlBool(r.Pushed == "true"))
-		b.WriteString("}")
-	}
-	b.WriteString("]}")
-	return []byte(b.String())
-}

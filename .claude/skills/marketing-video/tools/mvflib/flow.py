@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 from . import shots
-from .common import PLATFORMS, STAGES, dump, load, today
+from .common import PLATFORMS, STAGES, dump, load, note, today
 
 REF = {"brief": "00-brief-material.md", "material": "00-brief-material.md", "product": "01-product.md",
        "audience": "02-audience.md", "trends": "03-trends.md", "research": "03b-research.md",
@@ -296,10 +296,11 @@ def next_action(cd: Path, stage_report, lint_fails) -> dict:
         return _act("agent", f"voice {sid} (OmniVoice; a designed voice is fixed once with voice-design → voice-pick)",
                     run=f"mvf voice {sid}", ref="references/07-production.md#tool")
     projs = sorted(p.parent for p in vdir.glob("*/mvf.json")) if vdir.is_dir() else []
+    dr = vdir / "direction.json"
+    direction = load(dr) if dr.is_file() else {}
     if not projs:
-        dr = vdir / "direction.json"
-        directed = {k for k, v in (load(dr).get("beats") or {}).items() if v != "custom"} if dr.is_file() else set()
-        todo = shots.missing(s, directed)
+        directed = {k for k, v in (direction.get("beats") or {}).items() if v != "custom"}
+        todo = shots.missing(s, directed, c)
         if todo:
             return _act("agent", f"write the shot list of {sid}: each beat's `shots` as {{size, subject, fill, angle, "
                         f"move, on, place, view}} (missing in {', '.join(todo)}), then lint it",
@@ -307,23 +308,29 @@ def next_action(cd: Path, stage_report, lint_fails) -> dict:
                         why="parallel scene agents match when each is held to sizes and times it can measure; "
                             "a beat a shot list cannot help is answered in warn_notes.SH0")
         return _act("agent", f"scaffold {sid} on each canvas", run=f"mvf scaffold {sid}", ref="references/07-production.md")
+    cast = shots.people(s, direction)
+    keyed, staged = (cast and not note(code, s, c) for code in ("KF0", "BD0"))
     for proj in projs:
         rel = proj.relative_to(cd / "07-video")
         holes = placeholders(proj)
         # Asked even once no placeholder is left: scenes written by the agent's own build script clear them, and
         # one cut built all ten scenes before its key frame.
-        if not (proj / KEYFRAME).is_file():
-            return _act("agent", f"author the turning beat of {rel} by hand, finished, on the face of whoever reacts when "
-                        "the video has people, and lay one frame of it beside the most-viewed references", run=f"mvf keyframe {rel} --at <second>",
+        if keyed and not (proj / KEYFRAME).is_file():
+            return _act("agent", f"author the turning beat of {rel} by hand, finished, on the face of whoever reacts, "
+                        "and lay one frame of it beside the most-viewed references", run=f"mvf keyframe {rel} --at <second>",
                         ref="references/07-production.md#the-key-frame",
-                        why=None if holes else "the scenes are built but the look was never set beside the references: "
+                        why="a video whose look is already settled answers warn_notes.KF0 instead" if holes else
+                        "the scenes are built but the look was never set beside the references: "
                         "make the key frame now and bring every scene to it")
+        if holes and not staged:
+            return _act("agent", f"build the scenes {holes} of {rel}, finished", ref="references/07-production.md#the-board",
+                        why="no board: " + (note("BD0", s, c) or "nobody acts in this video's plan (no shot has an `act`)"))
         if holes:
             return _act("agent", f"block the scenes {holes} of {rel}: every planned shot placed at its peak pose in the key "
                         "frame's look, cut on its word, nothing animated (root marked data-mvf=\"blocked\")",
                         ref="references/07-production.md#the-board")
         still, bd = board.blocked(proj), board.answer(proj)
-        if open_review(proj) is None and (bd is None or (bd["verdict"] != "APPROVE" and bd["round"] < board.ROUNDS)):
+        if staged and open_review(proj) is None and (bd is None or (bd["verdict"] != "APPROVE" and bd["round"] < board.ROUNDS)):
             return _act("agent", (f"board {rel}: one still per shot, judged by a fresh helper" if bd is None else
                                   f"fix each kind of fault the board of {rel} marks, in every shot that has it, then board it once more"),
                         run=f"mvf board {rel}", ref="references/07-production.md#the-board",

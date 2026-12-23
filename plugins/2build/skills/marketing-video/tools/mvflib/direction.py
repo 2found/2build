@@ -25,7 +25,7 @@ import unicodedata
 import zlib
 from pathlib import Path
 
-from . import rig
+from . import rig, shots as shotlist
 from .common import STYLES, Report, campaign_style, load
 
 DIRECTION = "direction.json"
@@ -62,7 +62,7 @@ TEXT_Y = {"slam": 0.24, "title": 0.2, "type": 0.62, "stamp": 0.3, "label": 0.16,
           "steps": 0.2, "compare": 0.2, "bars": 0.22, "quote": 0.22, "lower": 0.6, "dots": 0.2, "ladder": 0.18}
 WEATHER = {"rain": 90, "snow": 60, "embers": 40, "petals": 22}
 OVER = 0.06  # .mvk-kb overhang per side (share of the frame)
-EVENT_GAP_WARN = 3.5
+EVENT_GAP_WARN = shotlist.PACE_S
 
 DEFAULT_LOOK = {
     # a warm paper ground, not the dark-navy void every generated video falls into

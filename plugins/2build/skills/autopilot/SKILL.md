@@ -154,8 +154,9 @@ or a Team lead decides whether to open a ticket for it.
 
 ### Subagent steps (`design-ui`, `plan-draft`, `investigate`, `perf-audit`, `implement`)
 Most of these steps' tokens are exploration or code reading this session never
-needs again, so they run in **one foreground subagent at a time**, never
-alongside another editing step or a gate. This session keeps the checkpoint,
+needs again, so they run in **one subagent at a time**, never alongside
+another editing step or a gate, and this session
+[waits for its report](../../shared/preamble.md#subagents). This session keeps the checkpoint,
 the judgment of what comes back, and every gate; a subagent never decides
 readiness.
 
@@ -229,8 +230,9 @@ readiness.
   (Claude Code: `SendMessage` to its agent id), send the next milestone and
   a failed-check retry to the same subagent instead of a fresh one — it
   already holds the plan and the code it read, and its prompt cache is warm.
-  Start a fresh one only when the harness cannot continue it, it reports its
-  context nearly full, or it failed the same milestone twice. A failure goes
+  Start a fresh one only when the harness cannot continue it, its last report
+  shows more than ~150k tokens of context (Claude Code: `subagent_tokens`),
+  or it failed the same milestone twice. A failure goes
   back once with the evidence, then to the repair loop. Record each accepted
   milestone in the checkpoint with its handoff filename. Every review/QA fix
   is coded in this session: those are small edits against context this
@@ -289,7 +291,9 @@ autopilot_auto true` so re-entry and resume keep it. Under it:
    (Claude Code's `/goal`) is not such a tool; never ask anyone to type it.
 3. Otherwise enter the work loop directly in this session and hold yourself
    to the same condition: do not end the turn until it holds or a terminal
-   `DONE`/`NEEDS_CONTEXT`/`BLOCKED` status block is printed. Compaction or a
+   `DONE`/`NEEDS_CONTEXT`/`BLOCKED` status block is printed. The one
+   exception is a turn that ends to
+   [wait for a subagent](../../shared/preamble.md#subagents). Compaction or a
    crash resumes from the checkpoint like any cold re-entry.
 4. Init's design checkpoint is judged in-session: run
    `../semantic-decision/SKILL.md` kind `human-review` on the plan/prototype
@@ -426,9 +430,10 @@ back evidence, never a verdict.
    run), triage failures and fix them (step 6), and grade and persist the
    verdict. Driving the browser, running the matrix and its checks, and
    screenshots and logs (`qa` steps 2, 3's runs, 5, 7–8) cost most of a QA
-   run's tokens and need no judgment, so they go to **one foreground
+   run's tokens and need no judgment, so they go to **one
    executor subagent** in `qa` **Executor mode**, on the harness's
-   mid-tier model: Claude Code `model: "sonnet"`; elsewhere the advertised
+   mid-tier model: Claude Code `model: "sonnet"`, `effort: "medium"` (it
+   follows a written matrix); elsewhere the advertised
    model one tier below the session's, or inherited when the subagent tool
    has no model selector. Its assignment carries the `qa` skill path, the
    ticket id and absolute repo/ticket paths, the matrix path, the target

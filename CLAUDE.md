@@ -332,6 +332,15 @@ workflow. Published assets/tags are immutable; fixes need a new version.
 its body links the matching docs. 2build ships a CLI with an embedded web
 dashboard, not a separate native desktop app.
 
+## Go tests
+
+While working, run what you touch: `scripts/go-test.sh ./internal/cmd -run TestLand`.
+Run the whole suite once at the end with `scripts/go-test.sh` (no arguments): it
+splits `internal/cmd` over processes, at low priority, one run per machine at a
+time. Do not add `t.Parallel` there; the tests share cwd and environment. Test
+repositories come from `copyRepo`, and git calls go through `git.Run`, which
+remembers only answers a command cannot change.
+
 ## Telemetry
 
 Logged events land under `~/.babysit/analytics/skill-usage.jsonl`. Because babysit runs unattended, telemetry is the *primary* feedback channel — treat it as load-bearing, not decoration.

@@ -6,7 +6,7 @@
 # hand-written goldens, every case runs the frozen pre-port bash
 # (tests/fixtures/bbs-upgrade.reference) and the Go binary side by side under an
 # identical environment and diffs all three channels — so any drift from the
-# original is a failure unless deliberately documented below. Same shape as test_bbs_env.sh.
+# original is a failure unless deliberately documented below..
 #
 # A few exemptions are deliberate divergences, asserted against the Go side
 # alone (each marked below): `--help`/`-h` (the bash upgraded anyway), the

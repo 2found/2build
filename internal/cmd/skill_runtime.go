@@ -24,6 +24,9 @@ type skillUsage struct {
 	OutputTokens *int64 `json:"output_tokens"`
 	TotalTokens  *int64 `json:"total_tokens"`
 	Reason       string `json:"reason,omitempty"`
+	// Source names where observed usage came from; ByModel splits it.
+	Source  string            `json:"source,omitempty"`
+	ByModel []skillModelUsage `json:"by_model,omitempty"`
 }
 
 type skillRuntimeRecord struct {
@@ -37,6 +40,8 @@ type skillRuntimeRecord struct {
 	Invoker      string     `json:"invoker"`
 	Harness      string     `json:"harness"`
 	Model        *string    `json:"model"`
+	Effort       string     `json:"effort,omitempty"`
+	AgentSession string     `json:"agent_session,omitempty"`
 	Outcome      string     `json:"outcome,omitempty"`
 	DurationS    *float64   `json:"duration_s,omitempty"`
 	Usage        skillUsage `json:"provider_usage"`
@@ -98,13 +103,15 @@ func skillEnter(args []string) {
 
 func skillExit(args []string) {
 	id, outcome := argValue(args, "--invocation"), argValue(args, "--outcome")
-	if id == "" || outcome == "" || safeTicket(id) != id {
-		failV2("USAGE", "skill exit requires --invocation ID --outcome STATUS", false, nil, 2)
+	if open := argValue(args, "--name"); id == "" && open != "" {
+		if id = openSkillInvocation(open); id == "" {
+			failV2("NOT_FOUND", "no open "+open+" run in this session or repository", false, nil, 1)
+		}
 	}
-	name, started := findSkillStart(id)
-	rec := currentSkillRuntimeRecord(name)
-	outcome = normalizeSkillOutcome(outcome)
-	rec.Event, rec.InvocationID, rec.Session, rec.Outcome = "end", id, id, outcome
+	if id == "" || outcome == "" || safeTicket(id) != id {
+		failV2("USAGE", "skill exit requires --invocation ID (or --name SKILL when the ID was lost) and --outcome STATUS", false, nil, 2)
+	}
+	rec := endedSkillRecord(id, outcome)
 	inputText, outputText := argValue(args, "--input-tokens"), argValue(args, "--output-tokens")
 	if inputText != "" || outputText != "" {
 		input, inputErr := strconv.ParseInt(inputText, 10, 64)
@@ -121,18 +128,41 @@ func skillExit(args []string) {
 			failV2("USAGE", "--duration-s must be non-negative", false, nil, 2)
 		}
 		rec.DurationS = &value
-	} else if !started.IsZero() {
-		value := time.Since(started).Seconds()
-		rec.DurationS = &value
 	}
 	if err := appendSkillRuntime(rec); err != nil {
 		failV2("IO_ERROR", err.Error(), false, nil, 1)
 	}
 	_ = os.Remove(filepath.Join(ticket.SessionsDir(), id+".active"))
 	printV2Envelope(map[string]interface{}{
-		"invocation_id": id, "outcome": outcome, "duration_s": rec.DurationS,
+		"invocation_id": id, "outcome": rec.Outcome, "duration_s": rec.DurationS,
 		"provider_usage": rec.Usage, "telemetry": telemetryMode(),
 	})
+}
+
+// endedSkillRecord builds the end row of a started run: its outcome, how long
+// it took and what the session spent meanwhile.
+func endedSkillRecord(id, outcome string) skillRuntimeRecord {
+	name, started := findSkillStart(id)
+	rec := currentSkillRuntimeRecord(name)
+	rec.Event, rec.InvocationID, rec.Session, rec.Outcome = "end", id, id, normalizeSkillOutcome(outcome)
+	if started.IsZero() {
+		return rec
+	}
+	value := time.Since(started).Seconds()
+	rec.DurationS = &value
+	if usage, ok := observedClaudeUsage(started); ok {
+		rec.Usage = usage
+	}
+	return rec
+}
+
+// closeOpenSkillRun logs the end of a skill's open run, for a command that
+// is itself the end of the work. Telemetry never fails that command.
+func closeOpenSkillRun(name, outcome string) {
+	if id := openSkillInvocation(name); id != "" {
+		_ = appendSkillRuntime(endedSkillRecord(id, outcome))
+		_ = os.Remove(filepath.Join(ticket.SessionsDir(), id+".active"))
+	}
 }
 
 // normalizeSkillOutcome folds the spellings skills pass to `bbs skill exit`
@@ -161,6 +191,11 @@ func currentSkillRuntimeRecord(name string) skillRuntimeRecord {
 			break
 		}
 	}
+	if model == nil && telemetryMode() != "off" {
+		if value := claudeSessionModel(); value != "" {
+			model = &value
+		}
+	}
 	repo, branch := filepath.Base(gitOut("rev-parse", "--show-toplevel")), gitOut("branch", "--show-current")
 	if repo == "." || repo == "" {
 		repo = "unknown"
@@ -171,6 +206,7 @@ func currentSkillRuntimeRecord(name string) skillRuntimeRecord {
 	return skillRuntimeRecord{
 		TS: time.Now().UTC().Format(time.RFC3339), Skill: name, Repo: repo, Branch: branch,
 		Invoker: actorRole(), Harness: harness, Model: model,
+		Effort: os.Getenv("CLAUDE_EFFORT"), AgentSession: os.Getenv("CLAUDE_CODE_SESSION_ID"),
 		Usage: skillUsage{Available: false, Reason: "provider_usage_unavailable"},
 	}
 }
@@ -230,6 +266,7 @@ func findSkillStart(id string) (string, time.Time) {
 	name := "unknown"
 	var started time.Time
 	scanner := bufio.NewScanner(f)
+	scanner.Buffer(nil, 1<<20) // an end row lists usage per model
 	for scanner.Scan() {
 		var row skillRuntimeRecord
 		if json.Unmarshal(scanner.Bytes(), &row) == nil && row.InvocationID == id && row.Event == "start" {
@@ -238,4 +275,48 @@ func findSkillStart(id string) (string, time.Time) {
 		}
 	}
 	return name, started
+}
+
+// openSkillInvocation finds the latest run of a skill that never logged its
+// end: this agent session's first, else this repository's. A long run loses
+// its invocation ID to compaction, and a Team lead closes days after it began.
+func openSkillInvocation(name string) string {
+	if telemetryMode() == "off" {
+		return ""
+	}
+	f, err := os.Open(skillUsagePath())
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	here := currentSkillRuntimeRecord(name)
+	var starts []skillRuntimeRecord
+	ended := map[string]bool{}
+	scanner := bufio.NewScanner(f)
+	scanner.Buffer(nil, 1<<20)
+	for scanner.Scan() {
+		var row skillRuntimeRecord
+		if json.Unmarshal(scanner.Bytes(), &row) != nil || row.Skill != name || row.InvocationID == "" {
+			continue
+		}
+		if row.Event == "end" {
+			ended[row.InvocationID] = true
+		} else if row.Event == "start" {
+			starts = append(starts, row)
+		}
+	}
+	inRepo := ""
+	for i := len(starts) - 1; i >= 0; i-- {
+		row := starts[i]
+		if ended[row.InvocationID] {
+			continue
+		}
+		if here.AgentSession != "" && row.AgentSession == here.AgentSession {
+			return row.InvocationID
+		}
+		if inRepo == "" && row.Repo == here.Repo {
+			inRepo = row.InvocationID
+		}
+	}
+	return inRepo
 }

@@ -66,7 +66,8 @@ join, and no heartbeat.
 The `worker-report-gate` Stop hook reminds once per stop while a Dispatch
 launched into this terminal is still open (or its question is unanswered)
 and names the command to run; the stop after it ends freely, and the watcher
-settles a worker that never reports. It neither reports for the worker nor
+settles a worker that never reports. A turn that ends to wait for a running
+subagent is not a stop and gets no reminder. It neither reports for the worker nor
 waits for the lead.
 
 ## Progress reports

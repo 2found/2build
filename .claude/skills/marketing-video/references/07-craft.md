@@ -6,77 +6,41 @@ check behind them WARNs. Read it with [07-direction](07-direction.md) while you
 direct and with [07-review](07-review.md) while you look at the draft.
 
 ## Motion
-Numbers are starting points at 30 fps for a 9:16 short; break one when the
-beat asks for it and say why.
-- **One lead.** In any half second one thing moves first and the eye follows
-  it; the rest waits or follows 0.1–0.2 s behind. A third of the frame or less
-  moves at once. Everything moving together reads as noise.
-- **Cause before effect.** The hand swings, then the cup falls; the word is
-  said, then the number lands. An effect that arrives first reads as a glitch.
-- **Nothing living moves linearly.** People, objects and text ease in and out
-  (power2 or power3). Linear is for machines, scrolling and the camera's slow
-  drift.
-- **Anticipation.** A move of any size leans back first: about 8% of the travel
-  over the first fifth of its time. The kit adds it to far layer moves and big
-  rig swings with no `ease` of their own (`antic`, [07-direction](07-direction.md)).
-- **Follow-through and settle.** A move goes slightly past its mark and settles
-  back (back.out 1.2–1.6, a few percent). Hair, a sleeve or a prop trails the
-  body by 2–4 frames.
-- **Hold after landing.** A pose, a number or a word that lands holds still for
-  at least 0.4 s (a key moment 1.5 s) before the next move, or nobody reads it.
-- **Exits are shorter than entrances,** about two thirds of the time. The
-  viewer saw it arrive; it only has to leave.
-- **Overshoot by tone.** Comic and kid-facing: big, 10–15%. Calm or serious:
-  small, 2–5%, or none. A sad beat does not bounce.
-- **Eyes lead.** A character looks where the next thing happens 0.2–0.3 s
-  before it happens, and the viewer's eye goes with them.
+You know easing, anticipation and follow-through; use them by the beat's tone.
+What is specific here:
+- **One lead.** A third of the frame or less moves at once, the rest waits or
+  follows 0.1–0.2 s behind. Several scene agents each adding a little motion
+  is how a frame turns to noise.
+- **Hold after landing.** A pose, a number or a word that lands holds for at
+  least 0.4 s (a key moment 1.5 s), or nobody reads it on a phone.
+- The kit already leans big `moves` and rig swings back before they go
+  (`antic`, [07-direction](07-direction.md)); do not add a second wind-up.
 
 ### A blow, a dash, an impact
-An effect alone looks like a sticker; the body around it sells the hit.
 - **Frame the contact first.** A hit drawn at a tenth of the frame reads as
   nothing at phone size, whatever the effects: punch in (`keys`) to the fist
-  and the head on the blow, and make the target react on the contact frame (a
-  head snap, a squash, a knockback). Do this before adding anything below.
-- **Wind up the opposite way** to the blow, release, then recover slower than
-  you struck, the target thrown back (`hits`).
-- **Fast in, slow out.** A strike that eases in reads as floaty: power3/expo
-  out, a total of well under a second, and a 1–2 frame `flash` at contact.
+  and the head on the blow, and make the target react on the contact frame.
+  Do this before adding anything below.
 - **Optional, and unproven:** a `snap` to the release pose, a `freeze` on
   contact (0.08–0.2 s), stepped poses (`steps: 12`) and dash after-images
   (`ghosts`, or `speedlines` linear). In a blind A/B on framed-small fights
   (2026-11-10) none of them gave a visible gain, a freeze delayed the payoff
-  and ghosts on a short or vertical move read as a smear. They sell a
-  reaction that is already framed; they are not one. Add one only when a
+  and ghosts on a short or vertical move read as a smear. Add one only when a
   with/without frame strip shows it helps. A close character's acting is
   different: see [Characters that act](#characters-that-act).
 - **Stepped motion needs a matching frame rate.** HyperFrames renders at 30
   fps unless the root sets `data-fps`. Poses held on twos or threes of a
   24 fps count then last 2 frames on some holds and 3 on others, and the
   rhythm wobbles. Set `data-fps="24"` on a cut timed in 24 fps frames.
-
-| You see | Usual fix |
-| --- | --- |
-| floaty, no punch | faster in, longer hold after, a white frame on contact, shorter total |
-| the hit lands out of sync | anchor the freeze, flash and recoil to the one word of the blow |
-| weightless | a tighter punch-in on the contact, a bigger target reaction, a bigger wind-up the other way |
-| a great effect on a still figure | give the figure a wind-up, a release pose and a recovery |
-| mush at phone size | one focal point, bigger shapes, fewer colours |
-| washed out glow on paper | glow belongs on dark plates; on paper use ink: lines, solid shapes |
-| it pops off | let it shrink, fade or fall away before it ends |
+- A glow washes out on paper: keep it for dark plates, and use ink on paper
+  (lines, solid shapes).
 
 ### Poses
-A pose tells the line before the face does, and in a short most frames are
-held poses.
-- **One curve through the body,** from the back foot through the spine to the
-  head or the reaching hand. A straight spine on two level feet is a figure
-  waiting for a scene.
-- **Nothing mirrored.** Weight on one leg, shoulders tilted against the hips,
-  the two hands doing different things, the head turned to what it wants.
-- **Read it filled in black.** The action must show in the outline: a fist, a
-  cup or a pointing hand clear of the body, daylight between arm and torso.
-- **Pick the extreme.** Snapshot the wind-up or the just-after, not the
-  passing middle, and push it past what feels natural: a phone and a chibi
-  body both shrink it.
+Most frames of a short are held poses, and code draws a straight, mirrored
+figure unless told otherwise. Check each pose filled in black: the action
+shows in the outline, with daylight between arm and torso. Snapshot the
+extreme (the wind-up or the just-after) and push it past what feels natural;
+a phone and a chibi body both shrink it.
 
 ### Characters that act
 A drawn character reads as alive through a few habits, whatever the style.
@@ -136,28 +100,20 @@ A number or a comparison is a relation, and a relation can be shown. The line
   starving one as asleep.
 
 ## Cuts and rhythm
-- **Cut for a reason:** a new piece of information, a reaction, a change of
-  place, or the answer to a question the last shot raised. A cut with none of
-  these resets attention for nothing.
-- **Vary the length.** Shots of 1, 3.5, 1.2 and 4 s feel alive; four shots of
-  2 s tick like a metronome (V6). Short shots build tension, a long one lets
-  something land.
-- **A fresh framing at every cut.** Change at least two of size, angle,
-  direction and speed; repeat a framing only on purpose, as a motif.
-- **Vary the move.** Two pushes in a row read as one long push (V5). Answer a
-  push with a hold, a pan or a cut to a close-up.
+- Lint measures shots of even length (V6), one camera move twice in a row (V5)
+  and one framing across three cuts (SH3). The rest of the cut is your eye.
 - **Tempo from the script.** A beat's `tempo` (`fast`, `breath`, `hold`) is the
   writer's note on pace: cut fast beats tight, give a breath beat air, leave a
   hold beat alone.
-- **Cut on the action** when a move carries across shots, and on the word
-  when the line carries it.
-- **A short changes the picture at least every 2.5 s**: a cut, a punch-in
-  or a large pose change. A 43 s cut with nine shots (about 5 s each, one
-  frame held 9 s) was "about half as dense as a short needs" to its cold
-  viewer, who scored it 4.
+- **The picture changes about every 4 s** (V2, V3): a cut, a camera move to a
+  new framing, a reveal or a large pose change. A push so slow that it stays on
+  its framing is a `drift` in the shot list, and is not one. Go faster where the tempo asks, and hold
+  longer when the hold is the point. A 43 s cut with nine shots (about 5 s
+  each, one frame held 9 s) was "about half as dense as a short needs" to its
+  cold viewer, who scored it 4.
 - **A camera that travels can replace most cuts.** In a scene that stays in
-  one place, move to the next framing instead of cutting to it. A
-  move counts as the picture change. One channel built in this style (20
+  one place, move to the next framing instead of cutting to it. One channel
+  built in this style (20
   videos, about 37,000 frames, measured 2026-12; a reference to check our own
   cuts against, not a rule) averaged one move every 6 s and a median of 3 hard
   cuts a video:

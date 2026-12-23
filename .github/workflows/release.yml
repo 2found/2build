@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test scripts/release-plan.test.mjs scripts/release-assets.test.mjs
+      - run: node --test scripts/release-plan.test.mjs scripts/release-assets.test.mjs scripts/go-test.test.mjs
       - id: plan
         run: node scripts/release-plan.mjs
         env:
@@ -91,7 +91,7 @@ jobs:
         with:
           version: '~> v2'
           args: release --clean --skip=publish
-      - name: Build versioned 2build pack
+      - name: Build versioned 2build plugin
         run: |
           python3 scripts/build-2build-pack.py --version "$VERSION" \
             --commit "$(git rev-parse HEAD)" --out dist/2build \

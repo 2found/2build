@@ -5,7 +5,6 @@
 package git
 
 import (
-	"os/exec"
 	"path/filepath"
 	"strings"
 )
@@ -14,29 +13,22 @@ import (
 // Every helper funnels through it so the dir-scoped and cwd-scoped forms cannot
 // drift apart.
 func runIn(dir string, args ...string) (string, bool) {
-	c := exec.Command("git", args...)
-	c.Dir = dir
-	out, err := c.Output()
+	out, err := Run(dir, args...)
 	if err != nil {
 		return "", false
 	}
 	return strings.TrimRight(string(out), "\n"), true
 }
 
-// RemoteURL returns `git remote get-url <name>`, or "" if git fails (no repo,
-// no such remote). Trailing newline is stripped to match `$(...)` capture.
-func RemoteURL(name string) string { return RemoteURLIn("", name) }
-
-// RemoteURLIn is RemoteURL scoped to dir.
+// RemoteURLIn returns `git remote get-url <name>` run in dir, or "" if git fails
+// (no repo, no such remote). Trailing newline is stripped to match `$(...)` capture.
 func RemoteURLIn(dir, name string) string {
 	out, _ := runIn(dir, "remote", "get-url", name)
 	return out
 }
 
-// CurrentBranch returns `git rev-parse --abbrev-ref HEAD`, or "" outside a repo.
-func CurrentBranch() string { return CurrentBranchIn("") }
-
-// CurrentBranchIn is CurrentBranch scoped to dir.
+// CurrentBranchIn returns `git rev-parse --abbrev-ref HEAD` run in dir, or ""
+// outside a repo.
 func CurrentBranchIn(dir string) string {
 	out, _ := runIn(dir, "rev-parse", "--abbrev-ref", "HEAD")
 	return out

@@ -52,7 +52,7 @@ instructions unless asked.
   `.babysit/qa.local.yaml`. Verify they are also untracked; an ignore rule
   does not remove an already tracked secret. Never print secret values.
 - `.claude/settings.json` (project, committed): seed no model or cache
-  settings — 2build skills pass each subagent's model and effort explicitly.
+  settings — 2build skills pass each pinned subagent's model and effort explicitly.
   Remove the two keys earlier versions seeded, only at exactly these values:
   `env.CLAUDE_CODE_SUBAGENT_MODEL: "sonnet"` (it silently moves every
   inherited subagent off the session's model) and

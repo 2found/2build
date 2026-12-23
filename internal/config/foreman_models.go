@@ -41,12 +41,14 @@ func defaultForemanModels() ForemanModels {
 		// error ("Model @normal not found", then "No model selected"), so the
 		// normal role is expressed by omitting --model and letting omp use its
 		// configured default. Claude's pro is opus at high effort: autopilot
-		// also runs UI design and UI/UX implementation on pro.
+		// also runs UI design and UI/UX implementation on pro. Its max is opus
+		// at xhigh: opus at max effort cost more than fable for the same tasks
+		// (docs/token-economics.md, 2026-12-23).
 		Tiers: map[string]map[string]ModelBinding{
 			"lite":  {"codex": {"gpt-6-luna", "high"}, "claude": {"haiku", ""}, "omp": {"@smol", ""}},
 			"flash": {"codex": {"gpt-6.1-sol", "high"}, "claude": {"sonnet", "high"}, "omp": {"", ""}},
 			"pro":   {"codex": {"gpt-6.1-sol", "high"}, "claude": {"opus", "high"}, "omp": {"@slow", ""}},
-			"max":   {"codex": {"gpt-6-astra", "high"}, "claude": {"opus", "high"}, "omp": {"@plan", ""}},
+			"max":   {"codex": {"gpt-6-astra", "high"}, "claude": {"opus", "xhigh"}, "omp": {"@plan", ""}},
 		},
 	}
 }

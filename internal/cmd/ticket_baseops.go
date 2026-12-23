@@ -21,25 +21,11 @@ import (
 // ─── dir-aware git + shared helpers ──────────────────────────────────────────
 
 func gitCOut(dir string, args ...string) string {
-	return gitOut(append([]string{"-C", dir}, args...)...)
+	return gitOutIn(dir, args...)
 }
 
 func gitCOK(dir string, args ...string) bool {
-	return gitOK(append([]string{"-C", dir}, args...)...)
-}
-
-// gitCRun is gitCOK plus git's own last line of output, so a caller can say
-// what went wrong instead of guessing.
-func gitCRun(dir string, args ...string) (bool, string) {
-	c := exec.Command("git", append([]string{"-C", dir}, args...)...)
-	out, err := c.CombinedOutput()
-	last := ""
-	for _, ln := range strings.Split(string(out), "\n") {
-		if ln = strings.TrimSpace(ln); ln != "" {
-			last = ln
-		}
-	}
-	return err == nil, last
+	return gitOKIn(dir, args...)
 }
 
 func insideWorkTree() bool { return gitOK("rev-parse", "--is-inside-work-tree") }

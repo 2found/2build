@@ -398,7 +398,7 @@ func Field(row string, n int) string {
 
 // SortU replicates `sort -u` under the C locale: byte order, deduplicated.
 // Locale-collated ordering (LANG-dependent) is not reachable natively; like
-// the bbs-env port, determinism is chosen and the divergence documented.
+// the other ports, determinism is chosen and the divergence documented.
 func SortU(items []string) []string {
 	seen := map[string]bool{}
 	var out []string

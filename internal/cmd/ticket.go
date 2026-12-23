@@ -15,8 +15,7 @@ import (
 // Every subcommand now runs natively: the identity core (resolve/verdicts/
 // session/board), the index.json state-accessors (env/get/set-status/set-phase/
 // set-parent/add-child/add-relation/remove-relation/set-sibling/set-pointer/
-// ensure-size/append-history), the file-only manifest.yaml ops (init/
-// get-manifest/set-branch), the git-mutating base-ops family (refresh/surface/
+// ensure-size/append-history), init (index.json + manifest.yaml), the git-mutating base-ops family (refresh/surface/
 // serve/land), `ensure`, and path/list/reconcile. A byte-identical frozen copy
 // of the retired script survives at tests/fixtures/bbs-ticket.reference as the
 // differential-harness oracle.
@@ -82,24 +81,10 @@ func newTicketCmd() *cobra.Command {
 				runRemoveRelation(args[1:])
 			case "set-title":
 				runSetTitle(args[1:])
-			case "set-kind":
-				runSetKind(args[1:])
-			case "set-product":
-				runSetProduct(args[1:])
 			case "assign-to":
 				runAssignTo(args[1:])
 			case "label":
 				runLabel(args[1:])
-			case "set-window":
-				runSetWindow(args[1:])
-			case "loop":
-				runLoop(args[1:])
-			case "decide":
-				runDecide(args[1:])
-			case "record-actual":
-				runRecordActual(args[1:])
-			case "repair-relations":
-				runRepairRelations(args[1:])
 			case "find":
 				runFind(args[1:])
 			case "migrate":
@@ -130,14 +115,8 @@ func newTicketCmd() *cobra.Command {
 				runAppendHistory(args[1:])
 			case "init":
 				runInit(args[1:])
-			case "get-manifest":
-				runGetManifest(args[1:])
-			case "set-branch":
-				runSetBranch(args[1:])
 			case "ensure":
 				runEnsure(args[1:])
-			case "clear":
-				runClear(args[1:])
 			case "surface":
 				runSurface(args[1:])
 			case "add-handoff":
@@ -186,15 +165,9 @@ Subcommands:
                     worktree = cut <ticket>_<slug> from local base (--from-ref
                     REF) via Orca in an Orca terminal, else under
                     .babysit/worktrees/; print WORKTREE=<path>
-  clear --all       move every active ticket record under ~/.babysit/projects
-                    to ~/.babysit/trash; leaves config, sessions, analytics,
-                    branches, and worktrees untouched
   init              initialize index.json + manifest.yaml for the current ticket
   resolve [--explain]   print ticket id (env → manifest cwd-match → branch);
                         exit 0 resolved, 1 no resolution, 2 conflict-BLOCKED
-  get-manifest <ticket> emit manifest.yaml as JSON
-  set-branch <ticket> <repo> <branch>
-                        rewrite manifest.yaml — update branch on the named repo row
   get <path>        print a field (dotted path)
   set-status <s>    set ticket status
   set-phase <s>     set current owning skill
@@ -204,20 +177,10 @@ Subcommands:
                     append blocks|blocked_by|related (inverse written on the target) or set duplicate_of
   remove-relation <type> <target>
                     remove blocks|blocked_by|related (and its inverse) or matching duplicate_of
-  repair-relations [--all] [--dry-run] [--json]
-                    add missing relation inverses; parent conflicts are reported, never rewritten
   set-title <text>
-  set-kind milestone|phase|work
-  set-product <slug>|--none
   assign-to swe|human|marketing|ops [--person P] | --none
                     who does the work (assignee stays the Team lead claim)
   label add|remove <label>...
-  set-window [--start YYYY-MM-DD] [--due YYYY-MM-DD] | --none
-  loop set [--stage S] [--target T] [--expected E] [--check-after N] [--check-from D] [--evidence REF]...
-  loop show         print the loop block with its derived check date
-  decide go|later|drop [--note M] [--evidence REF]...
-                    record a human decision (refused for agent roles; go needs a target)
-  record-actual --delta TEXT --result hit|partial|miss [--note M] [--evidence REF]...
   import <plan.yaml|json> [--dry-run] [--json]
                     create/update tickets keyed by {plan,key} or id; idempotent; never deletes
                     or rewrites requirement.md; relations written symmetrically

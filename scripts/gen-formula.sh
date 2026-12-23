@@ -41,8 +41,8 @@ cat <<RUBY
 #
 # Delivers the compiled \`bbs\` multicall binary. All core bins are now Go,
 # reachable as \`bbs <sub>\` (ticket, config, secrets, upgrade, design,
-# dashboard, autopilot, foreman), plus the \`bbs-config\` / \`bbs-env\` argv0
-# aliases. It does NOT install the
+# dashboard, autopilot, foreman), plus the \`bbs-config\` argv0
+# alias. It does NOT install the
 # babysit skill pack (skills and workflows), which
 # comes from git clone + go run ./cmd/bbs setup.
 #
@@ -81,7 +81,6 @@ class Bbs < Formula
     # Multicall aliases: dispatch keys on argv0, so bbs-<name> runs "bbs <name>".
     # Only subcommands the CLI registers today are aliased.
     bin.install_symlink bin/"bbs" => "bbs-config"
-    bin.install_symlink bin/"bbs" => "bbs-env"
   end
 
   test do

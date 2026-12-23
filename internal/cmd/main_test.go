@@ -34,5 +34,8 @@ func TestMain(m *testing.M) {
 	}
 	code := m.Run()
 	os.RemoveAll(analytics)
+	for _, dir := range repoTemplates {
+		os.RemoveAll(dir)
+	}
 	os.Exit(code)
 }

@@ -15,6 +15,10 @@ TEMPOS = {"fast", "breath", "hold"}
 TURN_LATE = 0.6       # a short whose turn starts past this share of the runtime keeps its best idea for the few who stay
 SHORT_S = 120.0
 
+# Formats that show a thing or a list of things: they hold a viewer by what is on screen, so nobody owes them an open
+# question, a turn or a thesis. Any other name, one of your own too, is told, and is checked for them.
+SHOW_FORMATS = {"demo", "tutorial", "comparison", "listicle", "launch", "reaction", "challenge", "meme"}
+
 # A dash glues two clauses the way generated copy does; a numeric range (3–5, 2010-2020) is fine.
 DASH = re.compile(r"—|–|--")
 # Stock phrasings readers have learned to hear as generated or as an ad. Vietnamese and English.
@@ -49,6 +53,10 @@ COMPARE = re.compile(r"\b(hơn(?!\s+nữa)|gấp|so\s+với|bằng\s+(cả|nửa
 TURN_SHAPE = re.compile(r"\b(trước|before)\b.*\b(sau|after|giờ|now)\b", re.I | re.S)
 
 
+def is_told(script: dict) -> bool:
+    return script.get("format") not in SHOW_FORMATS
+
+
 def check(script: dict, tl: dict, sid: str, refs: dict, r: Report, control: bool = False):
     beats = script["beats"]
     sp = script.get("spine") or {}
@@ -56,6 +64,7 @@ def check(script: dict, tl: dict, sid: str, refs: dict, r: Report, control: bool
     if not control:
         _keys(beats, tl, sid, r)
         _thesis(script, sp, sid, refs, r)
+    if not control and is_told(script):
         _turn(sp, sid, r)
         _turn_at(script, sp, tl, sid, r)
     _tells(script, sid, r)
@@ -70,7 +79,7 @@ def _ending(beats, tl, sid, r: Report):
     if pay:
         p = pay[-1]
         for b in beats[p + 1:]:
-            if b.get("role") not in {"cta", "end"} and (b.get("vo") or "").strip():
+            if b.get("role") not in {"apply", "cta", "end"} and (b.get("vo") or "").strip():
                 r.warn("E1", f"{sid}.{b['id']}", f"new content after the payoff ({beats[p]['id']}): the ending is the "
                        "last idea the viewer gets; move this before the payoff or cut it")
     spoken = [i for i, t in enumerate(tl["beats"]) if t.get("vo_end") is not None]
@@ -102,7 +111,7 @@ def _keys(beats, tl, sid, r: Report):
 def _thesis(script, sp, sid, refs, r: Report):
     from .lint import _grams, _says
     th = [str(x).strip() for x in sp.get("thesis") or [] if str(x).strip()]
-    if len(th) < 2:
+    if len(th) < 2 and is_told(script):
         r.warn("TH0", f"{sid}.spine", "spine.thesis: write 2–3 wordings of the payoff line that differ in verb or "
                "stance; the owner picks one on the sheet (`mvf approve --thesis N`)")
     pick = (refs.get("thesis") or {}).get(script.get("id"))

@@ -70,9 +70,9 @@ class SpokenQuestions(unittest.TestCase):
         s["spine"]["loops"] = [{"id": "L1", "q": "q", "open": "B01", "close": "B02"}]
         for b in s["beats"][1:5]:
             b["vo"] = " ".join(["word"] * 14)
-        before = codes(lint(s, CAMPAIGN, REFS), "WARN").count("N4")
+        before = codes(lint(s, CAMPAIGN, REFS)).count("N4")
         s["beats"][2]["vo"] = " ".join(["word"] * 13) + " why?"
-        self.assertLessEqual(codes(lint(s, CAMPAIGN, REFS), "WARN").count("N4"), before)
+        self.assertLessEqual(codes(lint(s, CAMPAIGN, REFS)).count("N4"), before)
 
 
 if __name__ == "__main__":

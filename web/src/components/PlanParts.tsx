@@ -92,7 +92,7 @@ export function RecordActualModal({ t, onClose }: { t: LoopTarget; onClose: () =
         <Field label="Evidence refs" hint="One URL or ticket path per line.">{fid => <textarea id={fid} rows={2} value={evidence} onChange={e => setEvidence(e.target.value)} style={inputStyle} />}</Field>
       </div>
       {error && <p role="alert" className="text-xs mt-3" style={{ color: 'var(--status-blocked-text)' }}>{error}</p>}
-      <p className="text-xs mt-3" style={muted}>Same writer as <code style={mono}>bbs ticket record-actual</code>, recorded as you. A later record supersedes this one; nothing is erased.</p>
+      <p className="text-xs mt-3" style={muted}>Recorded as you. A later record supersedes this one; nothing is erased.</p>
     </Modal>
   );
 }
@@ -124,7 +124,7 @@ export function DecideModal({ t, onClose }: { t: LoopTarget; onClose: () => void
         <Field label="Evidence refs" hint="One URL or ticket path per line.">{fid => <textarea id={fid} rows={2} value={evidence} onChange={e => setEvidence(e.target.value)} style={inputStyle} />}</Field>
       </div>
       {error && <p role="alert" className="text-xs mt-3" style={{ color: 'var(--status-blocked-text)' }}>{error}</p>}
-      <p className="text-xs mt-3" style={muted}>Same writer as <code style={mono}>bbs ticket decide</code>; appends one row to the decision log as you.</p>
+      <p className="text-xs mt-3" style={muted}>Appends one row to the decision log as you.</p>
     </Modal>
   );
 }

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Build the `2build` soot pack from .claude/skills/.
+"""Build the `2build` Soot plugin from .claude/skills/.
 
-Every 2build skill becomes one pack skill, `skills/<skill>/SKILL.md` (Soot
-pack v2: the folder name is the skill name, used as is). Rename shims (`foreman`, `release-prd`, `analytics-review`) are excluded, and so is `team` — its runtime depends on
-Orca transport and does not port to a soot pack. Output layout:
+Every 2build skill becomes one plugin skill, `skills/<skill>/SKILL.md` (the
+folder name is the skill name, used as is; the format is 2agent's
+docs/contracts/plugin-format.md). Rename shims (`foreman`, `release-prd`, `analytics-review`) are excluded, and so is `team` — its runtime depends on
+Orca transport and does not port to a Soot plugin. Output layout:
 
-    <out>/2build/                    git-addable, self-contained pack folder
+    <out>/2build/                    git-addable, self-contained plugin folder
         soot-plugin.json             {name, description, keywords}; skills are found by folder
         README.md
         build-meta.json              version/commit provenance (release builds only)
@@ -18,7 +19,7 @@ skills/ and relative paths in Markdown are rewritten to the packed layout.
 
 Install into a soot deployment:
     soot add <2build-repo> --path plugins/2build
-    # then select the pack in the Soot definition:
+    # then select the plugin in the Soot definition:
     #   "plugins": ["2build"]            → every skill under skills/
 
 CI / release usage:
@@ -28,7 +29,7 @@ CI / release usage:
 The tarball is reproducible: fixed order, uid/gid 0, mtime = SOURCE_DATE_EPOCH
 (or 0). Version resolution: --version flag → $BABYSIT_VERSION → VERSION file;
 "" means a local dev build (build-meta.json is then omitted so the checked-in
-pack tree stays byte-stable across rebuilds).
+plugin tree stays byte-stable across rebuilds).
 """
 import argparse
 import filecmp
@@ -105,7 +106,7 @@ RELATIVE_PATH = re.compile(r"(?:\.\./)+[A-Za-z0-9_.-][A-Za-z0-9_./-]*|(?:\.\./)+
 
 
 def packed_location(rel):
-    """Map a path relative to .claude/skills to its path inside the pack."""
+    """Map a path relative to .claude/skills to its path inside the plugin."""
     parts = rel.split("/", 1)
     if parts[0] == "references":
         return "/".join(["shared"] + parts[1:])
@@ -116,7 +117,7 @@ def pack_markdown(text, src_rel, out_rel):
     """Rewrite `../`-relative paths so they resolve from the packed file.
 
     src_rel and out_rel are the file's paths relative to .claude/skills and to
-    the pack root; targets outside .claude/skills are left as written."""
+    the plugin root; targets outside .claude/skills are left as written."""
     src_dir = posixpath.dirname(src_rel)
     out_dir = posixpath.dirname(out_rel)
 
@@ -144,7 +145,7 @@ def pack_markdown(text, src_rel, out_rel):
 def copy_tree(src_dir, dst_dir, out):
     """Copy src_dir to dst_dir, rewriting relative paths in Markdown files."""
     for path in sorted(src_dir.rglob("*")):
-        if not path.is_file():
+        if not path.is_file() or "__pycache__" in path.parts:
             continue
         target = dst_dir / path.relative_to(src_dir)
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -182,13 +183,13 @@ def write_tarball(pack_dir, out_path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT,
-                    help="pack output dir (default: plugins/2build)")
+                    help="plugin output dir (default: plugins/2build)")
     ap.add_argument("--version", default=None,
                     help="bare version (e.g. 1.94.1); default: $BABYSIT_VERSION, then VERSION file")
     ap.add_argument("--commit", default="",
                     help="source commit recorded in build-meta.json")
     ap.add_argument("--tarball", type=Path, default=None,
-                    help="also write a deterministic tar.gz of the pack at this path")
+                    help="also write a deterministic tar.gz of the plugin at this path")
     ap.add_argument("--check-tree", action="store_true",
                     help="rebuild into a temp dir and diff against --out; exit 1 on drift (CI freshness check)")
     args = ap.parse_args()
@@ -204,7 +205,7 @@ def main():
                     print(f"FAIL {line}", file=sys.stderr)
                 print("regenerate with: python3 scripts/build-2build-pack.py", file=sys.stderr)
                 return 1
-            print("pack tree is current")
+            print("plugin tree is current")
             return 0
 
     rc = build(args.out, version=resolve_version(args.version), commit=args.commit)
@@ -297,7 +298,7 @@ def build(out, version, commit):
         return 1
 
     if version:
-        meta = {"pack": "2build", "version": version, "skills": len(skills)}
+        meta = {"plugin": "2build", "version": version, "skills": len(skills)}
         if commit:
             meta["source_commit"] = commit
         (out / "build-meta.json").write_text(json.dumps(meta, indent=2) + "\n")
@@ -387,7 +388,7 @@ def build(out, version, commit):
         "",
         "</details>",
         "",
-        "## Pack layout",
+        "## Plugin layout",
         "",
         "Each skill is `skills/<name>/SKILL.md`; shared 2build references live",
         "under `shared/`, and relative paths in Markdown are rewritten to this",
@@ -399,12 +400,12 @@ def build(out, version, commit):
         "skill under `skills/`; the plugin has no tools.",
         "",
         "This README is generated from `scripts/build-2build-pack.py` in the",
-        "2build repository. Edit that source and regenerate the pack to update it.",
+        "2build repository. Edit that source and regenerate the plugin to update it.",
     ]
     (out / "README.md").write_text("\n".join(lines) + "\n")
 
     print(json.dumps({
-        "pack": str(out),
+        "plugin": str(out),
         "version": version or "dev",
         "skills": len(skills),
         "manifest_bytes": len(data.encode()),

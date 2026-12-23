@@ -1,6 +1,6 @@
 """`mvf doctor`: is this machine ready to make a video? One line per backbone (HyperFrames edits, OmniVoice
-speaks, Qwen Image + RMBG draw) plus Micro Fish as an optional WARN block — without it the agent panel
-pre-tests instead. The agent fixes what it can; only the user can sign in to an AI provider or pick the
+speaks), then what a video does without: the image generator (code draws the picture) and Micro Fish (an agent
+panel pre-tests instead). The agent fixes what it can; only the user can sign in to an AI provider or pick the
 evaluator model, so those are advice, not blocking rows."""
 from __future__ import annotations
 
@@ -70,24 +70,28 @@ def checks(cd: Path | None = None, quick: bool = False) -> list[dict]:
     add("voice", "OK" if refs else "INFO", "reference voices: " + (", ".join(refs) if refs else "none yet"),
         "" if refs else "design one once per campaign: mvf voice-design --name N --instruct … --sample …, then voice-pick")
 
-    # ---- image: Qwen Image + RMBG (image-gen skill) ----
+    # ---- image: the image-gen skill — OPTIONAL. Code draws the picture, so nothing here blocks READY or asks for
+    # the ~10 GB of weights: its fix is only for a video whose owner wants a generated part.
     from .art import image_gen_dir
     ig = image_gen_dir()
     if not (ig / "generate-image").is_file():
-        add("image", "MISSING", f"image-gen skill ({ig})", "install the image-gen skill beside this one, or set MVF_IMAGE_GEN")
+        ready = False
+        add("image", "INFO", f"no image-gen skill at {ig} (optional: code draws the picture)")
     elif quick:
-        add("image", "INFO", "image-gen installed (weights not verified: --quick)")
+        ready = True
+        add("image", "INFO", "image-gen installed (optional; weights not verified: --quick)")
     else:
         r = subprocess.run([str(ig / "setup"), "--check"], capture_output=True, text=True)
         ready = r.returncode == 0
-        add("image", "OK" if ready else "MISSING", "Qwen Image 2.1 Turbo + RMBG-1.4 weights " + ("verified" if ready else "not set up"),
-            "" if ready else f"{ig / 'setup'} (downloads the weights once; no account, no cost)")
+        add("image", "OK" if ready else "INFO", "Qwen Image 2.1 Turbo + RMBG-1.4 weights " +
+            ("verified" if ready else "not set up (optional: code draws the picture; about 10 GB, only when the owner asks for it)"))
     lic = config(cd).get("rmbg_license")
-    add("image", "OK" if lic == "bria-agreement" else "WARN",
-        "RMBG-1.4 cutouts: " + ({"bria-agreement": "commercial use covered by a Bria agreement",
-                                 "non-commercial": "non-commercial use declared"}.get(lic) or "licence not declared"),
-        "" if lic == "bria-agreement" else "RMBG-1.4 is non-commercial; marketing a product needs a Bria agreement. Record "
-        "it once: ~/.babysit/marketing-video/config.json {\"rmbg_license\": \"bria-agreement\"|\"non-commercial\"}")
+    if ready:
+        add("image", "OK" if lic == "bria-agreement" else "WARN",
+            "RMBG-1.4 cutouts: " + ({"bria-agreement": "commercial use covered by a Bria agreement",
+                                     "non-commercial": "non-commercial use declared"}.get(lic) or "licence not declared"),
+            "" if lic == "bria-agreement" else "RMBG-1.4 is non-commercial; marketing a product needs a Bria agreement. Record "
+            "it once: ~/.babysit/marketing-video/config.json {\"rmbg_license\": \"bria-agreement\"|\"non-commercial\"}")
 
     # ---- judge: Micro Fish on Soot — OPTIONAL. Without it the agent panel in 06-pretest.md pre-tests instead.
     # Nothing here blocks READY; `mvf judge` itself still exits NEEDS_CONTEXT until it is set up.

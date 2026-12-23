@@ -8,86 +8,9 @@ import (
 	"github.com/2found/2build/internal/ticket"
 )
 
-// This file ports the manifest.yaml family of the retired bbs-ticket.bash: get-manifest,
-// set-branch, and init (index.json seed + first manifest.yaml). The parser and
-// writer live in internal/ticket/manifest.go. `ensure` stays delegated — it cuts
+// This file ports init of the retired bbs-ticket.bash (index.json seed + first
+// manifest.yaml). The parser and writer live in internal/ticket/manifest.go. `ensure` stays delegated — it cuts
 // git branches (safe-cut gate) and belongs with the base-ops slice.
-
-// runGetManifest ports get-manifest: read the canonical manifest.yaml and print
-// it as JSON, validating version 1. Mirrors the bash quirk where a version
-// mismatch prints the BLOCK line to stderr but still exits 0 (the trailing
-// `echo` resets the status).
-func runGetManifest(args []string) {
-	var env identity.Env
-	if len(args) > 0 && args[0] != "" {
-		env = resolveProject() // explicit ticket — cwd ambiguity must not block
-		env.Ticket = args[0]
-	} else {
-		env = resolveEnv()
-	}
-	needTicket(env)
-	st := ticket.New(env)
-	m := st.ManifestPath()
-	if !fileExists(m) {
-		fmt.Fprintf(os.Stderr, "get-manifest: no manifest at %s\n", m)
-		os.Exit(1)
-	}
-	man, err := ticket.ReadManifest(m)
-	if err != nil || man == nil || man.Version != "1" {
-		fmt.Fprintf(os.Stderr, "manifest version '%s' != 1 (BLOCK)\n", manifestVersion(man))
-		fmt.Println() // the subcommand's trailing `echo`
-		os.Exit(0)
-	}
-	fmt.Println(string(ticket.MarshalManifest(man)))
-	os.Exit(0)
-}
-
-// runSetBranch ports set-branch: update repos[name==repo].branch and re-emit the
-// manifest. Unlike get-manifest, a version mismatch or a missing repo is fatal
-// (exit 2), matching the bash `|| exit 2` guards.
-func runSetBranch(args []string) {
-	if len(args) < 3 || args[0] == "" || args[1] == "" || args[2] == "" {
-		fmt.Fprintln(os.Stderr, retarget("set-branch: usage: bbs-ticket set-branch <ticket> <repo> <branch>"))
-		os.Exit(2)
-	}
-	sticket, srepo, sbranch := args[0], args[1], args[2]
-	env := resolveProject() // explicit ticket — cwd ambiguity must not block
-	env.Ticket = sticket
-	st := ticket.New(env)
-	m := st.ManifestPath()
-	if !fileExists(m) {
-		fmt.Fprintf(os.Stderr, retarget("set-branch: no manifest at %s (ticket may not exist; run 'bbs-ticket ensure' first)\n"), m)
-		os.Exit(1)
-	}
-	acquireOrDie(st)
-	man, err := ticket.ReadManifest(m)
-	if err != nil || man == nil || man.Version != "1" {
-		st.ReleaseLock()
-		fmt.Fprintf(os.Stderr, "manifest version '%s' != 1 (BLOCK)\n", manifestVersion(man))
-		fmt.Fprintln(os.Stderr, "set-branch: manifest_read failed")
-		os.Exit(2)
-	}
-	hit := false
-	for i := range man.Repos {
-		if man.Repos[i].Name == srepo {
-			man.Repos[i].Branch = sbranch
-			hit = true
-			break
-		}
-	}
-	if !hit {
-		st.ReleaseLock()
-		fmt.Fprintf(os.Stderr, "repo '%s' not in manifest\n", srepo)
-		os.Exit(2)
-	}
-	if err := ticket.WriteManifest(m, man.Ticket, man.Title, man.Repos); err != nil {
-		st.ReleaseLock()
-		fmt.Fprintln(os.Stderr, "set-branch: manifest_write failed")
-		os.Exit(2)
-	}
-	st.ReleaseLock()
-	os.Exit(0)
-}
 
 // runInit ports init: seed index.json (ensure_defaults + id + pointers.branch +
 // optional origin/parent/pointer fields), append a ticket_initialized history
@@ -221,13 +144,4 @@ func initRepo(repo, worktree string, env identity.Env) ticket.Repo {
 		slug = "repo"
 	}
 	return ticket.Repo{Name: slug, Branch: env.Branch, Canonical: ".", Worktree: ".", Base: "main", Pushed: "false"}
-}
-
-// manifestVersion returns the parsed version string for the BLOCK message, "" if
-// the manifest is nil.
-func manifestVersion(m *ticket.Manifest) string {
-	if m == nil {
-		return ""
-	}
-	return m.Version
 }

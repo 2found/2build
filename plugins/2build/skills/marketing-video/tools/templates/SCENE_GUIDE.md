@@ -102,14 +102,16 @@ before it in size or angle.
 ## Budget
 Every call re-reads your whole context, so its size is the cost of the scene.
 In five campaigns half of the scene agents' tokens went to calls past 150k
-tokens, and agents crossed 150k at a median of 26 tool calls.
+tokens, and agents crossed 150k at a median of 26 tool calls. Handing a scene
+over half-animated has a cost too: the next agent has to learn it again.
 - **Read narrowly.** List shared code (cast, places, helpers, the kit) by its
   signatures, `rg -n '^\s*(export )?(function|const|let|class) ' <file>`, then
   read only the lines you call. Never open another scene's HTML: your brief
   has its first and last frames. Read the key frame's scene only for code you
   reuse, by line ranges.
-- **Hand back at about 30 tool calls,** or before any wait longer than a few
-  minutes, finished or not: an agent's prompt cache lasts about 5 minutes, so
+- **Hand back at about 30 tool calls, 50 when you animate,** or before any wait
+  longer than a few minutes, finished or not: an agent's prompt cache lasts
+  about 5 minutes, so
   a long wait pays to write the whole context again. Return what is built,
   what is left, the times you snapshotted and the open issues; a fresh agent
   continues from that.

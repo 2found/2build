@@ -1,7 +1,6 @@
 package cmd
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -233,11 +232,6 @@ func attemptAssignment(env identity.Env, revision int64, key string) map[string]
 			"prohibited_operations": []interface{}{"push", "land"},
 		},
 	}
-}
-
-func jsonNumber(v int) string {
-	b, _ := json.Marshal(v)
-	return string(b)
 }
 
 // --refresh is the one command onto the contract: it seeds a ticket with no

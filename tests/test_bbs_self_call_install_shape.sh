@@ -4,16 +4,16 @@
 # bbs is a multicall binary, and several subcommands need another one's answer
 # (ticket needs the slug, ticket base-ops needs autopilot's base-branch).
 # Those used to be subprocess calls through
-# `bbs-<sub>` argv0 aliases resolved off PATH — and Formula/bbs.rb ships exactly
-# two of them, bbs-config and bbs-env, neither of the needed aliases.
+# `bbs-<sub>` argv0 aliases resolved off PATH — and Formula/bbs.rb ships only
+# bbs-config, none of the needed aliases.
 #
 # The failure was silent, which is why it survived: identity.Resolve() treated a
 # missing bbs-slug as "no answer" and fell through to SLUG=unknown, so every
 # ticket path pointed at ~/.babysit/projects/unknown and `board` listed a
 # different (empty) project. autopilot probe reported every artifact absent.
 #
-# So these cases run against a *brew-shaped* install — only bbs, bbs-config and
-# bbs-env on PATH, nothing under ~/.claude — and assert the answers match a
+# So these cases run against a *brew-shaped* install — only bbs and bbs-config
+# on PATH, nothing under ~/.claude — and assert the answers match a
 # dev-shaped install that has every alias. A regression re-introducing an argv0
 # self-call fails here rather than in a user's terminal six weeks later.
 
@@ -50,11 +50,10 @@ mkdir -p "$WORK"
 BREW="$T/brew"; mkdir -p "$BREW"
 cp "$BIN" "$BREW/bbs"
 ln -sf bbs "$BREW/bbs-config"          # exactly what Formula/bbs.rb installs
-ln -sf bbs "$BREW/bbs-env"
 
 DEV="$T/dev"; mkdir -p "$DEV"
 cp "$BIN" "$DEV/bbs"
-for a in config env slug ticket autopilot dashboard secrets qa-config update upgrade; do
+for a in config slug ticket autopilot dashboard secrets qa-config update upgrade; do
   ln -sf bbs "$DEV/bbs-$a"
 done
 

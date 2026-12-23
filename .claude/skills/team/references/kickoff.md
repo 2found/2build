@@ -37,7 +37,7 @@ detail) — without replacing live workers or replaying completed work.
 The lead does this itself; it is the goal it keeps. Write the parent
 `requirement.md`: outcome, audience, scope and non-goals, constraints
 (deadline, platforms, data, compliance), assumptions, and open questions.
-Have one foreground subagent on your model read the codebase and docs enough
+Have one subagent on your model read the codebase and docs enough
 to answer what they can and return a digest of at most ~400 words with
 `file:line` cites; spot-check one cite yourself. The raw reads would stay in
 your context for the whole project. Classify each remaining

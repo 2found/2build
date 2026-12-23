@@ -37,10 +37,6 @@ T="$(mktemp -d)"
   out="$("$BBS_TICKET_BIN" ticket resolve)"
   [ "$out" = "bs-legacy" ] || { echo "got: $out"; exit 1; }
 
-  # And get-manifest must error cleanly (rc=1, not crash).
-  err="$("$BBS_TICKET_BIN" ticket get-manifest "bs-legacy" 2>&1 1>/dev/null)"; rc=$?
-  [ "$rc" = "1" ] || { echo "expected rc=1, got rc=$rc; err=$err"; exit 1; }
-  printf '%s' "$err" | grep -q "no manifest" || { echo "unexpected error: $err"; exit 1; }
 ) && ok "legacy-ticket-dir-resolves-via-branch" || fail "legacy-ticket-dir-resolves-via-branch"
 rm -rf "$T"
 

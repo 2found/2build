@@ -188,7 +188,7 @@ def qa(path: Path, platform: str, tl: dict) -> Report:
     if 0 <= y < 18:
         r.fail("Q5", where, f"frame 0 is black (luma {y:.0f}): the first frame is the thumbnail")
     for s, e in frozen_spans(path):
-        r.warn("Q6", where, f"picture frozen {s:.1f}–{min(e, dur):.1f}s: something must move at least every 3.5 s")
+        r.warn("Q6", where, f"picture frozen {s:.1f}–{min(e, dur):.1f}s: nothing moves at all; a held picture still breathes or drifts")
     vo = [(b["vo_start"], b["vo_end"]) for b in tl["beats"] if b.get("vo_start") is not None]
     if vo and a:
         lo, hi = vo[0][0], vo[-1][1]

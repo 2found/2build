@@ -9,7 +9,7 @@ import (
 //
 //   - Invoked as plain `bbs`, help text must name commands the way every skill
 //     and doc now calls them (`bbs ticket`), because a Homebrew install ships
-//     only the bbs-config and bbs-env aliases — telling that user to run
+//     only the bbs-config alias — telling that user to run
 //     `bbs-ticket` hands them a command that is not on their PATH.
 //   - Invoked through a `bbs-<sub>` compat symlink it must return the text
 //     byte-for-byte unchanged, because the differential harnesses in tests/
@@ -22,7 +22,7 @@ func TestRetarget(t *testing.T) {
 		os.Args[0] = "/usr/local/bin/bbs"
 		cases := []struct{ in, want string }{
 			{"usage: bbs-ticket path <kind>", "usage: bbs ticket path <kind>"},
-			{"bbs-env resolve: requires a varname", "bbs secrets resolve: requires a varname"},
+			{"bbs-secrets seed: requires a varname", "bbs secrets seed: requires a varname"},
 			// Adjacent matches share a boundary char — the fixed-point loop
 			// exists so the second one is not skipped.
 			{"run bbs-ticket surface revert; bbs-ticket set-status done", "run bbs ticket surface revert; bbs ticket set-status done"},
@@ -34,7 +34,6 @@ func TestRetarget(t *testing.T) {
 			{"run bin/bbs-dashboard", "run bin/bbs-dashboard"},
 			// Moved surfaces name where they live now, not just the space form.
 			{"bbs-qa-config probe", "bbs secrets qa probe"},
-			{"bbs-env resolve --prefix QA_URL", "bbs secrets resolve --prefix QA_URL"},
 			// Format verbs must survive untouched.
 			{"bbs-ticket path: %s: unknown kind\n", "bbs ticket path: %s: unknown kind\n"},
 		}
@@ -46,11 +45,11 @@ func TestRetarget(t *testing.T) {
 	})
 
 	t.Run("alias form is byte-identical", func(t *testing.T) {
-		for _, argv0 := range []string{"/home/u/.claude/bbs-ticket", "bbs-env"} {
+		for _, argv0 := range []string{"/home/u/.claude/bbs-ticket", "bbs-secrets"} {
 			os.Args[0] = argv0
 			for _, in := range []string{
 				"usage: bbs-ticket path <kind>",
-				"bbs-env resolve: requires a varname",
+				"bbs-secrets seed: requires a varname",
 				"run bbs-ticket surface revert; bbs-ticket set-status done",
 			} {
 				if got := retarget(in); got != in {

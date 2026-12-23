@@ -34,6 +34,9 @@ class Lint(unittest.TestCase):
     def test_words_and_sized_shots_both_count_for_pacing(self):
         self.assertIn("V2", warns({"vo": "a b c"}, 9.0))
         self.assertNotIn("V2", warns({"vo": "a b c", "shots": ["push", {"size": "CU", "subject": "x"}]}, 7.0))
+        cu = {"size": "CU", "subject": "x"}
+        self.assertNotIn("V2", warns({"vo": "a b c", "shots": [{**cu, "move": "crane-up"}]}, 7.0))  # a new framing
+        self.assertIn("V2", warns({"vo": "a b c", "shots": [{**cu, "move": "Drift"}]}, 7.0))  # the same one
 
     def test_a_shot_that_cannot_be_built_warns(self):
         good = {"size": "cu", "subject": "Lan's face", "fill": 0.7, "angle": "low", "on": "never", "place": "dock",
@@ -63,7 +66,8 @@ class Lint(unittest.TestCase):
         def found(beats, slots):
             r = Report()
             shots.check_video(beats, slots, "s", r)
-            return codes(r, "WARN")
+            self.assertFalse({"SH4", "SH5", "SH7"} & set(codes(r, "WARN")))  # suggestions: nothing to answer
+            return codes(r)
         cu, ws = {"size": "CU", "subject": "face"}, {"size": "WS", "subject": "yard"}
         slot = lambda k, d: {"start": 10.0 * k, "end": 10.0 * k + d, "words": []}  # noqa: E731
         beats = [{"id": "B01", "shots": [cu, {**cu, "size": "MS"}, {**cu, "angle": "low"}]}, {"id": "B02", "shots": [ws]}]
@@ -73,7 +77,9 @@ class Lint(unittest.TestCase):
         self.assertNotIn("SH2", w)
         w = found(beats, [slot(0, 9.0), slot(1, 3.0)])
         self.assertFalse({"SH4", "SH5"} & set(w), w)
-        beats[1]["shots"].append("then the gate falls")  # a planned change with no time of its own
+        beats[1]["shots"] = [{**ws, "move": "push"}]  # the camera ends on another framing
+        self.assertNotIn("SH5", found(beats, [slot(0, 9.0), slot(1, 6.0)]))
+        beats[1]["shots"] = [ws, "then the gate falls"]  # a planned change with no time of its own
         self.assertNotIn("SH5", found(beats, [slot(0, 9.0), slot(1, 6.0)]))
         beats[1] = {"id": "B02", "key_moment": True, "shots": [ws]}
         self.assertIn("SH6", found(beats, [slot(0, 9.0), slot(1, 3.0)]))
@@ -168,6 +174,22 @@ class Next(unittest.TestCase):
         s["warn_notes"] = {"SH0": "one continuous screen recording"}
         self.sp.write_text(json.dumps(s))
         self.assertEqual(self.nxt()["run"], "mvf scaffold s01-test")
+
+    def test_the_campaign_answers_sh0_for_every_script(self):
+        c = json.loads((self.cd / "campaign.json").read_text())
+        (self.cd / "campaign.json").write_text(json.dumps({**c, "warn_notes": {"SH0": "screen recordings only"}}))
+        self.assertEqual(self.nxt()["run"], "mvf scaffold s01-test")
+
+
+class People(unittest.TestCase):
+    def test_only_a_plan_with_nobody_in_it_says_no(self):
+        page, lan = {"size": "CU", "subject": "the page"}, {"size": "CU", "subject": "Lan", "act": "jaw set"}
+        self.assertFalse(shots.people({"beats": [{"id": "B01", "shots": [page]}]}, {}))
+        self.assertTrue(shots.people({"beats": [{"id": "B01", "shots": [page, lan]}]}, {}))
+        self.assertTrue(shots.people({"beats": [{"id": "B01"}]}, {}))  # nothing planned: nobody can tell
+        directed = {"beats": {"B01": {"shots": [{"layers": [{"rig": "chibi"}]}]}}}
+        self.assertTrue(shots.people({"beats": [{"id": "B01", "shots": [page]}]}, directed))
+        self.assertFalse(shots.people({"beats": [{"id": "B01"}]}, {"beats": {"B01": {"shots": [{"effects": ["bars"]}]}}}))
 
 
 @unittest.skipUnless(FF, "needs ffmpeg")

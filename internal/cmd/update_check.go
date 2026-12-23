@@ -35,7 +35,7 @@ var versionRe = regexp.MustCompile(`^[0-9]+\.[0-9.]+$`)
 //
 // DisableFlagParsing: the bash inspects only "$1" and ignores every other
 // argument. Cobra's parser would reject unknown flags and would honor --force
-// in any position, so it is switched off (same rationale as `bbs env`).
+// in any position, so it is switched off.
 func newUpdateCheckCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:                "update-check",

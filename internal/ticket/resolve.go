@@ -59,8 +59,8 @@ func ResolveLadder() (identity.Env, error) {
 
 // ResolveProject resolves project scope only — slug, branch, project home —
 // plus the env/branch ticket, without the manifest cwd rung. It is for
-// commands whose target ticket is an explicit argument (get-manifest
-// <ticket>, set-branch <ticket> …, switch <ticket>…, reconcile --ticket):
+// commands whose target ticket is an explicit argument (surface
+// --ticket, reconcile --ticket):
 // an unrelated manifest ambiguity in the cwd must not reject a fully
 // explicit command. The env-conflict abort still applies — a caller that
 // set disagreeing vars gets a loud failure, not a silent pick.

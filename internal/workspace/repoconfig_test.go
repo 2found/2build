@@ -54,7 +54,7 @@ func TestResolverRejectsDuplicateMembership(t *testing.T) {
 	}
 }
 
-func TestResolverRolePathAndFanOut(t *testing.T) {
+func TestResolverRolePath(t *testing.T) {
 	TestHome(t)
 	top := t.TempDir()
 	if err := AddRepo("acme", Repo{GitURL: "web.git", Path: top, Role: "fe", RepoType: TypePolyrepo}); err != nil {
@@ -67,20 +67,6 @@ func TestResolverRolePathAndFanOut(t *testing.T) {
 	if path, ok := resolver.RolePath("be"); !ok || path != "/tmp/api" {
 		t.Fatalf("role be should resolve to /tmp/api, got %q ok=%v", path, ok)
 	}
-	if !resolver.FanOut() {
-		t.Fatal("polyrepo must keep fan-out on")
-	}
-}
-
-func TestMonorepoDisablesFanOut(t *testing.T) {
-	TestHome(t)
-	top := t.TempDir()
-	if err := AddRepo("acme", Repo{GitURL: "mono.git", Path: top, RepoType: TypeMonorepo}); err != nil {
-		t.Fatal(err)
-	}
-	if NewResolver(top, "").FanOut() {
-		t.Fatal("monorepo must skip sibling fan-out")
-	}
 }
 
 func TestUnregisteredRepoResolverIsInert(t *testing.T) {
@@ -88,8 +74,5 @@ func TestUnregisteredRepoResolverIsInert(t *testing.T) {
 	resolver := NewResolver(t.TempDir(), "")
 	if resolver.Err() != nil || resolver.Registered() || resolver.Name() != "" {
 		t.Fatalf("unregistered repo must be inert, got err=%v registered=%v name=%q", resolver.Err(), resolver.Registered(), resolver.Name())
-	}
-	if !resolver.FanOut() {
-		t.Fatal("unregistered repo must keep fan-out enabled")
 	}
 }

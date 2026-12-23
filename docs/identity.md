@@ -127,13 +127,10 @@ yourself confused, the one extension difference disambiguates them.
 | Operation | Who | How |
 |-----------|-----|-----|
 | Create on ticket creation | `bbs ticket ensure` | Atomic mktemp+mv; under existing index-lock |
-| Update single repo's branch | `bbs ticket set-branch <ticket> <repo> <branch>` | Atomic mktemp+mv; bumps `updated_at`; under existing index-lock |
-| Read | `bbs ticket get-manifest [<ticket>]` | Validates `version: 1`; round-trips byte-identically to a no-op set-branch |
 | Remove one | Dashboard delete | Moves one ticket directory to `~/.babysit/trash` |
-| Remove all active tickets | `bbs ticket clear --all` | Moves every `projects/*/tickets/*` directory to `~/.babysit/trash`; leaves configs, sessions, analytics, branches, and worktrees untouched |
 
 All writes acquire the existing `_LOCK_PATH` lock used for `index.json`
-mutations. Concurrent set-branch calls serialize.
+mutations.
 
 ---
 
@@ -254,9 +251,7 @@ on its own.
   `bbs ticket` call with `BABYSIT_TICKET=<id>` (an export only holds
   within the same shell invocation). Downstream commands read it via the
   ladder's env-first rung.
-- **Explicit-ticket commands** — `get-manifest <ticket>`,
-  `set-branch <ticket> …`,
-  `surface acquire|release --ticket`, `reconcile --ticket|--all` — resolve project scope
+- **Explicit-ticket commands** — `surface acquire|release --ticket`, `reconcile --ticket|--all` — resolve project scope
   only (`ticket.ResolveProject`): an unrelated manifest ambiguity in the
   cwd must not reject a fully explicit command. The env-conflict abort
   still applies.

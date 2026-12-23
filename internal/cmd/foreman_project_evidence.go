@@ -10,7 +10,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
@@ -532,15 +531,6 @@ func projectCleanupProblems(st *ticket.Store, s projectSnapshot) []string {
 		}
 	}
 	return problems
-}
-
-func sortedBoolKeys(m map[string]bool) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	return keys
 }
 
 func projectComplete(st *ticket.Store, id string) error {

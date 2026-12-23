@@ -117,7 +117,8 @@ pick the ideas yourself:
   beat, the storyboard with its shot list and the first and last frames of the beats beside
   it. It writes only its own scene files, reads the shared ones, and asks
   for any shared change in its result instead of making it; you make it.
-  It snapshots only its own beat and returns the snapshots. The scenes are
+  It snapshots only its own beat and returns the snapshots. When `mvf next`
+  asks for a board (a video with people), the scenes are
   built in two passes with fresh agents: all of them blocked (every shot a
   still), one `mvf board` judged by a fresh helper and its faults fixed, then
   all of them animated ([the board](references/07-production.md#the-board)).
@@ -144,8 +145,9 @@ pick the ideas yourself:
   scene, fix): the `## Budget` rules in `SCENE_GUIDE.md` hold for all of
   them, so paste them into every kit, place and fix brief. Read shared code
   by signatures, never whole files, and hand back at about 30 tool calls
-  (about 150k tokens of context; an agent cannot see its context size) or
-  before a long wait. A production agent hands back through `HANDOFF.md`;
+  (about 150k tokens of context; an agent cannot see its context size), 50
+  for an agent that animates, or before a long wait. A production agent hands
+  back through `HANDOFF.md`;
   the caller starts a fresh agent from it. Each fix round after a review
   starts fresh the same way, from the review notes and file paths.
 
@@ -166,11 +168,12 @@ browser or a video it cannot read. Do it yourself before that stage's check.
 | --- | --- | --- |
 | Edit and render | HyperFrames (HTML to video, `npx hyperframes`, Node 22+) | the first scaffold downloads the pinned version |
 | Voice | OmniVoice (clone or designed voice; Whisper times the words) | uv builds its environment on the first take (about 2 GB, once) |
-| Picture parts (supporting code, never the scene) | Qwen Image 2.1 Turbo, and RMBG-1.4 cutouts (the `image-gen` skill) | `image-gen/scripts/setup` downloads the weights once; free and local |
+| Picture parts (optional; supporting code, never the scene) | the `image-gen` skill (Qwen Image 2.1 Turbo, RMBG-1.4 cutouts) | nothing: no video needs it. Its weights are about 10 GB, so set it up only when the owner asks |
 | Judge (optional) | Micro Fish on the user's Soot: a society of persona Soots on a shared feed, and an expert panel | the user signs in to a provider and names the model, then `mvf judge setup`. Without it `mvf next` runs the agent panel in 06-pretest.md instead |
 
 Run **`mvf doctor`** before the first video. It checks each backbone and
-prints the fix for anything missing. Micro Fish rows are `WARN`, never
+prints the fix for anything missing. The image generator is optional: without
+it, draw every part in code. Micro Fish rows are `WARN`, never
 blocking — the video ships with an `agent-panel` pre-test. The agent fixes
 what it can; for Micro Fish itself, only the user can:
 - **Signing in to an AI provider for Soot.** Ask the user to run
@@ -197,7 +200,7 @@ checks expect.
 | 4 | strategy -> `04-strategy/angles.json` | 2-3 angles, each a benefit for a segment, standing on facts, checked fresh against the obvious videos and this owner's past ones | [04](references/04-strategy.md) |
 | 5 | script -> `05-scripts/<sid>.json` | 3 candidate scripts, each delivering its benefit early and in plain words, complete enough that a stranger can retell it, written from its ending, with 2-4 key moments, hook variants and platform copy; the kind of video and its channels from the [atlas](references/formats.md) | [05](references/05-script.md) |
 | 6 | pre-test -> `06-pretest/<round>/decision.json` | Micro Fish (or another honest test) picks one script and one hook, and strangers can retell what it told them; the owner reads the winner before production | [06](references/06-pretest.md) |
-| 7 | video -> `07-video/<sid>/` | one video: a sized shot list, every shot judged as a still before it moves, real product, the picture drawn in code (approved art only as its parts), measured audio, reviewed by looking, by a cold viewer who never read the plan, and judged by a simulated panel | [07](references/07-production.md), [craft](references/07-craft.md) |
+| 7 | video -> `07-video/<sid>/` | one video: a sized shot list, every shot judged as a still before it moves when the video has people, real product, the picture drawn in code (approved art only as its parts), measured audio, reviewed by looking, by a cold viewer who never read the plan, and judged by a simulated panel | [07](references/07-production.md), [craft](references/07-craft.md) |
 | 8 | delivery -> `08-delivery/<sid>-<canvas>/<platform>/` | the platform's specs, QA, captions, copy, AI labels | [08](references/08-delivery.md) |
 
 Open only the reference for the stage you are in, and only the sections you

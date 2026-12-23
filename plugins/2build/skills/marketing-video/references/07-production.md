@@ -23,9 +23,10 @@ describes the helpers.
   over it is a slideshow. A run of such scenes is a P0 in review
   ([07-review](07-review.md)), and more than two generated full-frame
   pictures in `art.json` WARN (A12).
-- **Generated art** is a part a coded scene uses: a texture, a far layer
-  behind coded parts, a portrait or a prop the code moves, a thumbnail, or a
-  reference. It is never the product UI, a logo, readable words or a real
+- **Generated art** is optional, and no scene waits for it: with no image
+  engine set up, draw the part in code. When used, it is a part of a coded
+  scene: a texture, a far layer behind coded parts, a portrait or a prop the
+  code moves, a thumbnail, or a reference. It is never the product UI, a logo, readable words or a real
   person.
   - Only approved art is shown.
   - Art is gated by its upscale (the size shown over the size drawn). A
@@ -113,10 +114,14 @@ snapshot. `mvf next` asks for it, and the storyboard prints it.
   chosen by the line: low on whoever holds the power, high on whoever has
   lost it, ots when the line is about the two of them, pov for what someone
   sees, dutch once, when the ground goes. A cut from high to low on the same
-  person is the turn. `move` is free text (push, pan-left, hold).
+  person is the turn. `move` is free text (push, pan-left); any move but
+  `hold`, `drift`, `static` or `still` brings a new framing and counts as a
+  change of picture.
 - `act` is what the body does at the shot's peak, in words a drawing can
-  follow (weight, hands, head, where the eyes go). Without it a scene agent
-  places the kit's `stand` pose, front-on, arms down.
+  follow (weight, hands, head, where the eyes go). Every shot of someone has
+  one: without it a scene agent places the kit's `stand` pose, front-on, arms
+  down, and a list with no `act` at all is a video with nobody in it, for
+  which `mvf next` skips the key frame and the board.
 - `on` is the spoken word the shot cuts in on; the others share the beat's
   time evenly. The first shot opens the beat. List the shots in the order of
   the voice: every time the board and the render checks read comes from here.
@@ -131,14 +136,19 @@ snapshot. `mvf next` asks for it, and the storyboard prints it.
 - Lint: SH1 for a shot that cannot be built as written or is out of the
   voice's order, SH2 when under a quarter of the sized shots are a medium
   shot or closer, SH3 when three cuts in a row keep one size from one setup,
-  SH4 when over a third of the time is wider than a medium shot, SH5 for one
-  framing held over 5 s, SH6 for a key moment with no medium shot or closer,
-  SH7 when under a fifth of the shots leave eye level. On the render, PX7 flags a shot
+  SH6 for a key moment with no medium shot or closer. Three more are
+  suggestions (INFO, no answer needed), because their thresholds come from two
+  cuts of one channel: SH4 when over a third of the time is wider than a
+  medium shot, SH5 for one framing held over 4 s, SH7 when under a fifth of
+  the shots leave eye level. On the render, PX7 flags a shot
   unlike the rest of its named place (or the key frame), and PX8 flags a
   shot planned close that comes out small ([08](08-delivery.md)).
 
 ## The key frame
-Settle the look on one frame before building every scene.
+Settle the look on one frame before building every scene. `mvf next` asks for
+it when the video has people; a video whose look is already settled (the next
+episode of a series, a brand template) answers `warn_notes.KF0`. With nobody
+in it, make one when the look is new and several agents will build to it.
 - Pick the beat the video turns on, at its hardest moment to draw. When the
   video has people, that is the reaction: the face of whoever takes the blow,
   close, in frame. A page, an object or a figure seen from behind is the easy
@@ -204,7 +214,12 @@ as a still. 72 cold-viewer reports on finished cuts (to 2026-12) held 485 red
 items and no APPROVE: about half were a subject small or lost in the frame, a
 fifth a crop at the edge, a fifth a face that could not be read, a seventh
 lettering over a body. All of these show on a still, and were found after
-every scene had been animated and rendered.
+every scene had been animated and rendered. `mvf next` asks for it when the
+video has people. Answer `warn_notes.BD0` when a still would show nothing the
+draft does not (one held setup, a screen recording, one agent building the
+whole cut and looking at each shot): the scenes are then built finished in one
+pass. No board has yet been shown to raise a cold viewer's score, so spend it
+where a wrong staging is expensive.
 - **Block.** Each scene agent places every shot of its beats: the real
   figures in their `act`, the place and view, the cards and labels, a hard cut
   on each `on` word, no tweens. The root carries `data-mvf="blocked"`, which
@@ -239,6 +254,11 @@ every scene had been animated and rendered.
   episode stays in that episode; move it into the kit when a second one needs
   it. One series split an 800-line kit this way, and the joined bundle
   matched the old file byte for byte, so no scene changed.
+- **A character that gets close shots needs a body drawn for them**, in the kit,
+  before the scenes: neck, shoulders, collar, sleeves and hands from the head
+  to the thigh. A full figure zoomed in shows a cut neck and sleeves that miss
+  the shoulders, and each scene agent then redraws them its own way. Draw a
+  limb from its joint: a far arm goes behind the torso, not onto it.
 - Put the cast on one frame before any scene: each character from the angles
   the video uses, with the expressions it needs. Read it at phone size and
   fix the design there, not in the scenes.
@@ -595,7 +615,8 @@ keep. Use, adapt or skip any step below.
     and measured the same way.
 - **Thumbnail.** `mvf thumbnail <sid> [--canvas 16x9] [--art T1] [--text LINE]` writes
   `07-video/<sid>/thumb-<canvas>/index.html` once, then snapshots it to
-  `thumbnail-<canvas>.jpg`. Edit the page and re-run. YouTube long-form needs
+  `thumbnail-<canvas>.jpg`. With no art, draw the picture in that page in
+  code, or reuse the video's strongest scene. Edit the page and re-run. YouTube long-form needs
   one; a TikTok or Shorts cover is frame 0.
 - **HyperFrames traps met in drawn scenes.**
   - GSAP moving an SVG `<g>` that carries a `transform` attribute replaces

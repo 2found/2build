@@ -14,7 +14,7 @@ from test_mvf import CAMPAIGN, REFS, codes, script  # noqa: E402
 
 
 def long_script():
-    s = script()
+    s = script(format="explainer")
     s["beats"] = [
         {"id": "B01", "role": "hook", "vo": "Why does your inbox hide mail?", "onscreen": "it hides mail", "visual": "phone"},
         {"id": "B02", "role": "context", "vo": "Mail comes in from many senders all day.", "visual": "a"},
@@ -33,6 +33,18 @@ class Story(unittest.TestCase):
         del s["spine"]
         self.assertIn("N1", codes(lint(s, CAMPAIGN, REFS), "WARN"))
         self.assertIn("W1", codes(lint(s, CAMPAIGN, REFS), "FAIL"))  # the use is the standard; the shape is advice
+
+    def test_a_format_that_shows_owes_no_question_turn_or_loop(self):
+        s = long_script()
+        s["spine"].update(question="", stakes="", turn="", takeaway="", loops=[])
+        n1 = [i["msg"].split()[0] for i in lint(s, CAMPAIGN, REFS).items if i["code"] == "N1"]
+        self.assertEqual(n1, ["question", "stakes", "turn", "takeaway"])
+        for name, asked in (("tutorial", False), ("a-name-of-our-own", True)):
+            r = lint({**s, "format": name}, CAMPAIGN, REFS)
+            self.assertEqual("N2" in codes(r, "WARN"), asked, name)
+            self.assertIn("N1", codes(r, "WARN"))  # what the viewer gets is asked of every format
+        self.assertEqual([i["msg"].split()[0] for i in lint({**s, "format": "tutorial"}, CAMPAIGN, REFS).items
+                          if i["code"] == "N1"], ["takeaway"])
 
     def test_gap_with_no_open_question_warns(self):
         s = long_script()
@@ -54,9 +66,9 @@ class Story(unittest.TestCase):
     def test_bare_label_hook_warns(self):
         s = script()
         s["beats"][0].update(vo="Inbox filters for founders.", onscreen="inbox filters")
-        self.assertIn("H7", codes(lint(s, CAMPAIGN, REFS), "WARN"))
+        self.assertIn("H7", codes(lint(s, CAMPAIGN, REFS), "INFO"))
         s["beats"][0].update(vo="Why your inbox filters fail.")
-        self.assertNotIn("H7", codes(lint(s, CAMPAIGN, REFS), "WARN"))
+        self.assertNotIn("H7", codes(lint(s, CAMPAIGN, REFS)))
 
     def test_angle_idea_must_exist_in_research(self):
         refs = copy.deepcopy(REFS)

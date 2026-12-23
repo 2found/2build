@@ -12,9 +12,9 @@ import (
 )
 
 // newSecretsCmd ports the retired bbs-secrets script as `bbs secrets` — the project-local
-// dotenv auto-loader (load / seed / ensure-gitignore).
+// dotenv auto-loader (load / seed).
 //
-// DisableFlagParsing: seed / ensure-gitignore parse their own --repo-root / --
+// DisableFlagParsing: seed parses its own --repo-root / --
 // and reject unknown -flags with exit 2, so cobra's parser stays out of the way.
 func newSecretsCmd() *cobra.Command {
 	return &cobra.Command{
@@ -30,8 +30,8 @@ func newSecretsCmd() *cobra.Command {
 // secretsHelp is a clean rendering of the bin's doc block. The bash printed the
 // comment header through a sed pipeline whose `\?` behaves differently on BSD
 // vs GNU sed (macOS keeps the leading `# `, Linux strips it), so its bytes are
-// platform-dependent; help is not load-bearing (skills call load/seed/
-// ensure-gitignore, never parse this), so the port emits a stable version.
+// platform-dependent; help is not load-bearing (skills call load/seed,
+// never parse this), so the port emits a stable version.
 const secretsHelp = `bbs-secrets — project-local env-var auto-loader for babysit skills.
 
 Subcommands:
@@ -45,20 +45,8 @@ Subcommands:
 
   seed --repo-root <path> <var>...
       Idempotently create <path>/.babysit/.env with ` + "`# <var>=`" + ` commented placeholders.
-      Calls ensure-gitignore internally first (defense-in-depth: file is
-      gitignored before any value can land in it). Prints ` + "`created: <path>`" + `
+      Adds the file to .gitignore first, before any value can land in it. Prints ` + "`created: <path>`" + `
       or ` + "`exists: <path>`" + `.
-
-  ensure-gitignore --repo-root <path>
-      Idempotently append ` + "`.babysit/.env`" + ` to <path>/.gitignore. Prints
-      ` + "`added` or `present`" + `.
-
-  [--env-file <path>] [--app <app>] resolve [--prefix] <var>...
-  [--env-file <path>] [--app <app>] is-set [--prefix] <var>
-  list-prefix <prefix>
-  prompt <var>...
-      Env resolution across the shell, .env.base files, and prefixed variants.
-      Run ` + "`bbs secrets resolve`" + ` with no argument for the full contract.
 
   qa <probe|list|default-env|check|leak-check>
       Named-environment QA config read from .babysit/qa.yaml.
@@ -80,13 +68,6 @@ func runSecrets(args []string) error {
 		return secretsLoad()
 	case "seed":
 		return secretsSeed(rest)
-	case "ensure-gitignore":
-		return secretsEnsureGitignore(rest)
-	// The env resolver, folded in from the retired top-level `env` command.
-	// `args` goes through whole, not `rest`: its global flags (--env-file,
-	// --app) legally precede the subcommand, so runEnv wants both halves.
-	case "resolve", "is-set", "list-prefix", "prompt", "--env-file", "--app":
-		return runEnv(args)
 	// qa.yaml's named-environment config, folded in from `qa-config`. Grouped
 	// rather than flattened because `list` and `check` mean something different
 	// here than they would for the dotenv surface.
@@ -153,7 +134,7 @@ func secretsLoad() error {
 	return nil
 }
 
-// parseRepoRoot mirrors the shared flag loop of seed / ensure-gitignore: pull
+// parseRepoRoot mirrors the flag loop of seed: pull
 // --repo-root, stop at -- or the first positional, reject unknown -flags (exit
 // 2). Returns the repo root and the positionals that follow.
 func parseRepoRoot(name string, args []string) (string, []string) {
@@ -226,18 +207,8 @@ func secretsSeed(args []string) error {
 	return nil
 }
 
-func secretsEnsureGitignore(args []string) error {
-	repoRoot, _ := parseRepoRoot("ensure-gitignore", args)
-	msg, err := ensureGitignore(repoRoot)
-	if err != nil {
-		return err
-	}
-	fmt.Println(msg)
-	return nil
-}
-
 // ensureGitignore idempotently adds `.babysit/.env` to <repoRoot>/.gitignore,
-// returning "present" or "added". Shared by seed (silently) and the subcommand.
+// returning "present" or "added". Called by seed.
 func ensureGitignore(repoRoot string) (string, error) {
 	gi := filepath.Join(repoRoot, ".gitignore")
 	existing, err := os.ReadFile(gi)

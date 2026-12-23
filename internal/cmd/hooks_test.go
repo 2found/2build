@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -46,23 +45,10 @@ func gateEnv(t *testing.T) (projectHome, babysitHome string) {
 // gitRepo makes a one-commit repo on the given branch and returns its path.
 func gitRepo(t *testing.T, branch string) string {
 	t.Helper()
-	dir := t.TempDir()
-	run := func(args ...string) {
-		t.Helper()
-		cmd := exec.Command("git", args...)
-		cmd.Dir = dir
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("git %s: %v\n%s", strings.Join(args, " "), err, out)
-		}
+	dir := copyRepo(t, "f.txt", "x")
+	if branch != "main" {
+		runGit(t, dir, "branch", "-m", branch)
 	}
-	run("init", "-q", "-b", branch)
-	run("config", "user.email", "test@example.com")
-	run("config", "user.name", "test")
-	if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte("x"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	run("add", "f.txt")
-	run("commit", "-qm", "init")
 	return dir
 }
 

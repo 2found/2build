@@ -44,9 +44,6 @@ esac`)
 	if !strings.Contains(readLog(t, log), "agent-context --json") {
 		t.Fatal("adapter did not use the existing agent-context command")
 	}
-	if _, err := client.QuotaSnapshots(); err != nil {
-		t.Fatalf("advertised quota snapshot unavailable: %v", err)
-	}
 }
 
 func TestParseAgentDiscoveryRejectsOldAndPartialContracts(t *testing.T) {
@@ -113,21 +110,5 @@ esac`)
 	calls := readLog(t, log)
 	if !strings.Contains(calls, "account list --json") {
 		t.Fatalf("account list not read through Orca CLI: %q", calls)
-	}
-}
-
-func TestQuotaSnapshotsRequireAdvertisedCapability(t *testing.T) {
-	log := fakeOrca(t, `case "$1" in
-  status) echo '{"ok":true,"result":{"runtime":{"reachable":true,"capabilities":["agent.discovery.v1"]}}}' ;;
-esac`)
-	client, err := Preflight()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := client.QuotaSnapshots(); !errors.Is(err, ErrNoQuotaSnapshots) {
-		t.Fatalf("QuotaSnapshots error = %v, want quota capability unavailable", err)
-	}
-	if strings.Contains(readLog(t, log), "agent-context") {
-		t.Fatal("adapter read discovery without quota capability")
 	}
 }

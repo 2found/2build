@@ -28,7 +28,6 @@ type launchHandoff struct {
 	Receipt      *orca.LaunchReceipt `json:"receipt,omitempty"`
 	Verification string              `json:"verification"`
 	Reason       string              `json:"reason,omitempty"`
-	Handoff      string              `json:"handoff,omitempty"`
 }
 
 func foremanRoute(args []string) error {

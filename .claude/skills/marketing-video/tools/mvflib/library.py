@@ -26,6 +26,7 @@ from .common import clone, dump, load, local_dir, today
 HISTORY = "history.jsonl"
 SAVED = "saved.json"
 DEFAULTS = ("brand", "markets", "languages", "platforms", "voice_engine", "known_words")  # campaign.json keys a product keeps
+INHERITED = (*DEFAULTS, "warn_notes")  # and what a new campaign takes from the pack: a campaign's own answers never go up to it
 SNAPSHOT = ("01-product/facts.json", "02-audience", "03-trends")  # fact ids repeat across campaigns: the newest copy wins
 UNION = ("01-product/screens", "01-product/captures", "brand")  # files add up; items.json merges by id
 MERGED = {"items.json", "index.json"}
@@ -197,7 +198,7 @@ def seed(cd: Path, product: str, subject: str | None) -> list[str]:
         d = _json(pd / "campaign.json") or {}
         if d:
             c = load(cd / "campaign.json")
-            dump(cd / "campaign.json", {**c, **{k: v for k, v in d.items() if k in DEFAULTS}})
+            dump(cd / "campaign.json", {**c, **{k: v for k, v in d.items() if k in INHERITED}})
         for rel in SNAPSHOT + UNION:
             if (pd / rel).exists():
                 _tree(pd / rel, cd / rel, replace=True)

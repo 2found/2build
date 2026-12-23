@@ -56,19 +56,18 @@ it back.
 Assignment lives on the ticket, so a lead's inbox is derived by scanning
 tickets — there is no parallel queue that can drift. It is the lead's claim,
 not the role: who does the work is `assigned_to`.
-**Planning fields** (set only through the verbs; each changed field appends
+**Planning fields** (set through these verbs, `bbs ticket import` or the dashboard; each changed field appends
 one `field_set` history row, an unchanged value writes nothing):
 `title` (`set-title`; else the requirement H1), `kind`
-(`milestone|phase|work`, `set-kind`; absent = `work`), `product`
-(`set-product`; work inherits its milestone's), `assigned_to{role,person}`
+(`milestone|phase|work`; absent = `work`), `product`
+(work inherits its milestone's), `assigned_to{role,person}`
 (`assign-to swe|human|marketing|ops [--person]`), `labels` (`label
---add/--remove`), `window{start,due}` (`set-window`), `done_at` (stamped on
+--add/--remove`), `window{start,due}`, `done_at` (stamped on
 the first `done`), and `loop{stage, target_outcome, expected_delta,
-check_after_days, check_from, evidence_refs, decision, actual}` (`loop set`).
-`decide go|later|drop` and `record-actual` write `loop.decision` /
+check_after_days, check_from, evidence_refs, decision, actual}`.
+A person records the decision and the actual in the dashboard: `loop.decision` /
 `loop.actual` plus a `loop_decision` / `loop_actual` history row — the CL4.3
-decision log is those rows (`bbs company log`). `decide` is human-only: it
-exits 3 under a Team or OpenClaw session or a non-developer/dashboard role.
+decision log is those rows (`bbs company log`).
 `bbs ticket find --role swe --ready --json` is the agent pick-up queue: work
 tickets in `triage|backlog|planned`, uncontrolled, with no open effective
 blocker (own, inherited from ancestors, a container blocker expanded to its
@@ -89,7 +88,7 @@ the child's `parent`, and `add-relation` / `remove-relation
 <blocks|blocked_by|related> <target>` write the inverse on the target
 (`duplicate_of` is one-way and clears only when the target matches). A link
 that would close a parent loop exits 2. Each side appends its own history row
-under its own lock. `repair-relations [--all] [--dry-run]` adds missing
+under its own lock. `bbs ticket migrate` adds missing
 inverses on a store written before this; a child listed by two parents is
 reported, never rewritten. The DAG walks `children`, not `parent`.
 ## Bootstrap: how tickets come into being

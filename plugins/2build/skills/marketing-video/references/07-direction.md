@@ -273,7 +273,7 @@ the hold after it ([07-craft](07-craft.md#key-moments)).
     in their shot.
 - **Advice (WARN):**
   - V1 and V2: transition variety.
-  - V3: something changes every 3.5 s, unless the hold is the point.
+  - V3: something changes every 4 s, unless the hold is the point.
   - V5: two adjacent shots make the same camera move (a steady `drift`,
     `hold` or `custom` is fine).
   - V6: over five or more shots, the shot lengths are too even (spread under

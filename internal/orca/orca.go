@@ -142,7 +142,6 @@ func (c *Client) Supports(capability string) bool {
 type Terminal struct {
 	Handle        string `json:"handle"`
 	Title         string `json:"title"`
-	Connected     bool   `json:"connected"`
 	WorktreePath  string `json:"worktreePath"`
 	AgentIdentity string `json:"agentIdentity"`
 }
@@ -231,16 +230,6 @@ func (c *Client) CreateWorktree(repoPath, name, branch, baseRef string) (Worktre
 	return wrap.Worktree, nil
 }
 
-// Send writes text into a terminal's input without submitting it.
-func (c *Client) Send(title, text string) error {
-	handle, err := c.Ref(title)
-	if err != nil {
-		return err
-	}
-	_, err = c.run("terminal", "send", "--terminal", handle, "--text", text)
-	return err
-}
-
 // SendEnter writes text and submits it. Text with no Enter sits in the
 // worker's composer unsent while the pane still looks busy.
 func (c *Client) SendEnter(title, text string) error {
@@ -249,25 +238,6 @@ func (c *Client) SendEnter(title, text string) error {
 		return err
 	}
 	_, err = c.run("terminal", "send", "--terminal", handle, "--text", text, "--enter")
-	return err
-}
-
-// SendKey presses a small set of keys Orca can deliver. "enter" submits;
-// "interrupt" is the wedged-TUI recovery (ctrl+c). Anything else is rejected
-// here rather than forwarded — Orca has no arrow send-key.
-func (c *Client) SendKey(title, key string) error {
-	handle, err := c.Ref(title)
-	if err != nil {
-		return err
-	}
-	switch key {
-	case "enter":
-		_, err = c.run("terminal", "send", "--terminal", handle, "--enter")
-	case "interrupt", "ctrl+c":
-		_, err = c.run("terminal", "send", "--terminal", handle, "--interrupt")
-	default:
-		return fmt.Errorf("orca send-key %q: only enter and interrupt are supported", key)
-	}
 	return err
 }
 

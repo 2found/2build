@@ -71,7 +71,7 @@ def init(chd: Path, product: str) -> list[str]:
 
 
 def _defaults(d) -> dict:
-    return {k: d[k] for k in library.DEFAULTS if k in d} if isinstance(d, dict) else {}
+    return {k: d[k] for k in library.INHERITED if k in d} if isinstance(d, dict) else {}
 
 
 def template_pack(product: str) -> dict:

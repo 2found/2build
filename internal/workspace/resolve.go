@@ -37,11 +37,6 @@ func (r *Resolver) Name() string {
 // Repo returns the matched repository entry.
 func (r *Resolver) Repo() (Repo, bool) { return r.repo, r.Registered() }
 
-// FanOut is disabled only for a registered monorepo.
-func (r *Resolver) FanOut() bool {
-	return !(r.Registered() && r.repo.RepoType == TypeMonorepo)
-}
-
 // RolePath resolves a sibling role to its local path through the registry.
 func (r *Resolver) RolePath(role string) (string, bool) {
 	if !r.Registered() || role == "" {

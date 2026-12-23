@@ -15,7 +15,12 @@ tickets, not dashboards. Read-only — it never edits the pack in the same run.
 2. Aggregate `skill-usage.jsonl`: runs / error rate / median duration per
    skill (`event:"end"` rows carry `outcome` + `duration_s`), plus the audit
    events (`skill-verdict-audit`, Hook C rows). Flag skills with error rate
-   ≥25% with at least five completed runs. Compare against the installed skill
+   ≥25% with at least five completed runs. Under Claude Code an `end` row also
+   carries `provider_usage.by_model`: tokens per thread, model and effort for
+   the session while the skill ran (a nested skill counts in its caller's row
+   too, so never sum across skills). Use it to compare one skill before and
+   after a model or effort change, and flag an effort its skill did not set.
+   Compare against the installed skill
    inventory before reporting zero usage; low usage alone is not a defect.
 3. Aggregate `decisions.jsonl`. `kind:"resize"` rows → is `plan-draft`
    habitually over-sizing?

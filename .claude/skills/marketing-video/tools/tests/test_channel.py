@@ -147,6 +147,17 @@ class Channel(unittest.TestCase):
         self.assertTrue((chd / "ep1/brand/logo.png").is_file())
         self.assertEqual(read(chd / "pack/campaign.json")["_about"], "edit here")  # the source is never rewritten
 
+    def test_the_packs_answers_reach_a_campaign_and_a_campaigns_own_stay_in_it(self):
+        chd = self.root / "marketing/channels/acme"
+        write(chd / "pack/campaign.json", {"markets": ["VN"], "warn_notes": {"L1": "two minutes, the owner's call"}})
+        mvf(self.root, "init", "ep1", "--product", "Acme")
+        c = read(chd / "ep1/campaign.json")
+        self.assertEqual(c["warn_notes"], {"L1": "two minutes, the owner's call"})
+        c.pop("_template")
+        write(chd / "ep1/campaign.json", {**c, "warn_notes": {"V2": "this episode only"}})
+        mvf(self.root, "--campaign", str(chd / "ep1"), "library", "save")
+        self.assertEqual(read(self.lib / "campaign.json")["warn_notes"], {"L1": "two minutes, the owner's call"})
+
     def test_a_missing_pack_is_written_from_the_library(self):
         write(self.lib / "campaign.json", {"markets": ["JP"], "languages": ["ja"]})
         mvf(self.root, "init", "ep1", "--product", "Acme")

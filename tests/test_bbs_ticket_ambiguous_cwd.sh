@@ -8,7 +8,6 @@
 # Scenarios:
 #   resolve-aborts          `ticket resolve` exits 2 naming both candidates
 #   board-succeeds          project-only command unaffected
-#   get-manifest-explicit   explicit <ticket> unaffected
 #   env-wins                BABYSIT_TICKET short-circuits the ambiguity
 
 set -u
@@ -66,13 +65,6 @@ if "$BBS" ticket board >/dev/null 2>&1; then
   ok board-succeeds
 else
   fail board-succeeds "board exited $?"
-fi
-
-# get-manifest with an explicit ticket is unaffected.
-if "$BBS" ticket get-manifest bs-aaaa1111 2>/dev/null | grep -q 'bs-aaaa1111'; then
-  ok get-manifest-explicit
-else
-  fail get-manifest-explicit
 fi
 
 # env short-circuits the ambiguity entirely.

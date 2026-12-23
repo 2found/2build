@@ -79,6 +79,9 @@ guardrails.
   remaining risk. In the handoff, identify the tested code state (including
   uncommitted changes), commands, environment/prerequisites, selected lanes
   and results so QA can assess freshness and reuse valid automated evidence.
+  Mention every change you made and anything that failed, that you assumed,
+  or that you did not read or test; state as fact only what a tool result
+  showed.
 ## Ticket Mode
 When running inside babysit, read `requirement.md`, `plan.md`, and the checkpoint if present. Write concise handoff notes for what changed and how it was verified, plus a `## Deviations` section when any occurred — one entry each:
 ```

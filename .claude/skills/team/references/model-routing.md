@@ -114,7 +114,7 @@ phase session also integrates, reviews and QAs its phase: classify it at least
 `normal`. Phase integration (`normal`/`normal`)
 also runs on `pro`, because it reviews and fixes the small tickets that
 deferred their gates to it. Only `hard` tickets — security, money, live
-data, cross-system logic — reach `max`. Basic design is its own `design` class
+data, cross-system logic — reach `max` (Claude `opus` at xhigh effort). Basic design is its own `design` class
 (`pro` unless the design is `hard`, then `max`), so overriding `routing.normal.critical`
 no longer moves project planning. The mechanical re-verification exception applies only to
 executing recorded checks. Reviewing changed code, assessing new findings or

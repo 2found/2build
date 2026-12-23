@@ -38,9 +38,15 @@ func TestWorkerReportGate(t *testing.T) {
 			if again.Len() != 0 {
 				t.Fatalf("continuation blocked again: %s", again.String())
 			}
-			for range 2 {
+			// Ending the turn to wait for a running subagent is not a stop.
+			var waiting bytes.Buffer
+			runWorkerReportGate([]byte(`{"background_tasks":[{"type":"subagent","status":"running"}]}`), &waiting)
+			if waiting.Len() != 0 {
+				t.Fatalf("waiting for a subagent blocked: %s", waiting.String())
+			}
+			for _, payload := range []string{`{}`, `{"background_tasks":[{"type":"shell","status":"running"},{"type":"subagent","status":"completed"}]}`} {
 				var out bytes.Buffer
-				runWorkerReportGate([]byte(`{}`), &out)
+				runWorkerReportGate([]byte(payload), &out)
 				if tc.block == "" {
 					if out.Len() != 0 {
 						t.Fatalf("unexpected objection: %s", out.String())

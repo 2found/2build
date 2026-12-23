@@ -132,7 +132,7 @@ class Lint(unittest.TestCase):
         refs = {**REFS, "segments": {"A1": seg}}
         s = script()
         s["beats"][0].update(vo="Hạng nhất tháng này… là một chiếc gương.", onscreen="TOP 1 = CHIẾC GƯƠNG?")
-        self.assertIn("H6", codes(lint(s, CAMPAIGN, refs), "WARN"))
+        self.assertIn("H6", codes(lint(s, CAMPAIGN, refs), "INFO"))
         s["beats"][0].update(vo="Top mười truyện nguyệt phiếu Qidian tháng mười.", onscreen="TOP 10 NGUYỆT PHIẾU QIDIAN")
         self.assertNotIn("H6", codes(lint(s, CAMPAIGN, refs)))
         s = script(variants=[{"id": "H2", "vo": "Ai ngờ được cú này?", "onscreen": "AI NGỜ?", "visual": "v"}])

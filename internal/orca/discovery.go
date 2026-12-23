@@ -19,7 +19,6 @@ const (
 
 var (
 	ErrNoAgentDiscovery = errors.New("orca runtime does not serve " + CapAgentDiscovery)
-	ErrNoQuotaSnapshots = errors.New("orca runtime does not serve " + CapQuotaSnapshots)
 )
 
 // AgentDiscovery is the minimal contract BBS consumes from the existing,
@@ -84,20 +83,6 @@ func (c *Client) AgentDiscovery() (AgentDiscovery, error) {
 		return d, fmt.Errorf("orca agent discovery: %w", err)
 	}
 	return ParseAgentDiscovery(raw)
-}
-
-// QuotaSnapshots returns only the destination-host quota contract. Callers
-// treat every error as unknown quota and continue under existing resource
-// limits; it is never an account-switch or downgrade signal.
-func (c *Client) QuotaSnapshots() ([]QuotaSnapshot, error) {
-	if !c.Supports(CapQuotaSnapshots) {
-		return nil, ErrNoQuotaSnapshots
-	}
-	d, err := c.AgentDiscovery()
-	if err != nil {
-		return nil, err
-	}
-	return d.QuotaSnapshots, nil
 }
 
 // ParseAgentDiscovery parses the `agentDiscovery` member of the public

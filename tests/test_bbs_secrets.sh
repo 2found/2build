@@ -11,9 +11,6 @@
 #   load-special-chars-roundtrip     values with '/$/"/space round-trip via eval
 #   seed-creates                     first run writes file with commented placeholders
 #   seed-idempotent                  second run leaves file untouched
-#   ensure-gitignore-adds            entry appended when missing
-#   ensure-gitignore-idempotent      no duplicate after second run
-#   ensure-gitignore-no-existing-gi  creates .gitignore when absent
 #   integration-qa-config-resolves   load → bbs qa-config probe → printenv resolves
 #
 # Run from the babysit repo root:
@@ -136,7 +133,7 @@ if printf '%s\n' "$out" | grep -q '^created: ' \
 else
   fail "seed did not create file as expected" "$out"
 fi
-# defense-in-depth: ensure-gitignore was called internally
+# defense-in-depth: seed adds the .gitignore entry itself
 if grep -qxF '.babysit/.env' "$T/.gitignore" 2>/dev/null; then
   ok "seed registered .babysit/.env in .gitignore"
 else
@@ -155,43 +152,6 @@ if printf '%s\n' "$out" | grep -q '^exists: ' && [ "$sum1" = "$sum2" ]; then
   ok "seed reported exists and did not rewrite file"
 else
   fail "seed not idempotent" "$out / sum $sum1 → $sum2"
-fi
-rm -rf "$T"
-
-# ─── ensure-gitignore: adds entry ────────────────────────────────────
-case_header "ensure-gitignore — adds entry when missing"
-T="$(mk_repo)"
-out="$( PATH="$SCRIPT_DIR:$PATH" "$BBS_SECRETS" secrets ensure-gitignore --repo-root "$T" )"
-if printf '%s\n' "$out" | grep -qxF 'added' \
-   && grep -qxF '.babysit/.env' "$T/.gitignore"; then
-  ok "entry appended"
-else
-  fail "ensure-gitignore did not append" "$out"
-fi
-rm -rf "$T"
-
-# ─── ensure-gitignore: idempotent ────────────────────────────────────
-case_header "ensure-gitignore — idempotent"
-T="$(mk_repo)"
-PATH="$SCRIPT_DIR:$PATH" "$BBS_SECRETS" secrets ensure-gitignore --repo-root "$T" >/dev/null
-out="$( PATH="$SCRIPT_DIR:$PATH" "$BBS_SECRETS" secrets ensure-gitignore --repo-root "$T" )"
-count="$(grep -cxF '.babysit/.env' "$T/.gitignore" || true)"
-if printf '%s\n' "$out" | grep -qxF 'present' && [ "$count" = "1" ]; then
-  ok "second run reported present and gitignore has exactly one entry"
-else
-  fail "ensure-gitignore not idempotent" "$out / count=$count"
-fi
-rm -rf "$T"
-
-# ─── ensure-gitignore: creates missing .gitignore ────────────────────
-case_header "ensure-gitignore — creates .gitignore when absent"
-T="$(mk_repo)"
-[ ! -f "$T/.gitignore" ] || { echo "pre: .gitignore unexpectedly present" >&2; exit 1; }
-PATH="$SCRIPT_DIR:$PATH" "$BBS_SECRETS" secrets ensure-gitignore --repo-root "$T" >/dev/null
-if [ -f "$T/.gitignore" ] && grep -qxF '.babysit/.env' "$T/.gitignore"; then
-  ok ".gitignore was created with the entry"
-else
-  fail ".gitignore was not created"
 fi
 rm -rf "$T"
 

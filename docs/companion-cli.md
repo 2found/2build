@@ -8,15 +8,14 @@ with no checkout). Every command below is a subcommand of it — call them as
 `bbs` is a multicall binary: it also dispatches on `argv[0]`, so a `bbs-<name>`
 argv0 alias still works (`bbs-config` → `bbs config`). Those are **legacy
 aliases only** — a checkout install ships none, and a Homebrew install ships
-just two (`bbs-config`, `bbs-env`) — which is why skills and docs always use
+just one (`bbs-config`) — which is why skills and docs always use
 the space form.
 
 Every subcommand is now native Go, with retained behavior guarded by
 the differential harnesses in `tests/`. `ticket` was the
 last strangler: identity/verdict/session/board, the index.json state-accessors
 (`get`/`set-*`/`add-child`/`add-relation`/`remove-relation`/`ensure-size`/
-`append-history`/`env`), the file-only
-manifest.yaml ops (`init`/`get-manifest`/`set-branch`), the git-mutating
+`append-history`/`env`), `init`, the git-mutating
 base-ops (`surface` lease),
 `ensure`, and `path`/`list`/`reconcile`. No bash remains in
 production; a frozen byte-identical copy of the old script lives at
@@ -40,7 +39,7 @@ production; a frozen byte-identical copy of the old script lives at
 | `bbs team release <parent> --phase <id> --request` / `--skip` / `--file receipt.json` | `--request` publishes the phase's human release approval (never self-resolvable); on an `auto` phase whose base carries work outside the project it is a confirmation with a deadline (`--wait`, default 30m). `--skip [--reason]` skips an `auto` phase's release (not the last phase, not after a failure): it ships with a later release. `--file` records a `release` verdict (`RELEASED`, `ROLLED_BACK`, `PARTIAL`) after checking the released SHA contains every ticket of the phase and earlier ones. |
 | `bbs team supervisor status\|install\|uninstall` | The launchd/systemd unit that keeps `bbs team watch` alive while a batch is open; `bbs team batch` installs it. `BBS_WATCH_SUPERVISOR=off` disables it. |
 | `bbs update` | `git pull` + `bbs setup`, then refreshes installed Claude Code and Codex plugins; writes a `JUST_UPGRADED` marker. `bbs update check` is the cached probe — prints `UPGRADE_AVAILABLE <old> <new>` when a new release exists |
-| `bbs secrets` | Everything a skill reads to reach a running app. `load` (emit `export KEY='…'` for `.babysit/.env` keys not already in shell env) / `seed` / `ensure-gitignore` — project-local credential auto-loader; `resolve` / `is-set` / `list-prefix` / `prompt` — env resolution with `.env.base` auto-load; `qa <probe\|list\|default-env\|check\|leak-check>` — named-environment fields (`url`, `start`, `check`, `flows`, `prepare`/`revert`) from `.babysit/qa.yaml` |
+| `bbs secrets` | Everything a skill reads to reach a running app. `load` (emit `export KEY='…'` for `.babysit/.env` keys not already in shell env) / `seed` — project-local credential auto-loader; `qa <probe\|list\|default-env\|check\|leak-check>` — named-environment fields (`url`, `start`, `check`, `flows`, `prepare`/`revert`) from `.babysit/qa.yaml` |
 | `bbs dashboard` | Serves the dashboard + JSON API on `127.0.0.1` and opens it. The SPA is embedded in released binaries, so a brew-only install needs no checkout and no npm; a checkout's own `web/dist` wins when it exists. `--snapshot` writes `web/dist/data.js` and opens the `file://` build instead, `build` rebuilds `web/`, `--no-open` for CI, `--dev` for vite + HMR |
 
 CLI simplification removes these redundant entry points:
@@ -51,11 +50,19 @@ CLI simplification removes these redundant entry points:
 | `bbs autopilot probe`, `bbs autopilot explain` | `bbs autopilot snapshot --json` | The skill already uses the canonical snapshot; the old probe initialized ticket state and maintained a second routing implementation. Mode is in `data.run.mode`, with policy, artifacts and gates alongside it. |
 | `bbs autopilot context` | `bbs autopilot recover --json` | No skill, hook or dashboard consumes the cursor/delta cache. Recovery supplies the bounded artifact view without writing a cache. |
 | `bbs ticket get-pointer <key>` | `bbs ticket get pointers.<key>` | Same field read through the existing dotted-path accessor. |
+| `bbs ticket set-kind`, `set-product`, `set-window`, `loop set` | `bbs ticket import plan.yaml`, or the dashboard's `POST /api/tickets/<project>/<ticket>/fields` | Never called; import and the dashboard write the same fields. `loop show` is `bbs ticket get loop`. |
+| `bbs ticket decide`, `bbs ticket record-actual` | The ticket's page in the dashboard | Never called; the dashboard is where a person decides. `bbs company log` still reads them. |
+| `bbs ticket repair-relations` | `bbs ticket migrate` | Migrate runs the same repair. |
+| `bbs ticket get-manifest`, `bbs ticket set-branch` | Read or edit `manifest.yaml` on the ticket | Never called; `ensure` and `init` write it. |
+| `bbs ticket clear --all` | Delete a ticket in the dashboard | Never called, and it removed every project's tickets at once. |
+| `bbs secrets resolve`, `is-set`, `list-prefix`, `prompt`; `bbs env`, `bbs-env` | `eval "$(bbs secrets load)"`, then read the variable | Never called; it read `config/<app>/.env.base` files no current project has. |
+| `bbs secrets ensure-gitignore` | `bbs secrets seed` | Seed adds the `.gitignore` entry itself. |
+| `bbs workspace` | `bbs config workspace` | Hidden duplicate. |
 | `bbs agent resolve` | Orca settings; `bbs agent detect` for the current harness | The resolver was already a failure-only retirement stub. |
 
 The removed commands fail as unknown commands. Snapshot and recovery do not
 choose a workflow for the model: workflow selection remains in the autopilot
 skill. Existing checkpoint/attempt formats and QA/release gates are unchanged.
-Legacy root aliases (`env`, `slug`, `qa-config`, `workspace`, `update-check`)
-remain for older installed packs and the frozen differential fixtures; `env`
-and `config` argv0 aliases also remain part of the Homebrew install.
+Legacy root aliases (`slug`, `qa-config`, `update-check`) remain for older
+installed packs and the frozen differential fixtures; the `config` argv0 alias
+also remains part of the Homebrew install.

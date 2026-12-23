@@ -169,14 +169,7 @@ func TestTreeDigestIsCommitIndependent(t *testing.T) {
 
 func initSnapshotRepo(t *testing.T) string {
 	t.Helper()
-	repo := t.TempDir()
-	runGit(t, "", "init", "-b", "main", repo)
-	runGit(t, repo, "config", "user.email", "test@example.com")
-	runGit(t, repo, "config", "user.name", "Test")
-	mustWrite(t, filepath.Join(repo, "tracked.txt"), "first\n")
-	runGit(t, repo, "add", "tracked.txt")
-	runGit(t, repo, "commit", "-m", "first")
-	return repo
+	return copyRepo(t, "tracked.txt", "first\n")
 }
 
 func runGit(t *testing.T, dir string, args ...string) {

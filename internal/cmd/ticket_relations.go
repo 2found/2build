@@ -15,7 +15,7 @@ import (
 // exactly as before and then the inverse on the peer, under both locks taken
 // in id order so two writers linking the same pair cannot deadlock. A peer
 // without index.json is skipped: creating a record for an id nobody made would
-// invent a ticket. `repair-relations` adds inverses for links written before
+// invent a ticket. `ticket migrate` adds inverses for links written before
 // this existed (or by hand).
 
 // inverseRelation is the peer-side type, "" when the relation is one-way.
@@ -314,7 +314,7 @@ func exitRelation(err error) {
 	os.Exit(1)
 }
 
-// ─── repair-relations ────────────────────────────────────────────────────────
+// ─── missing inverses (ticket migrate) ────────────────────────────────────────────────────────
 
 // relationFix is one missing inverse found by repair.
 type relationFix struct {
@@ -325,18 +325,10 @@ type relationFix struct {
 	Conflict string `json:"conflict,omitempty"`
 }
 
-// planRepairs scans every record in the project and lists the inverses that
-// are missing. A child whose parent field names someone else is a conflict,
-// reported and never rewritten: which side is right is a human call.
-func planRepairs(projectHome string, only map[string]bool) ([]relationFix, error) {
-	docs, err := loadProjectDocs(projectHome)
-	if err != nil {
-		return nil, err
-	}
-	return planRepairsDocs(docs, only), nil
-}
-
-func planRepairsDocs(docs map[string]ticket.Doc, only map[string]bool) []relationFix {
+// planRepairsDocs lists the inverses missing across a project's records. A child
+// whose parent field names someone else is a conflict, reported and never
+// rewritten: which side is right is a human call.
+func planRepairsDocs(docs map[string]ticket.Doc) []relationFix {
 	var fixes []relationFix
 	has := func(id, path, v string) bool {
 		d, ok := docs[id]
@@ -359,9 +351,6 @@ func planRepairsDocs(docs map[string]ticket.Doc, only map[string]bool) []relatio
 	}
 	sort.Strings(ids)
 	for _, id := range ids {
-		if only != nil && !only[id] {
-			continue
-		}
 		d := docs[id]
 		if p := d.Get("parent"); p != "" && p != id && !has(p, "children", id) {
 			fixes = append(fixes, relationFix{Ticket: p, Path: "children", Value: id, Because: id})
@@ -485,57 +474,6 @@ func applyRepairs(st *ticket.Store, fixes []relationFix, actor string) (int, err
 		n++
 	}
 	return n, nil
-}
-
-func runRepairRelations(args []string) {
-	env := resolveEnv()
-	all, dry, asJSON := false, false, false
-	for _, a := range args {
-		switch a {
-		case "--all":
-			all = true
-		case "--dry-run":
-			dry = true
-		case "--json":
-			asJSON = true
-		default:
-			fmt.Fprintln(os.Stderr, "usage: repair-relations [--all] [--dry-run] [--json]")
-			os.Exit(2)
-		}
-	}
-	var only map[string]bool
-	if !all {
-		needTicket(env)
-		only = map[string]bool{env.Ticket: true}
-	}
-	fixes, err := planRepairs(env.ProjectHome, only)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "repair-relations:", err)
-		os.Exit(1)
-	}
-	applied := 0
-	if !dry {
-		if applied, err = applyRepairs(ticket.New(env), fixes, actorRole()); err != nil {
-			fmt.Fprintln(os.Stderr, "repair-relations:", err)
-			os.Exit(1)
-		}
-	}
-	if asJSON {
-		b, _ := json.MarshalIndent(map[string]interface{}{"dry_run": dry, "fixes": nonNil(fixes), "applied": applied}, "", "  ")
-		fmt.Println(string(b))
-	} else {
-		conflicts := 0
-		for _, f := range fixes {
-			if f.Conflict != "" {
-				conflicts++
-				fmt.Printf("conflict  %s\n", f.Conflict)
-			} else {
-				fmt.Printf("%-8s %s %s += %s  (from %s)\n", map[bool]string{true: "would", false: "fixed"}[dry], f.Ticket, f.Path, f.Value, f.Because)
-			}
-		}
-		fmt.Printf("%d inverse(s) %s, %d conflict(s)\n", len(fixes)-conflicts, map[bool]string{true: "missing", false: "added"}[dry], conflicts)
-	}
-	os.Exit(0)
 }
 
 func nonNil(f []relationFix) []relationFix {

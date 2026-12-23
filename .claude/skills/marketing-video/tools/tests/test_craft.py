@@ -23,6 +23,11 @@ def beats4(**b4):
     ]
 
 
+def told(**kw):
+    """The same script as a format that owes the viewer a question, a turn and a thesis."""
+    return script(**{"format": "explainer", **kw})
+
+
 def where(rep, code):
     return [i["where"] for i in rep.items if i["code"] == code and i["level"] == "WARN"]
 
@@ -31,6 +36,10 @@ class Ending(unittest.TestCase):
     def test_new_content_after_payoff(self):
         bs = beats4(role="proof", vo="Also, it sorts by sender.")
         self.assertEqual(where(lint(script(beats=bs), CAMPAIGN, REFS), "E1"), ["s01-test.B04"])
+
+    def test_the_apply_beat_may_follow_the_payoff(self):
+        bs = beats4(role="apply", vo="So check your own filter tonight.")
+        self.assertNotIn("E1", codes(lint(script(beats=bs), CAMPAIGN, REFS)))
 
     def test_cta_after_payoff_is_fine(self):
         self.assertNotIn("E1", codes(lint(script(beats=beats4()), CAMPAIGN, REFS)))
@@ -75,9 +84,15 @@ class Thesis(unittest.TestCase):
         return {**script()["spine"], **kw}
 
     def test_needs_two_wordings(self):
-        self.assertIn("TH0", codes(lint(script(), CAMPAIGN, REFS), "WARN"))
-        s = script(spine=self.spine(thesis=["One filter shows the hidden mail.", "Your inbox hides mail; one filter shows it."]))
+        self.assertIn("TH0", codes(lint(told(), CAMPAIGN, REFS), "WARN"))
+        s = told(spine=self.spine(thesis=["One filter shows the hidden mail.", "Your inbox hides mail; one filter shows it."]))
         self.assertNotIn("TH0", codes(lint(s, CAMPAIGN, REFS), "WARN"))
+
+    def test_a_demo_owes_no_wordings_but_keeps_the_owners_pick(self):
+        s = script(beats=beats4())  # format demo
+        self.assertNotIn("TH0", codes(lint(s, CAMPAIGN, REFS)))
+        pick = {"thesis": {"s01-test": "clients stop waiting on replies forever"}}
+        self.assertIn("TH1", codes(lint(s, CAMPAIGN, {**REFS, **pick}), "WARN"))
 
     def test_owner_pick_must_be_said(self):
         s = script(beats=beats4())
@@ -104,24 +119,24 @@ class Thesis(unittest.TestCase):
 class Turn(unittest.TestCase):
     def test_before_after_shape(self):
         sp = script()["spine"]
-        self.assertIn("TN1", codes(lint(script(), CAMPAIGN, REFS), "WARN"))
+        self.assertIn("TN1", codes(lint(told(), CAMPAIGN, REFS), "WARN"))
         for turn in ("Trước: tưởng chăm là được / Sau: phải sinh ra đã có",
                      {"before": "inbox is honest", "after": "it hides mail", "kind": "reveal"}):
-            self.assertNotIn("TN1", codes(lint(script(spine={**sp, "turn": turn}), CAMPAIGN, REFS), "WARN"))
-        self.assertIn("TN1", codes(lint(script(spine={**sp, "turn": {"before": "x"}}), CAMPAIGN, REFS), "WARN"))
+            self.assertNotIn("TN1", codes(lint(told(spine={**sp, "turn": turn}), CAMPAIGN, REFS), "WARN"))
+        self.assertIn("TN1", codes(lint(told(spine={**sp, "turn": {"before": "x"}}), CAMPAIGN, REFS), "WARN"))
 
     def test_a_turn_kept_for_the_end_warns(self):
         bs = beats4()
         bs[2]["role"] = "turn"
         bs[1]["vo"] = "Watch this filter sort it, slowly, one sender and one folder after another, for a long while."
-        self.assertEqual(where(lint(script(beats=bs), CAMPAIGN, REFS), "TN2"), ["s01-test.B03"])
+        self.assertEqual(where(lint(told(beats=bs), CAMPAIGN, REFS), "TN2"), ["s01-test.B03"])
         bs = beats4()
         bs[1]["role"] = "turn"
-        self.assertEqual(where(lint(script(beats=bs), CAMPAIGN, REFS), "TN2"), [])
+        self.assertEqual(where(lint(told(beats=bs), CAMPAIGN, REFS), "TN2"), [])
         sp = {**script()["spine"], "turn": {"before": "the inbox is honest", "after": "one filter shows the mail it hides"}}
         bs = beats4()
         bs[1]["vo"] = "Watch this filter sort it, slowly, one sender and one folder after another, for a long while."
-        self.assertEqual(where(lint(script(beats=bs, spine=sp), CAMPAIGN, REFS), "TN2"), ["s01-test.B03"])
+        self.assertEqual(where(lint(told(beats=bs, spine=sp), CAMPAIGN, REFS), "TN2"), ["s01-test.B03"])
 
 
 class Tells(unittest.TestCase):
@@ -178,9 +193,18 @@ class LengthTempoDevices(unittest.TestCase):
             self.assertTrue(craft.needs_device({"vo": vo, "role": "body"}), vo)
 
     def test_answered_in_warn_notes(self):
-        rep = lint(script(warn_notes={"TH0": "one wording is the brief's own line"}), CAMPAIGN, REFS)
+        rep = lint(told(warn_notes={"TH0": "one wording is the brief's own line"}), CAMPAIGN, REFS)
         self.assertNotIn("TH0", codes(rep, "WARN"))
         self.assertIn("TH0", codes(rep, "INFO"))
+
+    def test_the_campaign_answers_for_every_script_and_the_script_answers_first(self):
+        def th0(own, shared):
+            rep = lint(told(warn_notes=own), {**CAMPAIGN, "warn_notes": shared}, REFS)
+            return [(i["level"], i["msg"][:16]) for i in rep.items if i["code"] == "TH0"]
+        self.assertEqual(th0({}, {"TH0": "channel"}), [("INFO", "answered: channe")])
+        self.assertEqual(th0({"TH0": "mine"}, {"TH0": "channel"}), [("INFO", "answered: mine (")])
+        self.assertEqual(th0({}, {"TH0": "  "})[0][0], "WARN")  # a blank answers nothing
+        self.assertIn("S2", codes(lint(told(), {**CAMPAIGN, "warn_notes": ["TH0"]}, REFS), "WARN"))
 
 
 if __name__ == "__main__":

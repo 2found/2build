@@ -28,7 +28,7 @@ cat > "$P/s1.jsonl" <<EOF
 {"type":"user","timestamp":"$TODAY","message":{"content":[{"type":"tool_result","tool_use_id":"t2","is_error":true,"content":"$SECRET"}]}}
 EOF
 cat > "$P/s1/subagents/agent-a.jsonl" <<EOF
-{"type":"assistant","timestamp":"$TODAY","message":{"id":"x1","model":"haiku","usage":{"input_tokens":0,"cache_read_input_tokens":0,"cache_creation_input_tokens":100,"cache_creation":{"ephemeral_1h_input_tokens":100},"output_tokens":0},"content":[]}}
+{"type":"assistant","timestamp":"$TODAY","effort":"medium","message":{"id":"x1","model":"haiku","usage":{"input_tokens":0,"cache_read_input_tokens":0,"cache_creation_input_tokens":100,"cache_creation":{"ephemeral_1h_input_tokens":100},"output_tokens":0},"content":[]}}
 EOF
 echo '{"description":"Review angle A line scan","agentType":"Explore"}' > "$P/s1/subagents/agent-a.meta.json"
 
@@ -58,6 +58,7 @@ expect "phase from Claude Skill tool" 0.37 "$(jq -r '.by_phase[] | select(.[0]==
 expect "phase from Codex \$skill mention" 0.21 "$(jq -r '.by_phase[] | select(.[0]=="autopilot") | .[1]' <<<"$U")"
 expect "phase from OMP skill prompt" 0.173 "$(jq -r '.by_phase[] | select(.[0]=="qa") | .[1]' <<<"$U")"
 expect "subagent label" "Review angle A line scan" "$(jq -r '.subagents[0][0]' <<<"$U")"
+expect "effort reported beside the model" 0.247 "$(jq -r '.by_model[] | select(.[0]=="sub:haiku@medium") | .[1]' <<<"$U")"
 expect "--help lookup counted" 1 "$(jq .friction.help_lookups <<<"$U")"
 expect "errored call keyed by command" '["bash:bbs ticket get",1]' "$(jq -c '.friction.errored_calls[0]' <<<"$U")"
 expect "no message text in usage output" 0 "$(grep -c "$SECRET" <<<"$U")"

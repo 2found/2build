@@ -301,24 +301,6 @@ func readForWrites(st *ticket.Store) ticket.Doc { return ticket.ReadDoc(st.Index
 
 // ─── company-loop decisions ──────────────────────────────────────────────────
 
-// humanGate refuses the human-only verbs from an agent context. It is a
-// policy guard, not authentication: it stops a dispatched worker, a Team lead
-// or an orchestrator role from recording a founder's go, which is the rule the
-// company loop rests on ("Soot never publishes, spends or ships without a
-// human go"). The dashboard calls the locked functions directly as the human.
-func humanGate(verb string) error {
-	role := actorRole()
-	if role != "developer" && role != "dashboard" {
-		return fmt.Errorf("%s is a human decision; refused for AGENT_ROLE=%s", verb, role)
-	}
-	for _, k := range []string{"BABYSIT_FOREMAN", "OPENCLAW_SESSION"} {
-		if os.Getenv(k) != "" {
-			return fmt.Errorf("%s is a human decision; refused inside an agent run (%s is set)", verb, k)
-		}
-	}
-	return nil
-}
-
 // personName names who decided: BBS_PERSON, else the login name.
 func personName() string {
 	for _, k := range []string{"BBS_PERSON", "USER", "USERNAME"} {
@@ -351,7 +333,7 @@ func decideSet(st *ticket.Store, decision, note string, evidence []string, by, a
 	return withLock(st, func() error {
 		doc := st.LoadForMutate()
 		if decision == "go" && doc.Get("loop.target_outcome") == "" {
-			return fmt.Errorf("go needs a target outcome first: bbs ticket loop set --target <outcome> --expected <delta> --check-after <days>")
+			return fmt.Errorf("go needs a target outcome first: set loop.target_outcome with `bbs ticket import` or the dashboard")
 		}
 		if len(evidence) > 0 {
 			refs, err := evidenceWith(doc, evidence)
@@ -456,30 +438,6 @@ func runSetTitle(args []string) {
 	})
 }
 
-func runSetKind(args []string) {
-	fieldsVerb("set-kind", func(*ticket.Store) ([]fieldWrite, error) {
-		if len(args) != 1 {
-			return nil, fmt.Errorf("usage: set-kind %s", strings.Join(ticket.Kinds, "|"))
-		}
-		w, err := kindWrite(args[0])
-		return []fieldWrite{w}, err
-	})
-}
-
-func runSetProduct(args []string) {
-	fieldsVerb("set-product", func(*ticket.Store) ([]fieldWrite, error) {
-		if len(args) != 1 {
-			return nil, fmt.Errorf("usage: set-product <product>|--none")
-		}
-		p := args[0]
-		if p == "--none" {
-			p = ""
-		}
-		w, err := productWrite(p)
-		return []fieldWrite{w}, err
-	})
-}
-
 func runAssignTo(args []string) {
 	fieldsVerb("assign-to", func(*ticket.Store) ([]fieldWrite, error) {
 		role, person := "", ""
@@ -517,147 +475,6 @@ func runLabel(args []string) {
 		labels, err := labelsWith(readForWrites(st), add, rm)
 		return []fieldWrite{{"labels", labels}}, err
 	})
-}
-
-func runSetWindow(args []string) {
-	fieldsVerb("set-window", func(st *ticket.Store) ([]fieldWrite, error) {
-		doc := readForWrites(st)
-		start, due := doc.Get("window.start"), doc.Get("window.due")
-		seen := false
-		for i := 0; i < len(args); i++ {
-			switch a := args[i]; a {
-			case "--start":
-				start, i, seen = valueOf(args, i, a), i+1, true
-			case "--due":
-				due, i, seen = valueOf(args, i, a), i+1, true
-			case "--none":
-				start, due, seen = "", "", true
-			default:
-				return nil, fmt.Errorf("unknown argument %s", a)
-			}
-		}
-		if !seen {
-			return nil, fmt.Errorf("usage: set-window [--start YYYY-MM-DD] [--due YYYY-MM-DD] | --none")
-		}
-		w, err := windowWrite(start, due)
-		return []fieldWrite{w}, err
-	})
-}
-
-// runLoop is `loop set …`; `loop show` prints the block as JSON.
-func runLoop(args []string) {
-	if len(args) > 0 && args[0] == "show" {
-		env := resolveEnv()
-		needTicket(env)
-		doc := ticket.ReadDoc(ticket.New(env).IndexPath())
-		out := map[string]interface{}{"loop": doc.Value("loop")}
-		if due, ok := ticket.CheckDue(doc); ok {
-			out["check_due"] = due
-			out["check_overdue"] = ticket.CheckOverdue(doc, ticket.Today())
-		}
-		b, _ := json.MarshalIndent(out, "", "  ")
-		fmt.Println(string(b))
-		os.Exit(0)
-	}
-	if len(args) == 0 || args[0] != "set" {
-		fmt.Fprintln(os.Stderr, "usage: loop set [--stage S] [--target T] [--expected E] [--check-after N] [--check-from D] [--evidence REF]... | loop show")
-		os.Exit(2)
-	}
-	rest := args[1:]
-	fieldsVerb("loop set", func(st *ticket.Store) ([]fieldWrite, error) {
-		var s loopSpec
-		str := func(i int, f string) *string { v := valueOf(rest, i, f); return &v }
-		for i := 0; i < len(rest); i++ {
-			switch a := rest[i]; a {
-			case "--stage":
-				s.Stage, i = str(i, a), i+1
-			case "--target":
-				s.Target, i = str(i, a), i+1
-			case "--expected":
-				s.Expected, i = str(i, a), i+1
-			case "--check-from":
-				s.CheckFrom, i = str(i, a), i+1
-			case "--check-after":
-				n, err := strconv.Atoi(valueOf(rest, i, a))
-				if err != nil {
-					return nil, fmt.Errorf("--check-after must be a whole number of days")
-				}
-				s.CheckAfter, i = &n, i+1
-			case "--evidence":
-				s.Evidence, i = append(s.Evidence, valueOf(rest, i, a)), i+1
-			default:
-				return nil, fmt.Errorf("unknown argument %s", a)
-			}
-		}
-		return loopWrites(readForWrites(st), s)
-	})
-}
-
-func parseNoteEvidence(args []string, extra map[string]*string) (note string, evidence []string, err error) {
-	for i := 0; i < len(args); i++ {
-		a := args[i]
-		switch {
-		case a == "--note":
-			note, i = valueOf(args, i, a), i+1
-		case a == "--evidence":
-			evidence, i = append(evidence, valueOf(args, i, a)), i+1
-		case extra[a] != nil:
-			*extra[a], i = valueOf(args, i, a), i+1
-		default:
-			return "", nil, fmt.Errorf("unknown argument %s", a)
-		}
-	}
-	return note, evidence, nil
-}
-
-func runDecide(args []string) {
-	env := resolveEnv()
-	needTicket(env)
-	if len(args) == 0 {
-		fmt.Fprintln(os.Stderr, "usage: decide go|later|drop [--note M] [--evidence REF]...")
-		os.Exit(2)
-	}
-	if err := humanGate("decide"); err != nil {
-		fmt.Fprintln(os.Stderr, "decide:", err)
-		os.Exit(3)
-	}
-	by := personName()
-	note, ev, err := parseNoteEvidence(args[1:], map[string]*string{"--by": &by})
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "decide:", err)
-		os.Exit(2)
-	}
-	if err := decideSet(ticket.New(env), args[0], note, ev, by, actorRole()); err != nil {
-		fmt.Fprintln(os.Stderr, "decide:", err)
-		os.Exit(2)
-	}
-	fmt.Printf("%s: decision %s by %s\n", env.Ticket, args[0], by)
-	os.Exit(0)
-}
-
-func runRecordActual(args []string) {
-	env := resolveEnv()
-	needTicket(env)
-	var delta, result string
-	by := personName()
-	if r := actorRole(); r != "developer" && r != "dashboard" {
-		by = r // an agent records as itself (CL4.3: the review job fills it)
-	}
-	note, ev, err := parseNoteEvidence(args, map[string]*string{"--delta": &delta, "--result": &result, "--by": &by})
-	if err != nil || delta == "" || result == "" {
-		if err == nil {
-			err = fmt.Errorf("--delta and --result are required")
-		}
-		fmt.Fprintln(os.Stderr, "record-actual:", err)
-		fmt.Fprintln(os.Stderr, "usage: record-actual --delta TEXT --result hit|partial|miss [--note M] [--evidence REF]...")
-		os.Exit(2)
-	}
-	if err := actualSet(ticket.New(env), delta, result, note, ev, by, actorRole()); err != nil {
-		fmt.Fprintln(os.Stderr, "record-actual:", err)
-		os.Exit(2)
-	}
-	fmt.Printf("%s: actual recorded (%s)\n", env.Ticket, result)
-	os.Exit(0)
 }
 
 func contains(list []string, v string) bool {

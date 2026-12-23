@@ -6,7 +6,6 @@ import (
 
 	"github.com/2found/2build/internal/qaconfig"
 	"github.com/2found/2build/internal/workspace"
-	"github.com/spf13/cobra"
 )
 
 const workspaceUsage = `Usage:
@@ -18,17 +17,6 @@ const workspaceUsage = `Usage:
 Workspace registrations live under the top-level workspaces mapping in
 ~/.babysit/config.yaml. There is no per-repository config file.
 `
-
-// Hidden legacy spelling; the documented surface is `bbs config workspace`.
-func newWorkspaceCmd() *cobra.Command {
-	return &cobra.Command{
-		Use:                "workspace",
-		Short:              "multi-repo registry: which repos belong to one product",
-		Hidden:             true,
-		DisableFlagParsing: true,
-		RunE:               func(_ *cobra.Command, args []string) error { return runWorkspace(args) },
-	}
-}
 
 func runWorkspace(args []string) error {
 	if err := dispatchWorkspace(args); err != nil {

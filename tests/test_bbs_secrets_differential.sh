@@ -2,7 +2,7 @@
 # tests/test_bbs_secrets_differential.sh — differential guard for the bbs-secrets Go port.
 #
 # `bbs secrets` replaced bbs-secrets, the project-local dotenv auto-loader
-# (load / seed / ensure-gitignore). The bin only ever touches the filesystem, so
+# (load / seed). The bin only ever touches the filesystem, so
 # the sandbox is a throwaway tree per case: a work dir the impl runs from (load
 # walks up for .babysit/) and a repo-root it seeds into. No real credentials,
 # no real ~/.babysit — everything lives under a mktemp root wiped on exit.
@@ -189,28 +189,6 @@ why="$(diff_channels seed_not_dir "$BR" "$GR")"
 [ -z "$why" ] && [ "$(cat "$GR/rc")" = 2 ] && grep -q "not a directory" "$GR/err" || why="${why:-expected exit 2 + 'not a directory'}"
 [ -z "$why" ] && ok "seed: --repo-root non-dir → exit 2, stderr parity" || fail "seed not-dir" "$why"
 
-# ─── Case 9: ensure-gitignore — fresh → 'added' ──────────────────────────────
-CASE=gi_fresh
-BR="$(mk_env bash)"; GR="$(mk_env go)"
-run_impl "$BR" . -- ensure-gitignore --repo-root "$BR/repo"
-run_impl "$GR" . -- ensure-gitignore --repo-root "$GR/repo"
-why="$(diff_channels gi_fresh "$BR" "$GR")"
-[ -z "$why" ] && ! diff_file "$BR/repo/.gitignore" "$GR/repo/.gitignore" && why=".gitignore differs"
-[ -z "$why" ] && [ "$(cat "$GR/out")" = "added" ] && [ "$(cat "$GR/repo/.gitignore")" = ".babysit/.env" ] || why="${why:-expected 'added' + gitignore line}"
-[ -z "$why" ] && ok "ensure-gitignore: fresh → 'added', line appended" || fail "gi fresh" "$why"
-
-# ─── Case 10: ensure-gitignore — already present → 'present', idempotent ──────
-CASE=gi_present
-BR="$(mk_env bash)"; GR="$(mk_env go)"
-printf 'node_modules\n.babysit/.env\n' > "$BR/repo/.gitignore"
-printf 'node_modules\n.babysit/.env\n' > "$GR/repo/.gitignore"
-run_impl "$BR" . -- ensure-gitignore --repo-root "$BR/repo"
-run_impl "$GR" . -- ensure-gitignore --repo-root "$GR/repo"
-why="$(diff_channels gi_present "$BR" "$GR")"
-[ -z "$why" ] && ! diff_file "$BR/repo/.gitignore" "$GR/repo/.gitignore" && why=".gitignore mutated"
-[ -z "$why" ] && [ "$(cat "$GR/out")" = "present" ] && [ "$(cat "$GR/repo/.gitignore")" = "$(printf 'node_modules\n.babysit/.env')" ] || why="${why:-expected 'present' + untouched file}"
-[ -z "$why" ] && ok "ensure-gitignore: present → 'present', file untouched" || fail "gi present" "$why"
-
 # ─── Case 11: unknown subcommand → exit 2 ────────────────────────────────────
 CASE=unknown
 BR="$(mk_env bash)"; GR="$(mk_env go)"
@@ -229,7 +207,7 @@ help_ok() {
   local r="$1"
   run_impl "$r" . -- help
   [ "$(cat "$r/rc")" = 0 ] || { echo "exit $(cat "$r/rc")"; return; }
-  for sub in load seed ensure-gitignore; do
+  for sub in load seed; do
     grep -q "$sub" "$r/out" || { echo "help missing '$sub'"; return; }
   done
   echo ""

@@ -207,7 +207,7 @@ export function Company({ snapshot }: { snapshot: Snapshot }) {
               {hr.checked ? ` · hit rate ${Math.round((100 * hr.hit) / hr.checked)}%` : ''}
               {hr.overdue ? <span style={{ color: 'var(--status-blocked-text)' }}> · {hr.overdue} check{hr.overdue > 1 ? 's' : ''} overdue</span> : null}
             </p>}
-            {!log.length ? <p className="text-xs mt-1" style={muted}>No decisions recorded. <code style={mono}>bbs ticket decide go --note …</code></p> : (
+            {!log.length ? <p className="text-xs mt-1" style={muted}>No decisions recorded. Decide on a ticket’s page.</p> : (
               <div className="mt-1 overflow-x-auto" style={frame}>
                 <DenseRow columns={logCols} header>
                   <span className={HC} style={HS}>At</span><span className={HC} style={HS}>Ticket</span><span className={HC} style={HS}>Target · expected</span>

@@ -377,6 +377,8 @@ See [model routing](../.claude/skills/team/references/model-routing.md) and the
 
 Skill runs append JSON Lines to `~/.babysit/analytics/skill-usage.jsonl`. Because babysit runs unattended, telemetry is the *primary* feedback channel — treat it as load-bearing, not decoration. Local-only by default; nothing leaves the machine.
 
+Each run writes a `start` and an `end` row with the model, the effort and the agent session. Under Claude Code, `bbs skill exit` also reads that session's own log and stores token counts (never text) in the `end` row: `provider_usage.by_model`, split by main thread and subagents, model and effort. It covers the whole session from start to end, so a skill that ran inside another is counted in both rows; do not add rows up. Other harnesses record `available: false` unless the caller passes `--input-tokens` and `--output-tokens`. `bbs skill exit --name <skill>` closes the latest open run when its ID was lost, and `bbs team complete` closes the `team` run itself.
+
 Nothing summarizes that file on demand — the reader is the `/bbs:telemetry-review` skill. Dispatch it by hand (`/bbs:telemetry-review`) when you want a report; to look at the raw rows, read the JSONL directly.
 
 The companion file `~/.babysit/analytics/decisions.jsonl` is the audit trail for ticket-level events (size resizes, approval self-resolves) — one line per decision. Grep or `jq` it directly. It is machine-wide telemetry; a Team project's own record of the judgments it took is `<parent>/decisions.jsonl`, written by `bbs team log` and rendered in the recap.

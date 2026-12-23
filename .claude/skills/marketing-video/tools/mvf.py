@@ -36,7 +36,7 @@ platform it ships to. Run from anywhere inside a campaign (or pass --campaign).
   viewer <proj>                     brief for a fresh helper who sees only the cut: frames at 1 fps + the voice
   thumbnail <sid> [--canvas 16x9]  custom thumbnail/cover still: approved art + the thumbnail line, ≤ 2 MB JPEG
   qa <video> --platform P --proj D  measure one file against a platform
-  doctor [--json]                   is this machine ready (HyperFrames, OmniVoice, Qwen+RMBG, Micro Fish)
+  doctor [--json]                   is this machine ready (HyperFrames, OmniVoice; optional: image-gen, Micro Fish)
   judge setup|scripts|video …       Micro Fish on the user's Soot judges the scripts, then the cut
 
 Voice engines: `files` (built in — your own recordings, one per line) and any
@@ -1365,7 +1365,7 @@ def main():
     p.set_defaults(fn=cmd_viewer)
     from mvflib import board
     board.register(sub, lambda a: (cd := campaign_dir(a), proj_path(cd, a.proj)))
-    p = sub.add_parser("doctor", help="is this machine ready: HyperFrames, OmniVoice, Qwen+RMBG, Micro Fish")
+    p = sub.add_parser("doctor", help="is this machine ready: HyperFrames, OmniVoice; optional: image-gen, Micro Fish")
     p.add_argument("--json", action="store_true")
     p.add_argument("--quick", action="store_true", help="skip verifying the image weights")
     p.set_defaults(fn=cmd_doctor)
