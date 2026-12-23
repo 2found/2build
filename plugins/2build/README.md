@@ -6,19 +6,19 @@
 fixes issues. For UI work, it creates a prototype first. You can
 follow progress without reminding the agent to do each step.
 
-The pack contains 26 skills for product engineering and growth.
+The plugin contains 26 skills for product engineering and growth.
 The companion `bbs` CLI keeps progress and evidence on disk.
 
 A 2found product. With [Soot](https://trysoot.com), powered by 2agent,
 you give recurring work to a small team of Soots that runs on schedule
 and asks you only when a person is needed.
 
-**[Add the pack](#quick-start) · [Explore 2build](https://github.com/2found/2build)**
+**[Add the plugin](#quick-start) · [Explore 2build](https://github.com/2found/2build)**
 
 ## Prerequisites
 
 You need Soot, an existing deployment, and the `bbs` CLI on the host
-where skills run. A skill pack supplies instructions; your Soot also
+where skills run. A skill plugin supplies instructions; your Soot also
 needs the tools and repository access required by the task.
 The Git installation below also requires Git on `PATH`.
 
@@ -39,17 +39,17 @@ and stop; `semantic-decision` can use its calling LLM fallback, and
 
 ## Quick start
 
-From your existing Soot project, add the pack:
+From your existing Soot project, add the plugin:
 
 ```sh
-soot add https://github.com/2found/2build --path packs/2build
+soot add https://github.com/2found/2build --path plugins/2build
 ```
 
-Select the pack in the Soot definition; start with Autopilot for a complete
+Select the plugin in the Soot definition; start with Autopilot for a complete
 one-ticket workflow:
 
 ```json
-{"packs": ["2build"]}
+{"plugins": ["2build"]}
 ```
 
 Run `soot check --show` to inspect the resolved configuration before
@@ -113,8 +113,8 @@ layout. Auxiliary skill assets (references/, workflows/, data/) ship
 under each skill dir.
 The CLI prerequisite is inlined at the top of every `SKILL.md`.
 
-A Soot that selects the pack (`"packs": ["2build"]`) reads every
-skill under `skills/`; the pack has no tools.
+A Soot that selects the plugin (`"plugins": ["2build"]`) reads every
+skill under `skills/`; the plugin has no tools.
 
 This README is generated from `scripts/build-2build-pack.py` in the
 2build repository. Edit that source and regenerate the pack to update it.

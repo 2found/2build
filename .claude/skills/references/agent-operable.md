@@ -28,7 +28,7 @@ The Soot contract is the authority and still changes; read its current docs
 before building against it, and treat these as pointers.
 
 - **Tools** (`docs/agents.md`, `docs/extensions.md`): a product action is a
-  tool entry in a pack's `pack.json`; its operation id is `<pack>_<tool>`.
+  tool entry in a plugin's `soot-plugin.json`; its operation id is `<plugin>_<tool>`.
   A service-backed pack forwards the tool envelope to the product service
   (`soot tool-forward`, `POST <service_url>/v1/tool` with a bearer token; JSON
   out, 128 KiB at most, 15 s, no redirects, no retries). A write declares

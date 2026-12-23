@@ -6,7 +6,7 @@ pack v2: the folder name is the skill name, used as is). Rename shims (`foreman`
 Orca transport and does not port to a soot pack. Output layout:
 
     <out>/2build/                    git-addable, self-contained pack folder
-        pack.json                    {name, description, keywords}; skills are found by folder
+        soot-plugin.json             {name, description, keywords}; skills are found by folder
         README.md
         build-meta.json              version/commit provenance (release builds only)
         skills/<skill>/SKILL.md      one per skill
@@ -17,9 +17,9 @@ Every directory under skills/ is a skill, so the shared references sit beside
 skills/ and relative paths in Markdown are rewritten to the packed layout.
 
 Install into a soot deployment:
-    soot add <2build-repo> --path packs/2build
+    soot add <2build-repo> --path plugins/2build
     # then select the pack in the Soot definition:
-    #   "packs": ["2build"]            → every skill under skills/
+    #   "plugins": ["2build"]            → every skill under skills/
 
 CI / release usage:
     python3 scripts/build-2build-pack.py --check-tree          # CI drift check
@@ -46,7 +46,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / ".claude" / "skills"
-DEFAULT_OUT = ROOT / "packs" / "2build"
+DEFAULT_OUT = ROOT / "plugins" / "2build"
 EXCLUDE = {"team", "foreman", "release-prd", "analytics-review", "references"}
 SOOT_SKILL_LIMIT = 64 << 10  # matches internal/config/config.go maxPromptBytes
 
@@ -182,7 +182,7 @@ def write_tarball(pack_dir, out_path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT,
-                    help="pack output dir (default: packs/2build)")
+                    help="pack output dir (default: plugins/2build)")
     ap.add_argument("--version", default=None,
                     help="bare version (e.g. 1.94.1); default: $BABYSIT_VERSION, then VERSION file")
     ap.add_argument("--commit", default="",
@@ -286,9 +286,9 @@ def build(out, version, commit):
     }
     data = json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
     if len(data.encode()) > 64 << 10:
-        failures.append(f"pack.json would be {len(data.encode())} bytes, over the 64 KiB manifest limit")
+        failures.append(f"soot-plugin.json would be {len(data.encode())} bytes, over the 64 KiB manifest limit")
     else:
-        (out / "pack.json").write_text(data)
+        (out / "soot-plugin.json").write_text(data)
 
     if failures:
         for f in failures:
@@ -311,19 +311,19 @@ def build(out, version, commit):
         "fixes issues. For UI work, it creates a prototype first. You can",
         "follow progress without reminding the agent to do each step.",
         "",
-        f"The pack contains {len(skills)} skills for product engineering and growth.",
+        f"The plugin contains {len(skills)} skills for product engineering and growth.",
         "The companion `bbs` CLI keeps progress and evidence on disk.",
         "",
         "A 2found product. With [Soot](https://trysoot.com), powered by 2agent,",
         "you give recurring work to a small team of Soots that runs on schedule",
         "and asks you only when a person is needed.",
         "",
-        "**[Add the pack](#quick-start) · [Explore 2build](https://github.com/2found/2build)**",
+        "**[Add the plugin](#quick-start) · [Explore 2build](https://github.com/2found/2build)**",
         "",
         "## Prerequisites",
         "",
         "You need Soot, an existing deployment, and the `bbs` CLI on the host",
-        "where skills run. A skill pack supplies instructions; your Soot also",
+        "where skills run. A skill plugin supplies instructions; your Soot also",
         "needs the tools and repository access required by the task.",
         "The Git installation below also requires Git on `PATH`.",
         "",
@@ -344,17 +344,17 @@ def build(out, version, commit):
         "",
         "## Quick start",
         "",
-        "From your existing Soot project, add the pack:",
+        "From your existing Soot project, add the plugin:",
         "",
         "```sh",
-        "soot add https://github.com/2found/2build --path packs/2build",
+        "soot add https://github.com/2found/2build --path plugins/2build",
         "```",
         "",
-        "Select the pack in the Soot definition; start with Autopilot for a complete",
+        "Select the plugin in the Soot definition; start with Autopilot for a complete",
         "one-ticket workflow:",
         "",
         "```json",
-        '{"packs": ["2build"]}',
+        '{"plugins": ["2build"]}',
         "```",
         "",
         "Run `soot check --show` to inspect the resolved configuration before",
@@ -395,8 +395,8 @@ def build(out, version, commit):
         "under each skill dir.",
         "The CLI prerequisite is inlined at the top of every `SKILL.md`.",
         "",
-        "A Soot that selects the pack (`\"packs\": [\"2build\"]`) reads every",
-        "skill under `skills/`; the pack has no tools.",
+        "A Soot that selects the plugin (`\"plugins\": [\"2build\"]`) reads every",
+        "skill under `skills/`; the plugin has no tools.",
         "",
         "This README is generated from `scripts/build-2build-pack.py` in the",
         "2build repository. Edit that source and regenerate the pack to update it.",
