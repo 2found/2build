@@ -5,7 +5,9 @@ cloth that moves, real camera work, light, weather and impact frames. All of
 it is code, rendered on this machine's GPU; no picture is generated. A video
 leaves it when the owner, the brief or the channel's brand names another
 look, or when nobody is in it. What it does for motion is the floor for every
-other look too: [the motion bar](07-craft.md#the-motion-bar).
+other look too: [the motion bar](07-craft.md#the-motion-bar). The bar for
+faces, light and movement is a Japanese studio's anime film (owner,
+2026-12-24): judge a sheet against that, not against the last cut.
 
 The engine draws the **shots**; `mvf scaffold` still owns the edit: the voice,
 the captions, the titles, the sound and the export.
@@ -47,7 +49,8 @@ runFilm({ W: 1080, H: 1920, fps: 24, shots: { s01: { dur: 2.4, async build() {
 | --- | --- |
 | `char.js`, `garments.js` | the figure: `Char.make(url, spec)`, `pose`, `STAND`, `HANDS`, `blink`; robe, collar, belt, skirt, sleeves |
 | `act.js` | what makes a pose act: `LAG`, the `act` ease, `alive`, `walk` |
-| `hair.js`, `cloth.js`, `folds.js` | ponytail, back hair, topknot, beard; the cloth and hair simulation, `WIND`; painted folds |
+| `cel.js` | the two-tone light: shadows a figure casts on itself, the fringe's shadow on the forehead, the band of light on hair, the hard line of light behind; on by itself |
+| `hair.js`, `cloth.js`, `folds.js` | ponytail, back hair, combed-up hair with a clean hairline, a parting, topknot, beard; the cloth and hair simulation, `WIND`; painted folds |
 | `env.js` | sky, wet ground with reflections, temple hall, lanterns, karst peaks, mist, rain |
 | `fx.js` | swords, swarms, ribbons, lightning, shock rings, a cage of light, debris, focus lines, slashes |
 | `post.js` | focus blur, bloom, colour gradients over the frame, impact frames (`invert`, `mono`, `white`), radial blur |
@@ -62,8 +65,19 @@ runFilm({ W: 1080, H: 1920, fps: 24, shots: { s01: { dur: 2.4, async build() {
 - `char.over = (p, t) => walk(p, t, { period, stride })` walks. The root must
   travel `4 * stride / period` metres a second, or the feet slide.
 - `spec.age` (0 to 1.5) narrows the eyes and lengthens the jaw, so a young
-  base plays a grown man. `root.scale` makes a giant: cloth, hair and
+  base plays a grown man. `narrow` (0 to 0.3) and `browTilt` (0 to 0.4) make a
+  stern face, `browW` (pixels) a heavy brow. With hair combed up (`updo`), set
+  `bald: true` so the base's own ragged hairline goes. `root.scale` makes a giant: cloth, hair and
   collisions grow with it.
+- **The key is the first `DirectionalLight` in the scene.** Shadows and the
+  line of light behind follow it. A shot returns `shadow: { edge: "#colour" }`
+  to tint that line, or `shadow: { off: true }` for none.
+- A light breeze blows in every shot. Give open ground more (`WIND.k` 3 to 5,
+  set while the scene is built): hair, sleeves and hems then live through a
+  held pose.
+- **After a change to a garment, look at a bulky figure and a giant too.** The
+  belt, skirt and sleeves are measured on the body, so a fault may show on one
+  build only.
 - Bodies move on twos (12 drawings a second) and the camera on ones: that
   pairing is much of the anime feel. `twos: false` on an impact shot.
 - Frames must run in order, because cloth remembers. The same film renders the
@@ -82,6 +96,11 @@ channel's brand files and import it from every episode.
 - **Faces by part.** The ready-made `angry` and `surprised` also open the
   mouth, and a hero showing teeth reads as a smirk. Use `BRW_`, `EYE_` and
   `MTH_` parts; open the mouth only for a line or a shout.
+- **Shadows with an edge are most of the look.** A chin on a neck, a fringe on
+  a forehead, an arm across a chest. Soft shading on skin reads as a game model.
+  Put the key above and to one side, never behind the camera.
+- **Black hair is not black**: a jagged band of light round the crown, and a
+  tail that swings as one mass. Loose threads read as a broken simulation.
 - **Light is quiet, then loud.** A glow sprite in front of a face at strength
   1 or more burns the face white. Glows sit near 0.2 to 0.5; only an impact
   goes over 1, for two or three frames.
@@ -110,6 +129,16 @@ channel's brand files and import it from every episode.
 - **Depth of field on every close shot.** It hides the simple set and points
   at the eyes.
 - A real product screen is a texture on a phone in the scene, always a capture.
+
+- **A face carries the shot, so bring the camera to it.** A cold viewer rated the
+  strongest entry below the weakest one because its victim was a small figure
+  under a big sky. Open a payoff on the face, cut once per blow, and end waist-up.
+- A woman with combed-back hair needs `parted({ wisps: 6 })`, a painted nose
+  shadow, dark lashes and a mouth colour, or she reads as a shop dummy.
+- A sword is a blade first. A light beam alone reads as a ray: put a `sword()` at
+  its head, and keep the `swarm` glow (`tw`, `k`) below the steel.
+- What is left after a blow (a skeleton, a broken wall) wears pieces of what it
+  was: rags, a cracked plate, the weapon.
 
 ## Limits
 - Faces come from the base's face shape: `age`, brows, folds and a beard

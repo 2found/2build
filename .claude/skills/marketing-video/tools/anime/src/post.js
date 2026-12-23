@@ -30,8 +30,9 @@ export class Post {
   constructor(R, W, H) {
     Object.assign(this, { R, W, H });
     const T = (w, h, o = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, ...o });
-    this.rt = T(W, H, { samples: 4 });
-    this.rt.depthTexture = new THREE.DepthTexture(W, H, THREE.FloatType);
+    this.rt = T(W, H, { samples: 4, stencilBuffer: true });
+    this.rt.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedInt248Type);
+    this.rt.depthTexture.format = THREE.DepthStencilFormat;
     this.a = T(W >> 1, H >> 1);
     this.b = T(W >> 1, H >> 1);
     this.mips = [];

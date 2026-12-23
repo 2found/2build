@@ -1,21 +1,33 @@
 // garments.js: what a figure wears, built on its own body: cross collar, belt, pleated skirt, hanging tails, wide sleeves. Char extends this.
-import { THREE, V, rad, clamp, lerp } from "./lib.js";
-import { toon, inked } from "./toon.js";
+import { THREE, V, rad, clamp, lerp, smooth } from "./lib.js";
+import { toon, inked, draw } from "./toon.js";
 import { Tube, Strands } from "./cloth.js";
 import { foldMap } from "./folds.js";
+import { edge } from "./cel.js";
 
 export const SIDES = ["left", "right"];
+// a sleeve has no line where it leaves the shoulder: its outline grows from nothing over the first rows
+let fade;
+const fadeIn = () =>
+  (fade ||= draw(8, 128, (x) => {
+    const g = x.createLinearGradient(0, 0, 0, 128);
+    g.addColorStop(0, "#000");
+    g.addColorStop(0.08, "#000");
+    g.addColorStop(0.3, "#fff");
+    x.fillStyle = g;
+    x.fillRect(0, 0, 8, 128);
+  }));
 export class Garments {
   // robe cloth: the colour lives in the painted map, so a hem band keeps its own; `shade` tints the unlit side
   cloth(kind, seed, map, mat) {
     const R = this.spec.outfit.robe;
-    return toon({
+    return edge(toon({
       shade: "#7d88c2",
       ...R,
       ...mat,
       color: "#fff",
       map: foldMap(kind, { base: R.color, seed: (this.spec.seed || 1) + seed, ...map }),
-    });
+    }), 0.4);
   }
   lapel() {
     const n = this.dim.neckY,
@@ -104,8 +116,22 @@ export class Garments {
       return s.map(([b, w]) => [b, w / t]);
     });
   }
-  band(pts, half, thick, mat, inkO) {
+  // how far the cloth stands above a point of a strip (negative: below), so a strip lies on a chest instead of cutting through it
+  lift(p, n) {
+    const h = this.hit(p.clone().addScaledVector(n, 0.05), n.clone().negate());
+    return h && h.distance < 0.09 ? 0.05 - h.distance : 0;
+  }
+  band(pts, half, thick, mat, inkO, lie = false) {
     // pts: [{p, n}] on the cloth; a folded strip along them
+    const X = [
+      [-1, 0],
+      [-1, 1],
+      [-0.5, 1.1],
+      [0, 1.15],
+      [0.5, 1.1],
+      [1, 1],
+      [1, 0],
+    ];
     const N = pts.length,
       W = this.smoothWeights(pts.map((q) => this.weights(q.p))),
       pos = [],
@@ -114,33 +140,40 @@ export class Garments {
       ix = [],
       uv = [],
       T = V(),
-      B = V();
+      B = V(),
+      across = pts.map((_, i) => {
+        T.copy(pts[Math.min(N - 1, i + 1)].p)
+          .sub(pts[Math.max(0, i - 1)].p)
+          .normalize();
+        return V().crossVectors(T, pts[i].n).normalize();
+      }),
+      wide = (i) => (typeof half === "function" ? half(i / (N - 1)) : half);
+    let up = pts.map((q, i) => X.map(([x]) => (lie ? this.lift(q.p.clone().addScaledVector(across[i], x * wide(i)), q.n) : 0)));
+    for (let it = 0; it < (lie ? 3 : 0); it++)
+      up = up.map((r, i) =>
+        r.map((_, k) => {
+          const a = up[Math.max(0, i - 1)],
+            b = up[Math.min(N - 1, i + 1)];
+          return Math.max(r[k], (a[k] + r[k] * 2 + b[k] + r[Math.max(0, k - 1)] + r[Math.min(6, k + 1)]) / 6);
+        }),
+      );
     for (let i = 0; i < N; i++) {
-      T.copy(pts[Math.min(N - 1, i + 1)].p)
-        .sub(pts[Math.max(0, i - 1)].p)
-        .normalize();
-      B.crossVectors(T, pts[i].n).normalize();
-      const w = typeof half === "function" ? half(i / (N - 1)) : half;
-      [
-        [-1, 0],
-        [-1, 1],
-        [0, 1.25],
-        [1, 1],
-        [1, 0],
-      ].forEach(([x, y], k) => {
+      B.copy(across[i]);
+      const w = wide(i);
+      X.forEach(([x, y], k) => {
         const q = pts[i].p
           .clone()
           .addScaledVector(B, x * w)
-          .addScaledVector(pts[i].n, y * thick);
+          .addScaledVector(pts[i].n, y * thick + up[i][k]);
         pos.push(q.x, q.y, q.z);
-        uv.push(k / 4, i / N);
+        uv.push(k / 6, i / N);
         for (const [b, v] of W[i]) {
           si.push(b);
           sw.push(v);
         }
-        if (i < N - 1 && k < 4) {
-          const a = i * 5 + k;
-          ix.push(a, a + 5, a + 1, a + 1, a + 5, a + 6);
+        if (i < N - 1 && k < 6) {
+          const a = i * 7 + k;
+          ix.push(a, a + 1, a + 7, a + 1, a + 8, a + 7);
         }
       });
     }
@@ -201,10 +234,10 @@ export class Garments {
     const inner = toon(O.inner || { color: "#f4f2ec", shade: "#a9adcb" }),
       trim = toon(O.trim || O.robe);
     const w = O.collarW ?? 0.02;
-    this.band(path(-1, 0.017, 0, 4), 0.013, 0.004, inner, O.ink);
-    this.band(path(1, 0.017, 0, 5), 0.013, 0.006, inner, O.ink);
-    this.band(path(-1, 0.002, 0.006, 4), (k) => w * lerp(0.6, 1, clamp(k * 3)), 0.007, trim, O.ink);
-    this.band(path(1, 0.002, 0.006, 9), (k) => w * lerp(0.6, 1, clamp(k * 3)), 0.012, trim, O.ink);
+    this.band(path(-1, 0.017, 0, 4), 0.013, 0.003, inner, O.ink, true);
+    this.band(path(1, 0.017, 0, 5), 0.013, 0.004, inner, O.ink, true);
+    this.band(path(-1, 0.002, 0.006, 4), (k) => w * lerp(0.6, 1, clamp(k * 3)), 0.0065, trim, O.ink, true);
+    this.band(path(1, 0.002, 0.006, 9), (k) => w * lerp(0.6, 1, clamp(k * 3)), 0.0095, trim, O.ink, true);
   }
   ring(y, out, n = 48) {
     const c = V(0, y, this.rest.hips.z),
@@ -248,9 +281,9 @@ export class Garments {
       const p = ring[i].clone(),
         d = V(p.x, 0, p.z - cz),
         y = lerp(wy, end, v),
-        fl = 1 + (K.flare ?? 1.3) * Math.pow(v, 0.85),
+        fl = 1 + (K.flare ?? 1.3) * Math.pow(v, 1.05),
         pl = 1 + (K.pleat ?? 0.07) * Math.min(1, v * 4) * Math.cos(u * Math.PI * 2 * (K.pleats ?? 11));
-      const hip = 0.03 * Math.sin((Math.min(1, v * 3) * Math.PI) / 2);
+      const hip = 0.03 * smooth(0, 0.4, v);
       return V(d.x * fl * pl + (d.x / d.length()) * hip, y, cz + d.z * fl * pl + (d.z / d.length()) * hip).sub(inv);
     };
     const t = new Tube({
@@ -303,9 +336,23 @@ export class Garments {
         to = Math.abs(W.x) + (K.over ?? 0.02),
         bone = this.J[side + ((K.from ?? 0.08) > 0.45 ? "LowerArm" : "UpperArm")],
         o = r[side + ((K.from ?? 0.08) > 0.45 ? "LowerArm" : "UpperArm")];
+      // the first rows are the arm's own outline, so the sleeve grows out of the shoulder without a cap
+      const fit = Array.from({ length: cols }, (_, i) =>
+          [0, 0.1, 0.2, 0.3].map((v) => {
+            const a = (i / cols) * Math.PI * 2,
+              d = V(0, Math.cos(a), Math.sin(a)),
+              h = this.hit(V(s * lerp(from, to, v), U.y, U.z).addScaledVector(d, 0.3), d.clone().negate());
+            return h ? 0.3 - h.distance + 0.0025 : (K.r0 ?? 0.05);
+          }),
+        ),
+        arm = (i, v) => {
+          const q = Math.min(2.999, v * 10),
+            k = q | 0;
+          return lerp(fit[i][k], fit[i][k + 1], q - k);
+        };
       const rest = (i, j, u, v) => {
         const a = u * Math.PI * 2,
-          rr = lerp(K.r0 ?? 0.05, K.r ?? 0.075, Math.pow(v, 1.4)),
+          rr = lerp(arm(i, v), lerp(K.r0 ?? 0.05, K.r ?? 0.075, Math.pow(v, 1.4)), smooth(0.05, 0.4, v)),
           drop = (K.drop ?? 0.2) * Math.pow(v, 2),
           ca = Math.cos(a),
           y = ca > 0 ? ca * rr : ca * (rr + drop);
@@ -324,9 +371,17 @@ export class Garments {
         ink: O.ink,
         memory: K.memory ?? 0.012,
         pinRows: 2,
+        round: 0.4, // a cuff stays open instead of folding flat
+        hold: 0.16, // the upper sleeve keeps to the arm; only what hangs below the elbow is free
+        joint: (K.from ?? 0.08) > 0.45 ? null : {
+          bone: this.J[side + "LowerArm"],
+          off: o.clone().sub(r[side + "LowerArm"]),
+          at: (v) => smooth(-0.06, 0.06, lerp(from, to, v) - Math.abs(r[side + "LowerArm"].x)),
+        },
         mass: K.mass ?? 1,
-        flip: s < 0,
+        flip: s > 0,
       });
+      t.mesh.userData.ink?.outlineWidthMultiplyTexture !== undefined && (t.mesh.userData.ink.outlineWidthMultiplyTexture = fadeIn());
       t.caps = side + "Arm";
       this.sims.push(t);
       this.world.add(t.mesh);

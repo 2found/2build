@@ -37,6 +37,18 @@ class Maths(unittest.TestCase):
         self.assertEqual(node(js), node(js))
 
 
+MTOON = Path.home() / ".cache/mvf/anime/node_modules/@pixiv/three-vrm-materials-mtoon/lib/three-vrm-materials-mtoon.module.js"
+
+
+@unittest.skipUnless(MTOON.exists(), "the engine's packages are not installed")
+class Light(unittest.TestCase):
+    def test_the_lines_cel_js_edits_are_still_in_the_pinned_shader(self):
+        shader = MTOON.read_text()
+        for line in ("gl_FragColor = vec4( col, diffuseColor.a );", "void main() {", "vec3 viewDir = normalize( vViewPosition );",
+                     "reflectedLight.directSpecular", "vec4 diffuseColor"):
+            self.assertIn(line, shader)
+
+
 def act_alone() -> str:
     src = "\n".join(ln for ln in (ANIME / "src/act.js").read_text().splitlines() if not ln.startswith("import"))
     return lib_without_three() + "\n" + src

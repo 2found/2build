@@ -20,13 +20,23 @@ function capsulePush(p, C) {
     r = C.r2 != null ? C.r + (C.r2 - C.r) * k : C.r;
   if (d < r && d > 1e-6) p.addScaledVector(n, (r - d) / d);
 }
-export const WIND = { dir: V(1, 0, 0), k: 0, gust: 0.5 };
-function wind(p, t, out) {
+export const WIND = { dir: V(1, 0, 0), k: 0, gust: 0.5, wave: 0.8 };
+// z: the figure's size, so one wave spans a giant's robe as it spans a man's
+function wind(q, t, out, z = 1) {
+  const p = b.copy(q).multiplyScalar(1 / z);
   const g = 1 + WIND.gust * noise1(t * 1.7 + p.x * 1.3 + p.y * 0.9) + 0.35 * noise1(t * 5.1 + p.y * 3);
-  return out.copy(WIND.dir).multiplyScalar(WIND.k * g);
+  // a wave runs down the cloth with the wind: it lifts and drops across the flow, which is what makes hair and hems flutter
+  const w = Math.sin(t * 6.3 - (p.x * WIND.dir.x + p.z * WIND.dir.z) * 7 + p.y * 5) * (0.6 + 0.4 * noise1(t * 0.9 + 7)),
+    k = WIND.k * WIND.wave;
+  out.copy(WIND.dir).multiplyScalar(WIND.k * g);
+  out.x += -WIND.dir.z * w * k * 0.7;
+  out.z += WIND.dir.x * w * k * 0.7;
+  out.y += w * k * 0.55;
+  return out;
 }
 
 // Tube: a grid of cols x rows hanging from a pinned ring. rest(i, j) gives its shape in the pin bone's own space.
+// joint = {bone, at(v) -> 0..1, off}: past the elbow a sleeve remembers the forearm's space instead, so it bends with the arm.
 export class Tube {
   constructor(o) {
     Object.assign(this, { cols: 40, rows: 18, pinRows: 1, memory: 0.02, drag: 0.985, mass: 1 }, o);
@@ -41,6 +51,7 @@ export class Tube {
         this.P.push(r.clone());
         this.Q.push(r.clone());
       }
+    if (this.joint) this.R2 = this.R.map((r) => r.clone().add(this.joint.off));
     const E = (this.E = []),
       id = (i, j) => j * cols + ((i + cols) % cols),
       add = (x, y, k) => E.push([x, y, this.R[x].distanceTo(this.R[y]), k]);
@@ -53,7 +64,7 @@ export class Tube {
         }
         add(id(i, j), id(i + 1, j), 0.9);
         if (j < rows - 2) add(id(i, j), id(i, j + 2), 0.25);
-        add(id(i, j), id(i + 2, j), 0.12);
+        add(id(i, j), id(i + 2, j), this.round ?? 0.12);
       }
     const g = (this.geo = new THREE.BufferGeometry()),
       N = (cols + 1) * rows;
@@ -85,6 +96,13 @@ export class Tube {
       this.Q[i].copy(this.P[i]);
     });
   }
+  // where point i would be if the cloth were stiff
+  goal(i, out) {
+    out.copy(this.R[i]).applyMatrix4(this.bone.matrixWorld);
+    if (!this.joint) return out;
+    const k = this.joint.at(((i / this.cols) | 0) / (this.rows - 1));
+    return k > 0 ? out.lerp(c.copy(this.R2[i]).applyMatrix4(this.joint.bone.matrixWorld), k) : out;
+  }
   step(dt, t, caps) {
     const { P, Q, R, E, cols } = this,
       h = dt / SUB,
@@ -103,14 +121,14 @@ export class Tube {
           continue;
         }
         old.copy(p);
-        wind(p, t, w).multiplyScalar(this.mass);
+        wind(p, t, w, Z).multiplyScalar(this.mass);
         p.x += (p.x - Q[i].x) * this.drag + w.x * h * h;
         p.y += (p.y - Q[i].y) * this.drag + (G + w.y) * h * h;
         p.z += (p.z - Q[i].z) * this.drag + w.z * h * h;
         Q[i].copy(old);
         if (this.memory) {
-          tgt.copy(R[i]).applyMatrix4(M);
-          p.lerp(tgt, this.memory * (1 - 0.6 * (j / this.rows)));
+          const q = j / this.rows;
+          p.lerp(this.goal(i, tgt), this.memory * (1 - 0.6 * q) + (this.hold ?? 0) * Math.max(0, 1 - q * 2.2));
         }
       }
       for (let it = 0; it < 4; it++) {
@@ -241,7 +259,7 @@ export class Strands {
             continue;
           }
           old.copy(p);
-          wind(p, t + l.base * 0.013, w).multiplyScalar(this.mass);
+          wind(p, t + l.base * 0.013, w, Z).multiplyScalar(this.mass);
           p.x += (p.x - l.Q[i].x) * this.drag + w.x * h * h;
           p.y += (p.y - l.Q[i].y) * this.drag + (G + w.y) * h * h;
           p.z += (p.z - l.Q[i].z) * this.drag + w.z * h * h;
@@ -264,6 +282,25 @@ export class Strands {
           }
         for (let i = 1; i < l.n; i++) for (const C of caps) capsulePush(l.P[i], C);
       }
+    if (this.clump) this.gather(Z);
+  }
+  // gather: the locks of one tail stay one mass: none strays further from the middle than the tail is wide there
+  gather(Z) {
+    const L = this.L,
+      n = L[0].n,
+      m = V(),
+      d = V();
+    for (let i = 1; i < n; i++) {
+      m.set(0, 0, 0);
+      for (const l of L) m.add(l.P[Math.min(i, l.n - 1)]);
+      m.multiplyScalar(1 / L.length);
+      const R = this.clump * Z * (0.5 + 0.9 * Math.sin((Math.PI * i) / n));
+      for (const l of L) {
+        if (i >= l.n) continue;
+        const D = d.copy(l.P[i]).sub(m).length();
+        if (D > R) l.P[i].addScaledVector(d, (R / D - 1) * 0.6);
+      }
+    }
   }
   write() {
     const M = new THREE.Matrix3().setFromMatrix4(this.bone.matrixWorld),

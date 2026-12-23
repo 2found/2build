@@ -6,6 +6,7 @@ import { toon, inked, recolour, draw, col } from "./toon.js";
 import { Strands } from "./cloth.js";
 import { Garments, SIDES } from "./garments.js";
 import { alive, blendKeys } from "./act.js";
+import { shine, edge, flatFace, markFace, fringeMat } from "./cel.js";
 
 const FINGERS = ["Index", "Middle", "Ring", "Little"];
 // one number per finger (index, middle, ring, little, thumb): 0 straight, 1 closed
@@ -57,6 +58,16 @@ export function mixPose(a, b, k) {
   return o;
 }
 
+// the triangles of g that lie wholly above height y
+const above = (g, y) => {
+  const P = g.attributes.position,
+    ix = [];
+  for (let i = 0; i < g.index.count; i += 3) {
+    const t = [0, 1, 2].map((k) => g.index.getX(i + k));
+    if (t.every((j) => P.getY(j) > y)) ix.push(...t);
+  }
+  return ix;
+};
 export async function loadVRM(url) {
   const L = new GLTFLoader();
   L.register((p) => new VRMLoaderPlugin(p));
@@ -108,7 +119,7 @@ export class Char extends Garments {
     vrm.scene.traverse((o) => {
       if (o.isMesh) o.frustumCulled = false;
     });
-    if (spec.age) this.grow(spec.age);
+    if (spec.age || spec.narrow || spec.browTilt) this.grow(spec.age || 0);
     this.dress();
     if (spec.scale) this.root.scale.setScalar(spec.scale);
   }
@@ -117,14 +128,22 @@ export class Char extends Garments {
     const eye = this.H.getRawBoneNode("leftEye")?.getWorldPosition(V()).y;
     if (!eye) return;
     const E = 0.02,
-      sq = 1 - 0.16 * k,
+      sq = 1 - 0.16 * k - (this.spec.narrow || 0),
+      tilt = this.spec.browTilt || 0, // > 0: the brows come down toward the nose
       done = new Set();
     this.vrm.scene.traverse((o) => {
       if (!o.isMesh || !/Face|Eye|Mouth/.test([].concat(o.material)[0].name)) return;
       const P = o.geometry.attributes.position;
       if (done.has(P)) return;
       done.add(P);
+      // the face's parts may share one set of points, so the brows are found by the triangles that draw them
+      const brows = new Set();
+      this.vrm.scene.traverse((q) => {
+        if (!q.isMesh || q.geometry.attributes.position !== P || !/Brow/.test([].concat(q.material)[0].name)) return;
+        for (let k = 0; k < q.geometry.index.count; k++) brows.add(q.geometry.index.getX(k));
+      });
       for (let i = 0; i < P.count; i++) {
+        if (brows.has(i)) P.setY(i, P.getY(i) + tilt * (Math.abs(P.getX(i)) - 0.034) - 0.004 * Math.min(1, tilt * 4));
         const d = P.getY(i) - eye,
           y = d > 0.06 ? d : d > E ? lerp(E * sq, 0.06, (d - E) / (0.06 - E)) : d > -E ? d * sq : -E * sq + (d + E) * (1 + 0.17 * k);
         P.setY(i, eye + y);
@@ -146,7 +165,7 @@ export class Char extends Garments {
       r = this.rest;
     let body = null;
     const tris = [];
-    const hide = new RegExp("CLOTH" + (S.hide ? "|" + S.hide : ""));
+    const hide = new RegExp("CLOTH|" + (S.bald ? "HairBack" : "CLOTH") + (S.hide ? "|" + S.hide : ""));
     this.hairs = [];
     vs.traverse((o) => {
       if (!o.isMesh) return;
@@ -193,7 +212,7 @@ export class Char extends Garments {
     const arm = (q) => Math.abs(q.x) > shX + 0.02 && q.y > hipY + 0.2;
     // skin that stays: head, neck, hands
     const keepSkin = part((q) =>
-      arm(q) ? Math.abs(q.x) > wristX - 0.03 : q.y > neckY - 0.045 && Math.abs(q.x) < (q.y < neckY + 0.02 ? 0.056 : 0.12),
+      arm(q) ? Math.abs(q.x) > wristX - 0.085 : q.y > neckY - 0.045 && Math.abs(q.x) < (q.y < neckY + 0.02 ? 0.056 : 0.12),
     );
     this.skins.forEach((o, i) => {
       if (i) o.visible = false;
@@ -223,6 +242,8 @@ export class Char extends Garments {
     this.relax(this.torso.geometry, O.relax ?? 14, O.bulk || 0);
     this.probe = new THREE.Mesh(this.torso.geometry.clone(), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
     this.ray = new THREE.Raycaster(); // the whole trunk: vee() takes the V out of the robe
+    // the belt and skirt were measured on the whole trunk; what is drawn stops under the belt, or it shows through the skirt
+    this.torso.geometry.setIndex(above(this.torso.geometry, hipY + (O.waist ?? 0.1) - 0.045));
     this.vee(this.torso.geometry, O);
     vs.add(inked(this.torso, O.ink));
     const legs = part((q) => !arm(q) && q.y <= hipY - 0.02 && q.y > ankY - 0.03);
@@ -254,6 +275,58 @@ export class Char extends Garments {
     for (const m of [sk.material, ...this.mats(/FACE|SKIN/)])
       if (m.shadeColorFactor && !m.isOutline && S.skinShade) m.shadeColorFactor = col(S.skinShade);
     this.recolours(S);
+    this.draw(S);
+  }
+  // draw: how the face and hair take light (cel.js)
+  draw(S) {
+    const c = this.rest.head.clone().add(V(0, 0.07, 0.0)),
+      done = new Set();
+    this.fringe = [];
+    this.vrm.scene.traverse((o) => {
+      if (!o.isMesh || !o.visible) return;
+      const m = [].concat(o.material)[0];
+      if (/Face_00_SKIN/.test(m.name) && !done.has(o.geometry.attributes.normal)) {
+        done.add(o.geometry.attributes.normal);
+        flatFace(o.geometry, c, S.flat ?? 0.6);
+      }
+    });
+    for (const m of this.mats(/FACE|SKIN/))
+      if (!m.isOutline && m.shadingToonyFactor != null) {
+        m.shadingToonyFactor = 0.97;
+        m.shadingShiftFactor = /Face/.test(m.name) ? 0.12 : -0.02;
+        if (/Face_00_SKIN/.test(m.name)) markFace(m);
+      }
+    // the base's own soft rim and matcap burn white under bloom: the light behind is edge()'s hard one
+    for (const m of this.mats(/./)) {
+      if (m.isOutline || !m.parametricRimColorFactor) continue;
+      m.parametricRimColorFactor = col("#000");
+      if (m.matcapFactor) m.matcapFactor = col("#000");
+      if (/SKIN|HAIR/.test(m.name)) edge(m, /SKIN/.test(m.name) ? 0.7 : 0.45, 1.3);
+      else if (/EYE|FACE/.test(m.name)) edge(m, 0, 1.3);
+    }
+    for (const m of this.mats(/HAIR/)) if (!m.isOutline) shine(m, { center: c, color: S.hair?.shine });
+    for (const o of this.hairs) {
+      if (!o.visible) continue;
+      const m = fringeMat(S.fringe || "#c9a0b4"),
+        k = new THREE.SkinnedMesh(o.geometry, m);
+      k.bind(o.skeleton, o.bindMatrix);
+      k.frustumCulled = false;
+      k.renderOrder = 5;
+      o.parent.add(k);
+      this.fringe.push(m);
+    }
+  }
+  // what throws and takes a shadow. The face takes none from the map: only its fringe's (cel.js)
+  shadows() {
+    const go = (r) =>
+      r.traverse((o) => {
+        const m = o.isMesh && [].concat(o.material)[0];
+        if (!m || m.side === THREE.BackSide || m.isOutline || m.isShaderMaterial === undefined || m.blending !== THREE.NormalBlending) return;
+        o.castShadow = !/Eye|Brow|Mouth/.test(m.name);
+        o.receiveShadow = !/FACE|Face|Eye/.test(m.name);
+      });
+    go(this.root);
+    go(this.world);
   }
   recolours(S) {
     const swap = (re, stops, extra) => {
@@ -277,9 +350,26 @@ export class Char extends Garments {
         }
     }
     if (S.iris) swap(/EyeIris/, S.iris);
+    if (S.browW) this.brows(S.browW);
     if (S.brow) swap(/FaceBrow/, S.brow);
     if (S.lash) swap(/Eyelash|Eyeline/, S.lash);
     if (S.face) swap(/Face_00_SKIN/, null, S.face);
+  }
+  // brows(px): the brow texture printed again a few pixels up and down: one heavy stroke in place of a hair-thin line
+  brows(px) {
+    const seen = new Map();
+    for (const m of this.mats(/FaceBrow/)) {
+      if (!m.map) continue;
+      if (!seen.has(m.map.uuid)) {
+        const im = m.map.image;
+        seen.set(
+          m.map.uuid,
+          draw(im.width, im.height, (x) => { for (let d = -px; d <= px; d += 1) x.drawImage(im, d * 0.4, d); }, m.map.flipY),
+        );
+      }
+      m.map = m.shadeMultiplyTexture = seen.get(m.map.uuid);
+      m.needsUpdate = true;
+    }
   }
   // shell(tris, offset, mat, inset): the body's own triangles pushed out along their normals: a garment that already follows every joint
   shell(tris, off, mat, inset) {
@@ -380,23 +470,30 @@ export class Char extends Garments {
   addLocks(fn) {
     const L = fn(this.rest, this);
     for (const q of L) {
+      if (q.cap) {
+        const m = new THREE.Mesh(q.cap, shine(toon({ color: q.color, shade: q.shade }), { center: V(0, 0.07, 0), color: this.spec.hair?.shine }));
+        this.attach("head", inked(m, this.spec.outfit.ink));
+        continue;
+      }
       const s = new Strands({
         bone: this.J[q.bone || "head"],
         mat: q.mat || toon({ color: q.color, shade: q.shade, toony: 0.9, rim: q.rim, map: q.map }),
         ink: this.spec.outfit.ink,
         mass: q.mass ?? 0.7,
+        clump: q.clump,
         locks: q.locks.map((l) => {
           const o = this.rest[q.bone || "head"];
           return { ...l, at: l.at.clone().sub(o), path: l.path && l.path.map((p) => p.clone().sub(o)) };
         }),
       });
       s.caps = q.caps || "upper";
+      if (!q.mat) shine(s.mesh.material, { color: q.shine ?? this.spec.hair?.shine, at: q.at });
       this.sims.push(s);
       this.world.add(s.mesh);
     }
   }
-  // skull(d): how far the head's surface is from its centre in direction d (mesh frame: -z is the face)
-  skull(d) {
+  // skull(d): how far the head's surface is from its centre in direction d (mesh frame: -z is the face); near = how narrow a cone it looks down
+  skull(d, near = 0.975) {
     if (!this.headPts) {
       this.headC = this.rest.head.clone().add(V(0, 0.095, 0));
       this.headPts = [];
@@ -416,9 +513,9 @@ export class Char extends Garments {
     let r = 0;
     for (const p of this.headPts) {
       const L = p.length();
-      if (p.dot(d) / L > 0.975 && L > r) r = L;
+      if (p.dot(d) / L > near && L > r) r = L;
     }
-    return r || 0.1;
+    return r || (near > 0.975 ? this.skull(d) : 0.1);
   }
   attach(bone, obj, at = [0, 0, 0], rot = [0, 0, 0]) {
     const g = new THREE.Group();
@@ -524,9 +621,11 @@ export class Char extends Garments {
           ["Distal", 60],
         ].forEach(([j, m]) => this.setE(side + f + j, [0, 0, -s * m * cur[i]])),
       );
-      this.setE(side + "ThumbProximal", [0, -s * 38 * cur[4], 0]);
-      this.setE(side + "ThumbDistal", [0, -s * 55 * cur[4], 0]);
-      this.setE(side + "ThumbMetacarpal", [cur[4] * 22, -s * 18 * cur[4], 0]);
+      // the thumb folds toward the fingers and under the palm; even at rest it lies along the hand (straight out it reads as a thumbs-up)
+      const th = cur[4];
+      this.setE(side + "ThumbMetacarpal", [-6 - 24 * th, s * (16 + 14 * th), 0]);
+      this.setE(side + "ThumbProximal", [-10 * th, s * (8 + 34 * th), 0]);
+      this.setE(side + "ThumbDistal", [0, s * (6 + 50 * th), 0]);
       const ft = p[S + "t"],
         ank = this.rest.leftFoot.y,
         yaw = rad(p[S + "y"][0]),
@@ -577,8 +676,8 @@ export class Char extends Garments {
       hd = w("head"),
       up = V(0, 0.09 * k, 0).applyQuaternion(this.J.head.getWorldQuaternion(new THREE.Quaternion()));
     const toe = (s) => V(0, -0.05 * k, -0.15 * k).applyQuaternion(this.J[s + "Foot"].getWorldQuaternion(new THREE.Quaternion())).add(w(s + "Foot"));
-    const L = (s) => [C(w(s + "UpperLeg"), w(s + "LowerLeg"), 0.105, 0.075), C(w(s + "LowerLeg"), w(s + "Foot"), 0.09, 0.09), C(w(s + "Foot"), toe(s), 0.085, 0.06)];
-    out.legs = [...L("left"), ...L("right"), C(hp.clone().sub(V(0, 0.06 * k, 0)), hp.clone().add(V(0, 0.02 * k, 0)), 0.15)];
+    const L = (s) => [C(w(s + "UpperLeg"), w(s + "LowerLeg"), 0.08, 0.085), C(w(s + "LowerLeg"), w(s + "Foot"), 0.09, 0.09), C(w(s + "Foot"), toe(s), 0.085, 0.06)];
+    out.legs = [...L("left"), ...L("right"), C(hp.clone().sub(V(0, 0.1 * k, 0)), hp.clone().add(V(0, 0.03 * k, 0)), 0.142, 0.118)];
     for (const s of SIDES)
       out[s + "Arm"] = [C(w(s + "UpperArm"), w(s + "LowerArm"), 0.05, 0.046), C(w(s + "LowerArm"), w(s + "Hand"), 0.046, 0.036)];
     const torso = [C(hp, ch, 0.125, 0.125), C(ch, nk, 0.12, 0.075), C(w("leftUpperArm"), w("rightUpperArm"), 0.07)];

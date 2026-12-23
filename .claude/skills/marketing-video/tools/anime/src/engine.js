@@ -2,6 +2,7 @@
 import { THREE, V } from "./lib.js";
 import { Post } from "./post.js";
 import { WIND } from "./cloth.js";
+import { Shadows } from "./cel.js";
 export function runFilm(film) {
   const W = film.W || 1080,
     H = film.H || 1920,
@@ -22,10 +23,10 @@ export function runFilm(film) {
     fps,
     shots: Object.fromEntries(Object.entries(film.shots).map(([k, s]) => [k, s.dur])),
     async load(id, t0 = 0) {
-      Object.assign(WIND, { k: 0, gust: 0.5 }).dir.set(1, 0, 0); // one shot's gale does not blow in the next
+      Object.assign(WIND, { k: 1.2, gust: 0.5, wave: 0.8 }).dir.set(1, 0, 0); // one shot's gale does not blow in the next
       const S = film.shots[id],
         b = await S.build({ THREE, V, W, H, R });
-      cur = { S, b, i: Math.round(t0 * fps) - 1, body: -1 };
+      cur = { S, b, i: Math.round(t0 * fps) - 1, body: -1, sh: new Shadows(R, b.scene, b.chars || [], b.shadow) };
       for (const c of b.chars || []) {
         b.scene.add(c.root);
         b.scene.add(c.world);
@@ -47,6 +48,8 @@ export function runFilm(film) {
         b.update?.(t, 1 / fps);
       }
       const t = i / fps;
+      b.camera.updateMatrixWorld(true);
+      cur.sh.fit(b.camera);
       if (b.before) b.before(R, t);
       post.render(b.scene, b.camera, b.grade ? b.grade(t) : {}, t);
     },
