@@ -35,6 +35,29 @@ What is specific here:
 - A glow washes out on paper: keep it for dark plates, and use ink on paper
   (lines, solid shapes).
 
+### The motion bar
+The owner set the smoothness of the 3D anime engine as the floor for every
+look (2026-12-24). The engine does all of this by itself
+([07-anime](07-anime.md)); any other look builds it in.
+- **It moves in its own joints.** A picture that is panned, zoomed or slid
+  does not count as animation. A flat figure has at least a head, a torso,
+  two-part arms and eyes that move apart.
+- **Parts arrive one after another.** The eyes and head lead, the hips
+  follow, then the chest, the hand, the wrist, the fingers, over about
+  0.25 s in all. A body whose parts all start and stop together is a puppet.
+- **A move leans back, passes its mark and settles**: about 5% back, 4%
+  past, in one ease. A blow drops the lean and lands in 0.15 s. A hand
+  travels on an arc round the shoulder, not on a straight line.
+- **Loose things follow later**: hair, cloth, a tail, a strap, a
+  shadow, a card's corner. They are still moving when the body has stopped.
+- **The camera moves on every frame**, even when the bodies are held on twos,
+  and near, middle and far shift by different amounts.
+- **Nothing alive freezes.** Breath, a blink, a glance, drifting dust. A
+  freeze is a choice at an impact and lasts under 0.2 s.
+- **Measure it** on the export:
+  `ffmpeg -i out.mp4 -vf freezedetect=n=0.0005:d=0.25 -f null -`. Every
+  freeze it prints is one you meant, or a fault.
+
 ### Poses
 Most frames of a short are held poses, and code draws a straight, mirrored
 figure unless told otherwise. Check each pose filled in black: the action

@@ -2,6 +2,14 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.147.0 — 2026-12-24
+
+- **marketing-video: 3D cel-shaded anime, drawn in code, is the default look.** The new engine in `tools/anime` gives figures in simulated cloth and hair, hard-edged shadows, real camera moves, weather and impact frames. It renders on this machine with a headless Chrome and ffmpeg; no picture is generated. The first run downloads pinned packages and CC0 base figures into `~/.cache/mvf/anime` and checks each figure's hash. A brief or a channel brand that names another look still gets it.
+- marketing-video: the motion of that look is the floor for every other one. `07-craft.md` has the motion bar.
+- **marketing-video: a character viewers already know from a series keeps that design.** Hair, brows, eyes, clothes and props follow the series; the figure is still built in code, and stills of the series are for looking only.
+- marketing-video: wardrobe for that rule. Drawn brows, smaller eyes and a squarer jaw, untidy swept hair, sleeves gathered at the wrist, bound forearms, skirts in layers and slit at the front, a rope or strap across the chest.
+- Upgrade: nothing to change in existing videos. A project that wants its old look names it in the brief.
+
 ## 1.146.0 — 2026-12-23
 
 - **skills: every pinned subagent names its effort.** Opus and Sonnet 5.6 default to `medium`, so review and QA subagents had silently dropped a level. review-pr's correctness finder and verifier run at `high`, its cleanup finder and the QA executor at `medium`.

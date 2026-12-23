@@ -26,7 +26,8 @@ ffmpeg and a headless Chrome (Playwright's or HyperFrames', or `MVF_CHROME`).
    into `cuts.json` (each shot's length and the words said in it) and into
    `direction.json` (each shot a `{video, at}`). Poses, impacts and mouths then
    land on words, and a re-voice moves them all.
-2. **Cast sheet.** Dress each figure and look at it full, bust, face and back
+2. **Cast sheet.** A character viewers already know from a film or a series
+   keeps that design ([below](#a-known-character-keeps-its-known-look)). Dress each figure and look at it full, bust, face and back
    before any shot. A collar or hair fault repeats in every shot after it.
 3. **Every shot as a still**, two or three times each, on contact sheets.
    Staging is fixed here: a still costs a second, a clip a minute.
@@ -47,10 +48,10 @@ runFilm({ W: 1080, H: 1920, fps: 24, shots: { s01: { dur: 2.4, async build() {
 ```
 | File | What it holds |
 | --- | --- |
-| `char.js`, `garments.js` | the figure: `Char.make(url, spec)`, `pose`, `STAND`, `HANDS`, `blink`; robe, collar, belt, skirt, sleeves |
+| `char.js`, `garments.js`, `wear.js` | the figure: `Char.make(url, spec)`, `pose`, `STAND`, `HANDS`, `blink`; robe, collar, belt, skirts, sleeves; drawn brows, bound forearms, a rope or strap across the chest |
 | `act.js` | what makes a pose act: `LAG`, the `act` ease, `alive`, `walk` |
 | `cel.js` | the two-tone light: shadows a figure casts on itself, the fringe's shadow on the forehead, the band of light on hair, the hard line of light behind; on by itself |
-| `hair.js`, `cloth.js`, `folds.js` | ponytail, back hair, combed-up hair with a clean hairline, a parting, topknot, beard; the cloth and hair simulation, `WIND`; painted folds |
+| `hair.js`, `cloth.js`, `folds.js` | ponytail, back hair, combed-up hair with a clean hairline, a parting, untidy hair swept past the ears, topknot, beard; the cloth and hair simulation, `WIND`; painted folds |
 | `env.js` | sky, wet ground with reflections, temple hall, lanterns, karst peaks, mist, rain |
 | `fx.js` | swords, swarms, ribbons, lightning, shock rings, a cage of light, debris, focus lines, slashes |
 | `post.js` | focus blur, bloom, colour gradients over the frame, impact frames (`invert`, `mono`, `white`), radial blur |
@@ -62,11 +63,17 @@ runFilm({ W: 1080, H: 1920, fps: 24, shots: { s01: { dur: 2.4, async build() {
   on arcs. Name `"out5"` or `"snap"` for a blow. A figure at rest breathes,
   shifts and glances: `char.life` is 0 for a statue, 1 by default, up to 2
   for someone tired or drunk.
+- `outfit.skirt` is one layer or a list, inner first; `open` (0 to 0.4) slits
+  a layer down the front, so give it `pants` and `bootTop`. `sleeve.puff` is the
+  wrist radius a full sleeve is gathered to, and `bracer` binds the forearm
+  below it. A short or open layer needs `memory: 0.07` or a gust turns it inside out.
 - `char.over = (p, t) => walk(p, t, { period, stride })` walks. The root must
   travel `4 * stride / period` metres a second, or the feet slide.
 - `spec.age` (0 to 1.5) narrows the eyes and lengthens the jaw, so a young
   base plays a grown man. `narrow` (0 to 0.3) and `browTilt` (0 to 0.4) make a
-  stern face, `browW` (pixels) a heavy brow. With hair combed up (`updo`), set
+  stern face, `browW` (pixels) a heavy brow. `eye` (0 to 0.2) makes smaller
+  eyes and `jaw` (0 to 0.15) a squarer jaw, for a face nearer to life;
+  `browDraw: { w, rise, arch, y }` paints new brows, thick and straight if asked. With hair combed up (`updo`), set
   `bald: true` so the base's own ragged hairline goes. `root.scale` makes a giant: cloth, hair and
   collisions grow with it.
 - **The key is the first `DirectionalLight` in the scene.** Shadows and the
@@ -91,6 +98,24 @@ collection are marked "Other". The base gives a face, hands and a skeleton;
 the clothes, hair, colours, wrinkles and props are yours, so two figures from
 one base do not look alike. Keep each character's dress function with the
 channel's brand files and import it from every episode.
+
+## A known character keeps its known look
+Viewers of an adaptation already carry the hero's face from its series, and a
+new design reads as a stranger or as a mistake (owner, 2026-12-24). So before
+dressing one:
+1. Find two or three stills of the series' design: a face close up, a full
+   figure, a side. Write down what a viewer would name: the hairline and
+   parting, how the hair is tied, the brow's weight and angle, the eye's width
+   and colour, facial hair, each layer of clothing, what is worn or carried.
+2. Build those in code, in this order: hair silhouette, brows, eyes, facial
+   hair, clothes, props. The first three decide whether the character is
+   recognised at phone size.
+3. Put the cast sheet beside the stills and name what still differs. Ask for
+   the name from someone who knows the series and was not told, when you can.
+
+The stills are for looking only. They never enter the video, a texture or the
+repository, and no pose or composition is traced from one. Invent a design
+only for a character who has none on screen.
 
 ## What makes it read as anime (learned on Kiếm Lai ep 7, 2026-12-24)
 - **Faces by part.** The ready-made `angry` and `surprised` also open the
@@ -141,8 +166,8 @@ channel's brand files and import it from every episode.
   was: rags, a cracked plate, the weapon.
 
 ## Limits
-- Faces come from the base's face shape: `age`, brows, folds and a beard
-  carry it some way, and a round young face stays a little young.
+- Faces come from the base's face shape: `age`, `eye`, `jaw`, brows, folds and
+  a beard carry it some way, and a round young face stays a little young.
 - Cloth passes through itself in fast turns; cut before it shows. A long walk
   shows the trousers at the front of the robe: frame it above the knee.
 - An inked outline does not follow an `InstancedMesh`: every copy is drawn at

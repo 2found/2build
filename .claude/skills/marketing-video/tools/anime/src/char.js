@@ -1,5 +1,5 @@
 // char.js: a VRM figure dressed in code (garments.js) over shells of its own body, with simulated hair, posed by IK.
-import { THREE, V, rad, clamp, lerp, hash } from "./lib.js";
+import { THREE, V, rad, clamp, lerp, hash, smooth } from "./lib.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin } from "@pixiv/three-vrm";
 import { toon, inked, recolour, draw, col } from "./toon.js";
@@ -7,6 +7,7 @@ import { Strands } from "./cloth.js";
 import { Garments, SIDES } from "./garments.js";
 import { alive, blendKeys } from "./act.js";
 import { shine, edge, flatFace, markFace, fringeMat } from "./cel.js";
+import { drawBrows } from "./wear.js";
 
 const FINGERS = ["Index", "Middle", "Ring", "Little"];
 // one number per finger (index, middle, ring, little, thumb): 0 straight, 1 closed
@@ -58,13 +59,13 @@ export function mixPose(a, b, k) {
   return o;
 }
 
-// the triangles of g that lie wholly above height y
-const above = (g, y) => {
+// the triangles of g that lie wholly above height y and within x of the middle
+const above = (g, y, x = 9) => {
   const P = g.attributes.position,
     ix = [];
   for (let i = 0; i < g.index.count; i += 3) {
     const t = [0, 1, 2].map((k) => g.index.getX(i + k));
-    if (t.every((j) => P.getY(j) > y)) ix.push(...t);
+    if (t.every((j) => P.getY(j) > y && Math.abs(P.getX(j)) < x)) ix.push(...t);
   }
   return ix;
 };
@@ -119,7 +120,7 @@ export class Char extends Garments {
     vrm.scene.traverse((o) => {
       if (o.isMesh) o.frustumCulled = false;
     });
-    if (spec.age || spec.narrow || spec.browTilt) this.grow(spec.age || 0);
+    if (spec.age || spec.narrow || spec.browTilt || spec.jaw || spec.eye) this.grow(spec.age || 0);
     this.dress();
     if (spec.scale) this.root.scale.setScalar(spec.scale);
   }
@@ -129,6 +130,8 @@ export class Char extends Garments {
     if (!eye) return;
     const E = 0.02,
       sq = 1 - 0.16 * k - (this.spec.narrow || 0),
+      { jaw = 0, eye: small = 0 } = this.spec, // jaw > 0: a squarer jaw; eye > 0: smaller eyes, for a face nearer to life
+      ex = Math.abs(this.H.getRawBoneNode("leftEye").getWorldPosition(V()).x),
       tilt = this.spec.browTilt || 0, // > 0: the brows come down toward the nose
       done = new Set();
     this.vrm.scene.traverse((o) => {
@@ -144,10 +147,17 @@ export class Char extends Garments {
       });
       for (let i = 0; i < P.count; i++) {
         if (brows.has(i)) P.setY(i, P.getY(i) + tilt * (Math.abs(P.getX(i)) - 0.034) - 0.004 * Math.min(1, tilt * 4));
+        if (small) {
+          const x = Math.abs(P.getX(i)) - ex,
+            y = P.getY(i) - eye,
+            f = small * (1 - smooth(0.02, 0.036, Math.hypot(x, y)));
+          P.setX(i, P.getX(i) - Math.sign(P.getX(i)) * x * f);
+          P.setY(i, P.getY(i) - y * f);
+        }
         const d = P.getY(i) - eye,
           y = d > 0.06 ? d : d > E ? lerp(E * sq, 0.06, (d - E) / (0.06 - E)) : d > -E ? d * sq : -E * sq + (d + E) * (1 + 0.17 * k);
         P.setY(i, eye + y);
-        P.setX(i, P.getX(i) * (1 - 0.075 * k * clamp((-d - 0.015) / 0.06)));
+        P.setX(i, P.getX(i) * (1 - 0.075 * k * clamp((-d - 0.015) / 0.06) + jaw * smooth(-0.03, -0.075, d)));
       }
       P.needsUpdate = true;
     });
@@ -240,10 +250,12 @@ export class Char extends Garments {
       Object.assign((p) => (p.y < hipY + 0.02 ? 0.006 : 0), { top: neckY - 0.012 }),
     );
     this.relax(this.torso.geometry, O.relax ?? 14, O.bulk || 0);
+    this.flatUV(this.torso.geometry);
     this.probe = new THREE.Mesh(this.torso.geometry.clone(), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
     this.ray = new THREE.Raycaster(); // the whole trunk: vee() takes the V out of the robe
     // the belt and skirt were measured on the whole trunk; what is drawn stops under the belt, or it shows through the skirt
-    this.torso.geometry.setIndex(above(this.torso.geometry, hipY + (O.waist ?? 0.1) - 0.045));
+    // under a gathered sleeve there is no second arm of robe cloth to poke through it
+    this.torso.geometry.setIndex(above(this.torso.geometry, hipY + (O.waist ?? 0.1) - 0.045, O.sleeve?.puff ? lerp(shX, wristX, 0.16) : 9));
     this.vee(this.torso.geometry, O);
     vs.add(inked(this.torso, O.ink));
     const legs = part((q) => !arm(q) && q.y <= hipY - 0.02 && q.y > ankY - 0.03);
@@ -260,7 +272,7 @@ export class Char extends Garments {
         O.ink,
       ),
     );
-    const feet = part((q) => q.y <= ankY + 0.09 && !arm(q));
+    const feet = part((q) => q.y <= (O.bootTop ?? ankY + 0.09) && !arm(q));
     vs.add(
       inked(
         this.shell(feet, () => 0.013, toon(O.boots || { color: "#23222c", shade: "#12111a" })),
@@ -271,6 +283,8 @@ export class Char extends Garments {
     this.belt(O);
     this.skirt(O);
     this.sleeves(O);
+    this.bracers(O);
+    this.sash(O);
     if (S.locks) this.addLocks(S.locks);
     for (const m of [sk.material, ...this.mats(/FACE|SKIN/)])
       if (m.shadeColorFactor && !m.isOutline && S.skinShade) m.shadeColorFactor = col(S.skinShade);
@@ -351,6 +365,7 @@ export class Char extends Garments {
     }
     if (S.iris) swap(/EyeIris/, S.iris);
     if (S.browW) this.brows(S.browW);
+    if (S.browDraw) drawBrows(this.mats(/FaceBrow/), S.browDraw);
     if (S.brow) swap(/FaceBrow/, S.brow);
     if (S.lash) swap(/Eyelash|Eyeline/, S.lash);
     if (S.face) swap(/Face_00_SKIN/, null, S.face);
@@ -397,11 +412,7 @@ export class Char extends Garments {
       p.addScaledVector(q, off(p) - (inset ? inset(p) : 0));
       A.position.setXYZ(i, p.x, p.y, p.z);
     }
-    if (mat && mat.map) {
-      const y0 = this.dim.hipY - 0.1,
-        y1 = this.dim.neckY + 0.05;
-      for (let i = 0; i < n; i++) A.uv.setXY(i, 0.5 - A.position.getX(i) / 0.62, (A.position.getY(i) - y0) / (y1 - y0));
-    }
+    if (mat && mat.map) this.flatUV(g);
     if (inset && inset.top)
       for (let i = 0; i < n; i++) if (A.position.getY(i) > inset.top && Math.abs(A.position.getX(i)) < 0.09) A.position.setY(i, inset.top);
     g.setIndex(ix);
@@ -409,6 +420,13 @@ export class Char extends Garments {
     m.bind(this.body.skeleton, this.body.bindMatrix);
     m.frustumCulled = false;
     return m;
+  }
+  // the painted cloth is laid on from the front; again after relax(), or its folds crack along the triangles that moved
+  flatUV(g) {
+    const P = g.attributes.position,
+      y0 = this.dim.hipY - 0.1,
+      y1 = this.dim.neckY + 0.05;
+    for (let i = 0; i < P.count; i++) g.attributes.uv.setXY(i, 0.5 - P.getX(i) / 0.62, (P.getY(i) - y0) / (y1 - y0));
   }
   // relax: a garment bridges the body's hollows, so the trunk is smoothed (seam copies move together) and let out a little
   relax(g, n, bulk) {

@@ -60,6 +60,11 @@ class Direction(unittest.TestCase):
         self.assertIn("mvk-shown", dirn._fx_html(f))
         self.assertFalse(codes(rep, "D11"), rep.items)
 
+    def test_shown_html_is_on_screen_at_frame_zero_too(self):
+        d = {"beats": {"B01": {**shot(), "fx": [{"type": "html", "html": "<b>Kiếm nào?</b>", "shown": True, "at": "start"}]}, "B02": shot()}}
+        p, _ = self.check(d)
+        self.assertIn("mvk-raw mvk-shown", dirn._fx_html(p["beats"]["B01"]["spec"]["fx"][0]))
+
     def test_hook_line_not_shown_at_frame_zero_warns(self):
         _, rep = self.check({"beats": {"B01": {**shot(), "fx": [{"type": "slam", "text": "đập *vỡ*", "at": "start"}]},
                                        "B02": shot()}})

@@ -13,7 +13,7 @@ export const tail = (o) => (r) => {
     L.push({
       at: top.clone().add(V(Math.sin(a) * 0.014 * q, 0.012, Math.cos(a) * 0.014 * q)),
       dir: V(Math.sin(a) * 0.42 * q, 0.7, 0.75 + Math.cos(a) * 0.3 * q),
-      bend: V(0, -3.4, 0.35),
+      bend: V(0, o.bend ?? -3.4, 0.35),
       side: V(1, 0, 0),
       len: (o.len || 0.5) * (0.72 + 0.36 * hash(i + 3)),
       w: (o.w || 0.02) * (0.7 + 0.6 * hash(i + 9)),
@@ -94,50 +94,21 @@ export const updo = (o) => (r, C) => {
   }
   return [{ cap: cap(C, o.line ?? 40), color: o.color, shade: o.shade }, { locks: L, color: o.color, shade: o.shade, rim: o.rim, caps: "none" }];
 };
-// parted: a parting at the hairline, broad locks swept out over the brow and down past the ears. o.part shifts it to a side (-1..1)
-// o.wisps adds that many loose strands over the forehead
-export const parted = (o) => (r, C) => {
-  C.skull(V(0, 1, 0));
+// a point `off` above the skull at az, el degrees (0 = the face), the parting's shift added
+const around = (C, px) => (az, el, off) => {
+  const a = (az * Math.PI) / 180,
+    e = (el * Math.PI) / 180,
+    d = V(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
+  return C.headC
+    .clone()
+    .addScaledVector(d, Math.min(C.skull(d), 0.104) + off) // an ear is not the skull
+    .add(V(px, 0, 0));
+};
+// wisps: thin strands let down over the brow, short in the middle; a bare forehead under combed hair reads as a doll. parted() and swept() add o.wisps of them
+function wisps(o, C) {
   const L = [],
     px = 0.012 * (o.part ?? 0),
-    on = (az, el, off) => {
-      const a = (az * Math.PI) / 180,
-        e = (el * Math.PI) / 180,
-        d = V(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
-      return C.headC
-        .clone()
-        .addScaledVector(d, Math.min(C.skull(d), 0.104) + off) // an ear is not the skull
-        .add(V(px, 0, 0));
-    };
-  for (const s of [-1, 1])
-    for (let row = 0; row < 3; row++)
-      for (let i = 0; i < (o.n || 6); i++) {
-        const k = i / ((o.n || 6) - 1),
-          h = hash(i * 3 + row * 11 + (s > 0 ? 50 : 0)),
-          a1 = lerp(o.open ?? 40, 108, k) + 6 * h, // where the lock leaves the face
-          low = lerp(o.low ?? 6, -30, k) - 7 * h - (o.fall ?? 0),
-          top = lerp(62, 74, k) - row * 5,
-          path = [];
-        for (let j = 0; j < 13; j++) {
-          const q = j / 12,
-            az = a1 * (1 - Math.pow(1 - q, 1.7)),
-            el = lerp(top, low, Math.pow(q, 1.35));
-          path.push(on(s * lerp(2, az, Math.min(1, q * 1.5)), el, 0.005 + 0.009 * Math.sin(Math.PI * Math.min(1, 0.12 + q * 0.8)) - 0.003 * row));
-        }
-        const T = path[3].clone().sub(path[0]),
-          N = path[4].clone().sub(C.headC).normalize();
-        L.push({
-          at: path[0],
-          dir: T,
-          side: V().crossVectors(T, N).normalize(),
-          len: 0.2,
-          path,
-          w: (o.w || 0.017) * (0.8 + 0.5 * h),
-          th: 0.005,
-          prof: (t) => Math.min(1, 0.3 + t * 2.6) * Math.pow(1 - t, 0.45),
-        });
-      }
-  // wisps: thin strands let down over the brow, short in the middle; a bare forehead under combed hair reads as a doll
+    on = around(C, px);
   for (let i = 0; i < (o.wisps || 0); i++) {
     const u = (i / (o.wisps - 1)) * 2 - 1 + 0.16 * (hash(i + 71) - 0.5),
       s = Math.sign(u) || 1,
@@ -152,6 +123,93 @@ export const parted = (o) => (r, C) => {
       N = path[6].clone().sub(C.headC).normalize();
     L.push({ at: path[0], dir: T, side: V().crossVectors(T, N).normalize(), len: 0.2, path, w: 0.009 + 0.007 * hash(i + 73), th: 0.003, prof: (t) => Math.min(1, 0.3 + t * 2.6) * Math.pow(1 - t, 0.9) });
   }
+  return L;
+}
+// parted: a parting at the hairline, broad locks swept out over the brow and down past the ears. o.part shifts it to a side (-1..1)
+// o.vol lifts the hair off the skull, o.flick turns the tips outward; o.wisps adds that many loose strands over the forehead
+export const parted = (o) => (r, C) => {
+  C.skull(V(0, 1, 0));
+  const L = [],
+    px = 0.012 * (o.part ?? 0),
+    on = around(C, px);
+  for (const s of [-1, 1])
+    for (let row = 0; row < 3; row++)
+      for (let i = 0; i < (o.n || 6); i++) {
+        const k = i / ((o.n || 6) - 1),
+          h = hash(i * 3 + row * 11 + (s > 0 ? 50 : 0)),
+          a1 = lerp(o.open ?? 40, 108, k) + 6 * h, // where the lock leaves the face
+          low = lerp(o.low ?? 6, -30, k) - (o.vary ?? 7) * h - (o.fall ?? 0),
+          top = lerp(62, 74, k) - row * 5,
+          path = [];
+        for (let j = 0; j < 13; j++) {
+          const q = j / 12,
+            az = a1 * (1 - Math.pow(1 - q, 1.7)),
+            el = lerp(top, low, Math.pow(q, 1.35));
+          path.push(on(s * lerp(2, az, Math.min(1, q * 1.5)), el, 0.005 + (0.009 + (o.vol ?? 0)) * Math.sin(Math.PI * Math.min(1, 0.12 + q * 0.8)) - 0.003 * row + (o.flick ?? 0) * (0.5 + h) * q ** 4));
+        }
+        const T = path[3].clone().sub(path[0]),
+          N = path[4].clone().sub(C.headC).normalize();
+        L.push({
+          at: path[0],
+          dir: T,
+          side: V().crossVectors(T, N).normalize(),
+          len: 0.2,
+          path,
+          w: (o.w || 0.017) * (0.8 + 0.5 * h),
+          th: 0.005,
+          prof: (t) => Math.min(1, 0.3 + t * 2.6) * Math.pow(1 - t, 0.45),
+        });
+      }
+  L.push(...wisps(o, C));
+  return [{ locks: L, color: o.color, shade: o.shade, rim: o.rim, caps: "none" }];
+};
+// swept: a man's untidy hair. Locks leave the parting, cross the temple close to the skull, then break free past the ear and end in points, no two alike.
+// o: {part, open: where the first lock leaves the face (degrees), low: height at the ear, top: where the front lock starts (low = a pointed hairline), free: loose length in metres, out: how far the ends stand off, n, w}
+export const swept = (o) => (r, C) => {
+  C.skull(V(0, 1, 0));
+  const L = [],
+    px = 0.012 * (o.part ?? 0),
+    n = o.n || 11,
+    dirOf = (az, el) => V(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)),
+    R = Math.PI / 180;
+  for (const s of [-1, 1])
+    for (let row = 0; row < 2; row++)
+      for (let i = 0; i < n; i++) {
+        const k = Math.pow(i / (n - 1), 1.3),
+          h = hash(i * 5.3 + row * 17 + (s > 0 ? 60 : 0)),
+          h2 = hash(i * 2.9 + row * 7 + (s > 0 ? 31 : 3)),
+          end = lerp(o.open ?? 42, 128, k) + 8 * (h - 0.5),
+          low = lerp(o.low ?? 14, (o.low ?? 14) - 22, k) + 12 * (h2 - 0.5),
+          top = lerp(o.top ?? 60, 80, k) - 4 * row,
+          path = [];
+        for (let j = 0; j < 9; j++) {
+          const q = j / 8,
+            d = dirOf(s * lerp(3, end, 1 - Math.pow(1 - q, o.arc ?? 1.25)) * R, lerp(top, low, Math.pow(q, 1.15)) * R);
+          path.push(C.headC.clone().addScaledVector(d, Math.min(C.skull(d), 0.104) + 0.006 + (0.008 + (o.vol ?? 0.004)) * Math.sin(Math.PI * (0.15 + 0.7 * q)) - 0.003 * row).add(V(px * (1 - q), 0, 0)));
+        }
+        // the loose end: on along its own way, falling, then turning up and out
+        const v = path[8].clone().sub(path[7]).normalize(),
+          p = path[8].clone(),
+          free = (o.free ?? 0.07) * (0.45 + 1.1 * h) * lerp(0.8, 1.15, k),
+          out = V(s * 0.8, 0.1, 0.5).normalize();
+        for (let j = 1; j <= 7; j++) {
+          v.addScaledVector(out, (o.out ?? 0.16) * (0.4 + 1.2 * h2) * (j > 2 ? 1 : 0.3)).normalize();
+          p.addScaledVector(v, free / 7);
+          path.push(p.clone());
+        }
+        const N = path[4].clone().sub(C.headC).normalize();
+        L.push({
+          at: path[0],
+          dir: path[3].clone().sub(path[0]),
+          side: V().crossVectors(path[3].clone().sub(path[0]), N).normalize(),
+          len: 0.24,
+          path,
+          w: (o.w || 0.015) * (0.75 + 0.6 * h2),
+          th: 0.005,
+          prof: (t) => Math.min(1, 0.3 + t * 2.4) * (t < 0.45 ? 1 : Math.pow(1 - (t - 0.45) / 0.55, 0.6)),
+        });
+      }
+  L.push(...wisps(o, C));
   return [{ locks: L, color: o.color, shade: o.shade, rim: o.rim, caps: "none" }];
 };
 // back hair: rows of flat locks from the back of the skull to the waist

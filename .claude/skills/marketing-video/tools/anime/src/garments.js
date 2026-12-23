@@ -4,6 +4,7 @@ import { toon, inked, draw } from "./toon.js";
 import { Tube, Strands } from "./cloth.js";
 import { foldMap } from "./folds.js";
 import { edge } from "./cel.js";
+import { Wear } from "./wear.js";
 
 export const SIDES = ["left", "right"];
 // a sleeve has no line where it leaves the shoulder: its outline grows from nothing over the first rows
@@ -17,7 +18,7 @@ const fadeIn = () =>
     x.fillStyle = g;
     x.fillRect(0, 0, 8, 128);
   }));
-export class Garments {
+export class Garments extends Wear {
   // robe cloth: the colour lives in the painted map, so a hem band keeps its own; `shade` tints the unlit side
   cloth(kind, seed, map, mat) {
     const R = this.spec.outfit.robe;
@@ -266,19 +267,26 @@ export class Garments {
     this.band(pts, h, 0.007, toon(O.belt || { color: "#3a3f58", shade: "#1d2038" }), O.ink);
     if (O.cord) this.band(pts, 0.006, 0.014, toon(O.cord), O.ink);
   }
+  // O.skirt: one layer or a list, inner first. A layer: {end: hem height, flare, pleats, open: 0..1 how much of the front is slit, map, mat}
   skirt(O) {
-    const K = O.skirt;
-    if (!K) return;
+    for (const K of [].concat(O.skirt || [])) this.layer(O, K);
+    for (const T of O.tails || []) this.tail(T);
+  }
+  layer(O, K) {
     const cols = 60,
       rows = 22,
       wy = this.dim.hipY + (O.waist ?? 0.1) - 0.02,
-      ring = this.ring(wy, 0.006, cols),
+      ring = this.ring(wy, 0.006 + (K.out ?? 0), cols),
       end = K.end ?? 0.07,
       bone = this.J.hips,
       inv = V().copy(this.rest.hips),
       cz = this.rest.hips.z;
     const rest = (i, j, u, v) => {
-      const p = ring[i].clone(),
+      // an open layer is a sheet that starts and ends at the front, its gap growing toward the hem
+      const gap = K.open ? K.open * (0.12 + 0.88 * v) : 0,
+        w = K.open ? (0.5 + gap / 2 + (i / (cols - 1)) * (1 - gap)) * cols : i,
+        w0 = Math.floor(w),
+        p = ring[w0 % cols].clone().lerp(ring[(w0 + 1) % cols], w - w0),
         d = V(p.x, 0, p.z - cz),
         y = lerp(wy, end, v),
         fl = 1 + (K.flare ?? 1.3) * Math.pow(v, 1.05),
@@ -302,7 +310,10 @@ export class Garments {
     this.sims.push(t);
     this.world.add(t.mesh);
     this.skirtSim = t;
-    for (const T of O.tails || []) this.tail(T);
+    if (K.open) {
+      // the sheet's two edges meet at the front: leave out the faces that would close it
+      t.geo.setIndex([...t.geo.index.array].filter((_, i) => ((i / 6) | 0) % cols !== cols - 1));
+    }
   }
   tail(T) {
     // a ribbon or pendant cord from the belt: x in metres to the wearer's left, len
@@ -352,8 +363,9 @@ export class Garments {
         };
       const rest = (i, j, u, v) => {
         const a = u * Math.PI * 2,
-          rr = lerp(arm(i, v), lerp(K.r0 ?? 0.05, K.r ?? 0.075, Math.pow(v, 1.4)), smooth(0.05, 0.4, v)),
-          drop = (K.drop ?? 0.2) * Math.pow(v, 2),
+          tie = K.puff ? smooth(0.72, 0.98, v) : 0, // puff: a full sleeve gathered at its end to this radius
+          rr = lerp(lerp(arm(i, v), lerp(K.r0 ?? 0.05, K.r ?? 0.075, Math.pow(v, 1.4)), smooth(0.05, 0.4, v)), K.puff || 0, tie),
+          drop = (K.drop ?? 0.2) * Math.pow(v, 2) * (1 - tie),
           ca = Math.cos(a),
           y = ca > 0 ? ca * rr : ca * (rr + drop);
         return V(
@@ -371,6 +383,7 @@ export class Garments {
         ink: O.ink,
         memory: K.memory ?? 0.012,
         pinRows: 2,
+        endRows: K.puff ? 2 : 0,
         round: 0.4, // a cuff stays open instead of folding flat
         hold: 0.16, // the upper sleeve keeps to the arm; only what hangs below the elbow is free
         joint: (K.from ?? 0.08) > 0.45 ? null : {

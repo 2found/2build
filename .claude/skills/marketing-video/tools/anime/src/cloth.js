@@ -120,6 +120,11 @@ export class Tube {
           Q[i].copy(p);
           continue;
         }
+        if (this.endRows && j >= this.rows - this.endRows) {
+          this.goal(i, p); // a gathered cuff is tied to the wrist
+          Q[i].copy(p);
+          continue;
+        }
         old.copy(p);
         wind(p, t, w, Z).multiplyScalar(this.mass);
         p.x += (p.x - Q[i].x) * this.drag + w.x * h * h;
