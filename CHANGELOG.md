@@ -2,6 +2,10 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.145.1 — 2026-12-23
+
+- **The Soot plugin moved to `plugins/2build` with the manifest `soot-plugin.json`.** Soot 0.32.0 reads plugins by that name. Add it with `soot add https://github.com/2found/2build --path plugins/2build`; an older Soot keeps using 1.145.0 and `packs/2build`. The `bbs` CLI and the skills are unchanged.
+
 ## 1.145.0
 
 - marketing-video: the board. Production runs in two passes: scene agents first block every shot as a still (real figures in their pose, the place and view, hard cuts on the spoken words, no tweens), `mvf board <proj>` cuts one still per shot and a fresh helper who never saw the plan judges the sheets against the voice. Faults are fixed by kind across every shot, the board runs once more, and only then do fresh agents animate. A blocked scene carries `data-mvf="blocked"`, which keeps a delivery export closed. Motivation: 72 cold-viewer reports on finished cuts held 485 red items and no APPROVE, and most of them (small subject, edge crop, unreadable face, lettering over a body) stand still on a still.
