@@ -38,12 +38,18 @@ pictures panned and zoomed under text is a slideshow, and slideshows have
 been the weakest cuts this skill has made, xianxia above all. A full-frame
 plate is the rare exception, and you answer it in writing (A12).
 
-**There is no default look.** Design the picture for this video: the place,
-the characters, the lettering and the motion are yours, written in code. A new campaign names no style
-preset (`"style": "none"` in `campaign.json`). The presets (`stickman`, `ink`,
-`anime`), the code-drawn rig and `direction.json` are still there for a video
-that wants one, and nothing asks for them
-([07 Production](references/07-production.md#the-key-frame)).
+**The default look is cel-shaded 3D anime, all in code**
+([07 Anime](references/07-anime.md)): figures in cloth that moves, a real
+camera, light, weather and impact frames. A video starts there unless the
+owner, the brief or the channel's brand names another look, or nobody is in
+it (a demo made of real screens). Its places, cast and lettering are still
+designed for this video. `campaign.json` keeps `"style": "none"`: the flat
+presets (`stickman`, `ink`, `anime`) and the code-drawn rig are for a video
+that names one ([07 Production](references/07-production.md#the-key-frame)).
+
+**Any other look moves as smoothly as the default.** The
+[motion bar](references/07-craft.md#the-motion-bar) holds for a stickman, an
+ink drawing, a chart or a screen demo alike.
 
 One campaign is one folder, `marketing/channels/<channel>/<slug>/` by
 default (`$MVF_MARKETING_DIR` replaces `<repo>/marketing`: a host that keeps one marketing folder for the team sets it, with `$MVF_LIBRARY` for the library, and runs mvf from any directory). Each stage leaves one artifact on disk, so the work survives a crash

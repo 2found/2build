@@ -1,0 +1,2 @@
+{ "name": "mvf-anime", "private": true, "type": "module", "version": "0.1.0",
+  "dependencies": { "three": "0.180.0", "@pixiv/three-vrm": "3.7.0", "esbuild": "0.28.2", "playwright-core": "1.66.1" } }

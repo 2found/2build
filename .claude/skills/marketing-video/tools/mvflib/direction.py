@@ -1015,7 +1015,7 @@ def _fx(f, n, bid, b, lead, dur, end_local, geo, w, rep) -> dict | None:
         d = dur - t
     d = round(max(0.1, min(d, dur - t)), 3)
     r = {"type": ty, "at": round(t, 3), "dur": d, "el": f"{bid}-fx{n}"}
-    if f.get("shown") and ty in TEXT_FX:
+    if f.get("shown") and (ty in TEXT_FX or ty == "html"):
         r["shown"] = True  # already on screen at its `at` (frame 0 is the cover): no entrance, only the exit
     for k in ("from", "to", "suffix", "locale", "run", "peak", "amp", "amt", "seed", "kind", "rot", "stagger", "step", "hold",
               "in", "out", "opacity", "heads", "focus", "spot", "max"):
@@ -1483,7 +1483,7 @@ def _fx_html(f: dict) -> str:
     if ty in {"flash", "black", "shake", "punch", "dim", "freeze"}:
         return ""
     if ty == "html":
-        return (f'      <div id="{el}" class="mvk-fx mvk-raw" style="{html.escape(f["style"])}" '
+        return (f'      <div id="{el}" class="mvk-fx mvk-raw{" mvk-shown" if f.get("shown") else ""}" style="{html.escape(f["style"])}" '
                 f'data-layout-allow-overlap>{f["html"]}</div>')
     if ty == "pointer":
         x, y = f["dot"]

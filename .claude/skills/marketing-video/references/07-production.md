@@ -234,6 +234,9 @@ where a wrong staging is expensive.
   the blocked file, its board tiles and the notes are their brief.
 
 ## Characters drawn in code
+- The default cast is 3D and cel-shaded ([07-anime](07-anime.md)). The rules
+  below are for a video that names a flat look, and it still meets the
+  [motion bar](07-craft.md#the-motion-bar).
 - Code draws realistic people and animals badly, however long it takes.
   Stylise them (simple shapes, a few clear features), or show them through
   what they do and touch.
