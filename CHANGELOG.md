@@ -2,6 +2,18 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.149.0 — 2026-12-24
+
+- **bbs: `bbs check` is one queue for tests, typechecks, lint and builds on a machine.** `bbs check [<service>…]` runs the checks in `.babysit/qa.yaml`, and `--run '<command>'` runs any other. Sessions wait their turn instead of slowing each other into timeouts, a check that passed on the same content in the last 12 hours is not run again, and a check goes on when the call that started it is cut off (`bbs check wait <id>`). `--fresh` runs it anyway; use it when the result depends on something outside the checkout. The number of checks at once is `check_slots` in `~/.babysit/config.yaml`, by default a quarter of the CPUs.
+- **From an audit to tickets without retyping.** `ui-audit`, `perf-audit`, `architect`, `harness-audit` and `telemetry-review` can write their findings as `tickets.yaml` for `bbs ticket import`; importing the same file again creates nothing twice.
+- **team: a backlog is a valid start.** `/bbs:team "backlog: <id> <id>"` takes tickets that already exist, asks for one approval, and starts no design worker when the tickets already hold every decision.
+- bbs: `bbs ticket ensure --ticket <id> --mode=worktree` cuts a worktree for a ticket that already exists and keeps its ID and requirement. When the ticket's recorded worktree is gone it stops and prints the command that restores it.
+- **autopilot: two independent milestones can be coded at the same time.** The plan names, for each milestone, the paths it owns, what it comes after and its check; only milestones with separate paths are paired, never more than two.
+- **qa: browser cases are split over two or three executors** from 8 and 16 cases. Each has its own browser session and data, and cases that change shared state stay together.
+- skills: independent tool calls go out in one message, and nothing is waited for with `sleep`.
+- docs: [docs/token-economics.md](docs/token-economics.md) has the numbers these changes start from (2026-12-10 to 24). The saving is not measured yet.
+- Upgrade: nothing to change. Skills run checks directly when the installed `bbs` has no `check`.
+
 ## 1.148.0 — 2026-12-24
 
 - **marketing-video: strangers test the idea before a script is written.** Each angle carries a `pitch` of one or two sentences, and `mvf pitch` mixes the pitches with titles of the most-viewed videos for fresh readers to rank.
