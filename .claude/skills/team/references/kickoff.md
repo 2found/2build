@@ -65,6 +65,36 @@ Dispatch no design worker before that confirmation.
 The spec is also the yardstick for touchpoint 2: handover feedback inside it
 is a fix the team owes, feedback beyond it is a change request.
 
+## Starting from a backlog
+
+The request names tickets that exist (`backlog: <id> …`, an audit report with
+its `tickets.yaml`, or "the ready work"). Their requirements already carry the
+problem, evidence, scope and acceptance
+([findings to tickets](../references/findings-to-tickets.md)), so the brief is
+short:
+
+1. Import the file when that has not been done, then take the tickets named, or
+   `bbs ticket find --role swe --ready --json`. Leave out one another team has
+   claimed, one whose evidence no longer holds (re-run its measurement or open
+   its cited lines), and one waiting on an owner decision; say which.
+2. Group by context ([topology](topology.md#split-by-context)): tickets that own
+   the same files become one ticket's scope, under the first one's id, and the
+   others close as `duplicate` when it lands. What is left with disjoint paths
+   is one phase, or phases by risk when some must ship first.
+3. Write the parent artifacts yourself, without a design worker, when every
+   ticket is decision-complete: `requirement.md` lists the criteria under the
+   ids `project.json` will use, `design.md` has one `## <seed key>` brief per
+   ticket (owned paths, contracts, risk), `plan.md` the phases. The prototype is
+   N/A while no screen gains a new flow or state. Dispatch the design worker of step 2
+   for the tickets that need one: a new screen or flow, a schema or public
+   contract, a money/auth/irreversible-data path, or a choice left open.
+4. One `project-plan` approval covers the list, as in step 2 below: what each
+   ticket gives the user, what was left out and why, and the release mode.
+
+Open the phase as usual, except that each ticket keeps its id:
+`bbs ticket ensure --ticket <id> --mode=worktree` cuts its worktree
+([topology](topology.md#decompose-and-prepare-topology)).
+
 ## 2. Basic design and phase plan
 
 Read [project contract](project-contract.md),

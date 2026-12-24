@@ -157,7 +157,7 @@ VERDICT: CLEAN | FINDINGS | INCOMPLETE
 SCOPE: <entrypoints/services and linked files actually inspected>
 VERIFY: <static checks, optional runtime evidence, NOT RUN and why>
 GAPS: <TODO(2build) count per file, or none>
-NEXT: <smallest correction, missing evidence, or none>
+NEXT: <smallest correction; the fixes as tickets, per ../../shared/findings-to-tickets.md; missing evidence; or none>
 ```
 `CLEAN` covers only the inspected scope and requires no unresolved material
 verification gaps. `INCOMPLETE` means required evidence is missing; it is never

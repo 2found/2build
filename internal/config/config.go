@@ -46,6 +46,9 @@ const configHeader = `# babysit configuration — edit freely, changes take effe
 #                                 # shared by every Foreman. auto derives a
 #                                 # host CPU/RAM budget; a positive
 #                                 # value may only lower that budget.
+# check_slots: auto               # suites and builds "bbs check" runs at once on
+#                                 #   this machine, across every session
+#                                 #   (auto: CPUs / 4)
 # foreman_status_interval: 3300   # seconds between full reconciliation ticks:
 #                                 #   the Foreman skill's fallback audit and
 #                                 #   bbs team watch's status/idle prompt

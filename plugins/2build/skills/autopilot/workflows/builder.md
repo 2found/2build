@@ -40,7 +40,7 @@ ticket/requirement, stop with `NEEDS_CONTEXT`.
    assignment).
 3. **build / implement / child modes:** run `implement` against the
    requirement, plan, and (child mode) only the child scope — normally in a
-   `flash`-tier subagent, an `M`/`L` plan one milestone per dispatch
+   `flash`-tier subagent, an `M`/`L` plan one milestone per dispatch, independent ones in pairs
    (SKILL.md § Subagent steps). `implement`
    leaves its output uncommitted, and so does this workflow: gates bind the
    tree's content, and committing belongs to the human or the lead.
@@ -56,7 +56,7 @@ ticket/requirement, stop with `NEEDS_CONTEXT`.
    Verify mode reuses accepted review evidence; it runs review only when
    none was recorded.
 5. Run `qa` under the same policy (judged in this session, its execution in
-   the QA executor subagent), after review fixes are integrated, against
+   QA executor subagents), after review fixes are integrated, against
    the requirement's acceptance criteria, the
    `**Verify:**` line, and the implement handoff — not just the diff. The
    `qa` skill tests this checkout: inside a ticket worktree it runs what it

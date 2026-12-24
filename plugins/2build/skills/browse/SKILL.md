@@ -28,7 +28,7 @@ to one call per click, every call re-reads the whole context. Put the
 `snapshot -i`, `get text` or `screenshot` last to see the result in the same
 call. Arguments with spaces or quotes are easier as JSON on stdin:
 `echo '[["fill","@e2","Lan"],["click","@e9"],["screenshot","after.png"]]' | agent-browser batch --bail`; `wait <sel|ms>`, `wait --text <t>`, `wait --url <pat>`,
-`wait --load networkidle`; `get text|value|url|count <sel>`;
+`wait --load networkidle` (never `sleep` for a page: a `wait` returns as soon as it holds); `get text|value|url|count <sel>`;
 `find role|text|label <value> <action>`; `press <key>`;
 `screenshot [sel] [path]` (`--full`, `--if-changed`); `set viewport <w> <h>`,
 `set media dark|light`, `set offline on|off`; `errors`, `console`, `network requests

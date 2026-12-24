@@ -16,7 +16,7 @@ The shared anchor is observable acceptance: both readers must mean the same
 thing by correct and complete. Commands alone are not acceptance criteria.
 
 Survey deeply; write only what serves those purposes. Task-level file lists
-and coding steps belong to `implement`; cross-ticket dependencies, contract
+(beyond the paths a milestone owns) and coding steps belong to `implement`; cross-ticket dependencies, contract
 ownership and rollout order belong in the plan.
 
 Shared refs are filesystem paths beside this skill's directory, so read them
@@ -80,7 +80,12 @@ by path, not as `skill://`.
    boundaries to decide whether to split. Splitting proposes work, it does
    not create tickets/worktrees or dispatch workers; the lead owns
    orchestration. Under autopilot or a direct run, size never triggers a
-   split: plan L work as one ticket with ordered milestones in **Approach**.
+   split: plan L work as one ticket with ordered **Milestones** (template
+   below). The builder codes two milestones at the same time when neither comes
+   after the other and their paths are disjoint, so name every path a milestone
+   changes, shared registries, schema and generated files included, and
+   freeze here the contract two such milestones meet at. Give a real `after`
+   where one needs the other's code; never fake independence.
 6. Before handoff, check coverage and review cost (below), then re-check size.
    If ≥40% of in-scope items were deferred to follow-up tickets, downgrade one
    tier using the hook in `../references/ticket-size-rubric.md`. Required child
@@ -118,6 +123,7 @@ Omit optional sections with no content; never manufacture unknowns to fill a quo
 **Approach:** <chosen design, contracts/invariants, why; code/spec anchors>
 **Impact:** <major system effects or work beyond the request, why needed, included vs proposed; omit when immaterial>
 <architecture/flow diagram when useful>
+**Milestones:** <M/L with two or more — one line each: outcome · owns <paths> · after <none | milestone> · check <command>>
 **Tickets:** <decomposed only — DAG, integration gate and manifest link>
 **Unknowns:** <material discovery or open question → evidence, implication, resolved/open; next check for open items>
 **Verify:** <exact commands/checks + expected behavior, including a relevant failure/regression case>

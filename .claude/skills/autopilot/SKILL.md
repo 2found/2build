@@ -147,7 +147,8 @@ or a Team lead decides whether to open a ticket for it.
 
 ### Subagent steps (`design-ui`, `plan-draft`, `investigate`, `perf-audit`, `implement`)
 Most of these steps' tokens are exploration or code reading this session never
-needs again, so they run in **one subagent at a time**, never alongside
+needs again, so they run in **one subagent at a time** (two for a
+[milestone pair](#milestone-pairs)), never alongside
 another editing step or a gate, and this session
 [waits for its report](../references/preamble.md#subagents). This session keeps the checkpoint,
 the judgment of what comes back, and every gate; a subagent never decides
@@ -207,16 +208,17 @@ readiness.
   `flash` tier; then code it here, because the subagent's start-up reading
   can cost more than it saves.
   An `M`/`L` plan with two or more milestones (a manifest's rows
-  count) is dispatched one milestone at a time, in plan order; any other
-  plan is one dispatch. Each dispatch gets its milestone, the earlier
+  count) is dispatched one milestone at a time, in plan order, or two that
+  form a [pair](#milestone-pairs); any other plan is one dispatch. Each dispatch gets its milestone, the earlier
   milestones' handoffs, and the plan's acceptance checks for it; the
   subagent codes it, runs those checks, and writes the implement handoff
   (`## Deviations` included). Before the next milestone this session reads
   that handoff and `git diff --stat`, then only the hunks of files the
   handoff's Deviations name, files the plan does not name (scope drift the
   handoff did not log is a failed milestone), and money/auth/irreversible-data
-  paths; it re-runs the checks with output to a log file (exit code and
-  `tail` printed), plus the [file size check](../references/file-size.md)
+  paths; it re-runs the checks in one
+  [`bbs check`](../references/preamble.md#long-commands) call (what already
+  passed on this content is reused), plus the [file size check](../references/file-size.md)
   against the ticket's starting revision: an `OVER` file the plan did not
   accept fails the milestone. **Keep one implement
   subagent warm:** when the harness can continue a subagent with its context
@@ -234,6 +236,17 @@ readiness.
   session dispatches `design-ui` first. A browser it opens uses a session
   name this session entered in the cleanup ledger, and it returns a
   `CLEANUP:` line.
+
+<a id="milestone-pairs"></a>
+**Milestone pairs.** Code two milestones at the same time when the plan's
+**Milestones** line (or the manifest) puts neither after the other, their paths
+are disjoint, both are more than a few edits, and neither changes a schema, a
+migration, a lockfile or a generated file. Launch both subagents in one
+message, never more than two. Each edits only its own paths and runs only its
+own tests: a whole typecheck or suite would read the other's half-written code.
+A path it needs outside them comes back as a gap, not an edit. When both have
+reported, this session accepts them together with the checks above over the
+whole tree. Doubt about any condition means plan order.
 
 Each assignment carries the resolved `SKILL.md` path; ticket id and absolute
 repo/ticket paths; requirement, checkpoint, plan and design pointers; what it
@@ -416,7 +429,7 @@ back evidence, never a verdict.
    resolved effort; if the current session cannot provide the required
    fan-out, record `BLOCKED` rather than delegating the whole skill or silently
    lowering review effort.
-2. **Judge QA here; execute it in one cheaper subagent.** After the review
+2. **Judge QA here; execute it in cheaper subagents.** After the review
    pass and its fixes, load the real `qa` skill here and own its judgment:
    load context, choose the code-level checks and write the case matrix
    (`qa` steps 1 and 3–4, the check commands listed in the matrix rather than
@@ -424,7 +437,8 @@ back evidence, never a verdict.
    verdict. Driving the browser, running the matrix and its checks, and
    screenshots and logs (`qa` steps 2, 3's runs, 5, 7–8) cost most of a QA
    run's tokens and need no judgment, so they go to **one
-   executor subagent** in `qa` **Executor mode**, on the harness's
+   executor subagent**, or two to three at once for a long matrix (`qa` §
+   Shards), in `qa` **Executor mode**, on the harness's
    mid-tier model: Claude Code `model: "sonnet"`, `effort: "medium"` (it
    follows a written matrix); elsewhere the advertised
    model one tier below the session's, or inherited when the subagent tool
@@ -446,7 +460,9 @@ back evidence, never a verdict.
    limitation is recorded; a missing capability is never a fabricated PASS.
 3. **Run one mutating gate at a time:** finish the current-session
    `review-pr --fix` pass and its fixes before starting `qa`. Never run
-   either gate concurrently with implementation or with the other gate. The
+   either gate concurrently with implementation or with the other gate.
+   Writing the QA case matrix is not running the gate: write it while the
+   review's finders work, then add a case per unresolved finding and fix. The
    session retains ticket/checkpoint ownership, and a gate run
    never invokes autopilot or recursively delegates another gate.
 4. **Scope each gate from the ticket, not from memory:** the resolved skill

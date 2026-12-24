@@ -21,6 +21,9 @@ follow the same rule.
 - Work stays **uncommitted**. Gates record what they checked; the worker's `task done` snapshots the tree.
 - Install and run what the ticket needs in its own worktree. Use the ports,
   databases and secrets `qa.yaml` names; never edit the primary checkout.
+- Go: `export GOFLAGS=-trimpath` lets worktrees share the build cache; without
+  it each copy compiles and stores everything again. A test that finds its
+  files through `runtime.Caller` needs it unset.
 - Never take another ticket's work: tickets of one phase are independent, and
   the lead composes them at `integrate`.
 

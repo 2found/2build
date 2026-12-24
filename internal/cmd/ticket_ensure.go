@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/2found/2build/internal/git"
+	"github.com/2found/2build/internal/identity"
 	"github.com/2found/2build/internal/orca"
 	"github.com/2found/2build/internal/ticket"
 )
@@ -27,7 +28,7 @@ var ensureTypeOK = map[string]bool{"feat": true, "fix": true, "chore": true, "bu
 func runEnsure(args []string) {
 	fromInput, slugHint, typ, promptReason := "", "", "feat", ""
 	forceNoBranch := false
-	modeFlag, fromRef := "", ""
+	modeFlag, fromRef, adopt := "", "", ""
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
 		case "--from-input":
@@ -58,6 +59,8 @@ func runEnsure(args []string) {
 			modeFlag, i = valueAt(args, i), i+1
 		case "--from-ref":
 			fromRef, i = valueAt(args, i), i+1
+		case "--ticket":
+			adopt, i = valueAt(args, i), i+1
 		default:
 			if strings.HasPrefix(args[i], "--mode=") {
 				modeFlag = strings.TrimPrefix(args[i], "--mode=")
@@ -77,6 +80,25 @@ func runEnsure(args []string) {
 	}
 
 	env := resolveEnv()
+	if adopt != "" {
+		if modeFlag != "worktree" || forceNoBranch {
+			fmt.Fprintln(os.Stderr, "ensure: --ticket cuts an existing ticket's worktree; use it with --mode=worktree")
+			os.Exit(2)
+		}
+		title, worktree, err := ticketToCheckOut(&env, adopt)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "ensure:", err)
+			os.Exit(2)
+		}
+		if worktree.Worktree != "" {
+			fmt.Printf("TICKET=%s\nBRANCH=%s\nTICKET_HOME=%s\nCREATED=0\nWORKTREE=%s\n", adopt, worktree.Branch, ticket.New(env).Home(), worktree.Worktree)
+			os.Exit(0)
+		}
+		if slugHint == "" {
+			slugHint = title
+		}
+		env.Ticket = "" // take the slow path below, under this id
+	}
 
 	// Fast-path: branch already encodes a ticket.
 	if env.Ticket != "" {
@@ -134,7 +156,7 @@ func runEnsure(args []string) {
 		gfMode = "trunk"
 	}
 
-	newTicket := newTicketID()
+	newTicket := orDefault(adopt, newTicketID())
 	ticketID := ""
 	branch := ""
 	baseBranch := ""
@@ -245,7 +267,7 @@ func runEnsure(args []string) {
 	// Seed manifest.yaml if absent (non-fatal on failure).
 	mPath := st.ManifestPath()
 	var mErr error
-	if werr == nil && !fileExists(mPath) {
+	if werr == nil && (adopt != "" || !fileExists(mPath)) {
 		repos := []ticket.Repo{{
 			Name:      orDefault(stEnv.Slug, "repo"),
 			Branch:    branch,
@@ -270,7 +292,11 @@ func runEnsure(args []string) {
 		b, _ := json.Marshal(map[string]string{"reason": promptReason})
 		initExtra = string(b)
 	}
-	st.HistoryAppendExtra("ticket_initialized", actorRole(), initExtra)
+	event := "ticket_initialized"
+	if adopt != "" {
+		event = "worktree_cut"
+	}
+	st.HistoryAppendExtra(event, actorRole(), initExtra)
 	if fromInput != "" {
 		st.HistoryAppendExtra("requirement_seeded", actorRole(), "")
 	}
@@ -284,7 +310,11 @@ func runEnsure(args []string) {
 	fmt.Printf("TICKET=%s\n", ticketID)
 	fmt.Printf("BRANCH=%s\n", branch)
 	fmt.Printf("TICKET_HOME=%s\n", st.Home())
-	fmt.Println("CREATED=1")
+	if adopt != "" {
+		fmt.Println("CREATED=0")
+	} else {
+		fmt.Println("CREATED=1")
+	}
 	if ensureWorktree != "" {
 		fmt.Printf("WORKTREE=%s\n", ensureWorktree)
 	}
@@ -295,6 +325,39 @@ func runEnsure(args []string) {
 		fmt.Printf("export BABYSIT_TICKET=%s\n", ticketID)
 	}
 	os.Exit(0)
+}
+
+// ticketToCheckOut resolves a ticket that already exists (a backlog ticket from
+// `bbs ticket import`) for `ensure --ticket <id> --mode=worktree`: its title
+// names the worktree. A ticket whose worktree is still there returns it. One whose
+// worktree is gone is refused, since a fresh cut would leave its work behind on
+// the old branch; so is a closed ticket.
+func ticketToCheckOut(env *identity.Env, id string) (string, ticket.Repo, error) {
+	if !idRe.MatchString(id) {
+		return "", ticket.Repo{}, fmt.Errorf("%q is not a ticket id", id)
+	}
+	env.Ticket = id
+	st := ticket.New(*env)
+	if !fileExists(st.IndexPath()) {
+		return "", ticket.Repo{}, fmt.Errorf("no ticket %s in this project", id)
+	}
+	doc := st.LoadForMutate()
+	if status := doc.Get("status"); status == "done" || status == "cancelled" || status == "duplicate" {
+		return "", ticket.Repo{}, fmt.Errorf("ticket %s is %s", id, status)
+	}
+	if m, err := ticket.ReadManifest(st.ManifestPath()); err == nil {
+		for _, repo := range m.Repos {
+			// A relative row is a ticket that worked in the primary checkout.
+			if !filepath.IsAbs(repo.Worktree) {
+				continue
+			}
+			if fileExists(filepath.Join(repo.Worktree, ".git")) {
+				return "", repo, nil
+			}
+			return "", ticket.Repo{}, fmt.Errorf("ticket %s already had a worktree, and it is gone: %s\nits branch and recorded work stand; bring it back with: git worktree add %s %s", id, repo.Worktree, repo.Worktree, repo.Branch)
+		}
+	}
+	return orDefault(ticket.Title(st.Home(), doc), id), ticket.Repo{}, nil
 }
 
 // orcaWorktreeAdd creates a ticket or phase worktree through Orca when the

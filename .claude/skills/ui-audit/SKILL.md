@@ -152,7 +152,7 @@ STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED
 VERDICT: AUDITED(<grade>, sev4=<n> sev3=<n> sev2=<n> sev1=<n>) | INVENTORIED(<n>)
 REPORT: <report path; inventory path>
 SUMMARY: <scope, persona, failed lenses with their worst number, journeys PASS/FRICTION/BLOCKED, top findings>
-NEXT: <copy-paste /bbs:autopilot "<fix theme>" in rank order, or the next flow>
+NEXT: <the fix themes as tickets or /bbs:autopilot lines, per ../references/findings-to-tickets.md; or the next flow>
 CLEANUP: <session closed, PIDs stopped, secrets deleted; mutations made>
 ```
 No screenshots you looked at, or a browser or secret file of yours left

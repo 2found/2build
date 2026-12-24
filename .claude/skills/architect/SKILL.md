@@ -152,7 +152,7 @@ STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED
 VERDICT: ARCHITECTED(<current|next|both|new>, findings=<n>, stages=<n>)
 DOCS: <updated current owners; next-gen doc; rendered diagram paths>
 SUMMARY: <biggest risk, first limit to break and when, first stage and its trigger>
-NEXT: <owner decisions; /bbs:autopilot "<seam or critical fix>"; /bbs:team "<stage>" for a phased stage; /bbs:perf-audit when load is unmeasured>
+NEXT: <owner decisions; the seams and critical fixes as tickets or /bbs:autopilot lines, per ../references/findings-to-tickets.md; /bbs:team "<stage>" for a phased stage; /bbs:perf-audit when load is unmeasured>
 ```
 An unrendered diagram is a concern, not a deliverable. A next-gen design
 without one measured or sourced load number is `DONE_WITH_CONCERNS`, every

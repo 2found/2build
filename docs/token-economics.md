@@ -194,3 +194,38 @@ arm solves them, so this ranks cost, not quality on hard work:
 |---|---|
 | A rule to move a long session to a new one | the costliest session held many tickets the user sent one after another; compaction already reset its context |
 | "Make visuals look better." in `design-ui` | two briefs with and without it: no visible gain, and one page with it had a misaligned column |
+
+## Changes made on 2026-12-24
+
+Baseline: Claude Code session logs from 2026-12-10 to 2026-12-24, 1,626 threads,
+4,143M input-equivalent tokens.
+
+| Finding | Number |
+|---|---|
+| Spend in subagents | 64% (`implement` 26%, audits 6%, QA executors 6%, review 5%) |
+| Cost of an `implement` turn | 24–31k whatever the run's length, so spend follows the number of turns |
+| Cost of a QA executor turn | 16.3k in runs of 20–60 turns, 20.8k past 250 |
+| Waiting in `sleep` | about 7,600 calls, 129 hours, 5.8% of spend; a third of the commands waited for a web page |
+| Time in tools | 65% of a subagent's active time; Go tests 68 h, JavaScript tests 32 h, typecheck and lint 29 h |
+| Checks run again with no edit in between | 375 of 9,581 |
+| Sessions sharing one checkout and coordinating by message | 13.8% of spend |
+| A typical autopilot run | about 250 minutes: design 41, milestones 55, review 14, QA 80 |
+
+| # | Change | Where | Targets |
+|---|---|---|---|
+| 27 | One queue per machine for suites, typechecks, lints and builds, a pass reused on unchanged content, and one line per check | `bbs check`, `references/preamble.md` § Long commands | `sleep` polling, overload timeouts, repeated checks |
+| 28 | Two or three QA executors at once from 8 browser cases | `qa/SKILL.md` § Shards | QA wall clock, and the dearer turns of a long executor |
+| 29 | Two independent milestones coded at once; the plan names each milestone's paths, order and check | `autopilot/SKILL.md`, `plan-draft/SKILL.md` | wall clock of `M`/`L` tickets |
+| 30 | The QA matrix is written while review's finders work | `autopilot/SKILL.md` | wall clock |
+| 31 | Audit findings become tickets, and Team starts from a backlog without a design worker when each ticket is decision-complete | `references/findings-to-tickets.md`, `team/references/kickoff.md`, `bbs ticket ensure --ticket` | copy-pasted prompts, a design session per backlog, sessions sharing a checkout |
+
+None of these is measured yet: compare a window after the release with the
+baseline above.
+
+### Checked and not done
+
+| Lever | Why not |
+|---|---|
+| More, smaller `implement` dispatches to save tokens | cost per turn is the same in short and long runs, and each fresh start reads the code again |
+| Moving sections of `autopilot/SKILL.md` into references | the whole file is about 10k tokens, under 1% of a typical session's spend |
+| A hook that blocks `sleep` | it cannot tell a poll from a deliberate pause; `bbs check` removes the reason to poll |

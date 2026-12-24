@@ -91,7 +91,9 @@ Exercise the application like a user and leave reproducible evidence.
    Reuse automated results only when they cover the same tested code state
    (including uncommitted changes), environment/prerequisites and required
    scope, and no mandatory gate requires a fresh run. Otherwise run the
-   affected lanes and required checks. Never weaken or skip a failing test
+   affected lanes and required checks, all in one
+   [`bbs check`](../../shared/preamble.md#long-commands) call; its `RESULTS`
+   file is the gate record's `checks`. Never weaken or skip a failing test
    to obtain green; follow `test`'s investigation and authorization rules.
    Whole-suite `audit` and `optimize` are not routine QA steps.
 4. Size the matrix per § Case count.
@@ -143,7 +145,7 @@ Exercise the application like a user and leave reproducible evidence.
    subagent (Claude Code: `model: "sonnet"`, `effort: "medium"`) with a fresh
    context — in every mode, Team integration
    included; a caller's own executor assignment (autopilot § Current-session
-   gates) satisfies this. This session keeps only the matrix, the returned
+   gates) satisfies this. A long matrix runs in [shards](#shards). This session keeps only the matrix, the returned
    block and the failures it triages. Run inline, and record why, when no
    subagent tool exists, the executor cannot reach the target, or the matrix
    has no browser step and is only a few commands (a cold executor costs more
@@ -242,6 +244,23 @@ Name in the report every case or check you skipped, assumed or could not
 observe; state as fact only what the run showed.
 `BLOCKED` means the run itself could not execute (target down, missing
 credential, tool failure), named in `FAILURES`.
+### Shards
+Browser cases wait on pages, not on the model, and an executor's turns get
+dearer as its context grows, so a long matrix runs as parallel executors: two
+from 8 browser cases, three from 16, never more. The session that owns the
+matrix:
+- splits by screen or flow, so the cases of one shard share a sign-in and data,
+  and gives each its own run number, browser session name,
+  `AGENT_BROWSER_NAMESPACE` and records (a name prefix, or its own account);
+- keeps in one shard every case that changes what another could see: account
+  or global settings, quotas, a restart or an offline server, a leased surface.
+  With one account that cannot hold two sign-ins, it does not shard;
+- boots and probes the target itself before the launch, runs the code checks
+  while the shards work, and stops the target after the last run; a shard only
+  probes it;
+- launches the shards in one message, triages when all have reported, and gives
+  the re-test and the final primary journey to one executor.
+
 ## Case design
 One case = user journey + expected observable + evidence — *as a user, do
 `<steps>` → observe `<result>`*, not a component check. The **primary

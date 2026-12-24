@@ -160,6 +160,8 @@ Subcommands:
   ensure [--from-input TEXT | --from-input-file FILE] [--slug-hint S]
          [--type feat|fix|chore|bug|refactor] [--mode trunk|worktree]
          [--from-ref REF] [--no-branch] [--reason TEXT]
+         [--ticket ID]        with --mode=worktree: cut the worktree of a
+                              ticket that exists (a backlog ticket)
                     idempotent: no-op when a ticket resolves, else create + init
                     mode trunk|worktree (default trunk): trunk = no cut;
                     worktree = cut <ticket>_<slug> from local base (--from-ref

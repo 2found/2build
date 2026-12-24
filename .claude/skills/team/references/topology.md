@@ -28,9 +28,11 @@ under that phase's ticket.
    --from-input-file "$SEED_PATH" --reason foreman-decompose` from the
    canonical repo, so the ticket starts from the local base the previous phase
    landed on. `ensure` owns the ticket id, scratch branch naming, and
-   initial checkout — it only cuts on its slow path, so never pre-create the
+   initial checkout — without `--ticket` it only cuts on its slow path, so never pre-create the
    ticket id: a resolved `BABYSIT_TICKET` forces the fast-path no-op and no
-   worktree is made. Parse and persist its `TICKET`/`BRANCH`/`WORKTREE`
+   worktree is made. A backlog ticket that already exists takes
+   `ensure --ticket <id> --mode=worktree` instead, and keeps its id and
+   requirement. Parse and persist its `TICKET`/`BRANCH`/`WORKTREE`
    output; never `eval` it. Existing child → read `manifest.yaml` and reuse
    its exact branch/worktree instead of calling `ensure` again.
 3. Initialize each child as a sub-ticket of its **phase ticket** from inside

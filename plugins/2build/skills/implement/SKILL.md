@@ -82,7 +82,8 @@ guardrails.
   `semantic-decision`; retain mandatory repo checks and regression reproducers.
   Whole-suite `audit` and `optimize` are not routine implement steps.
 - Verify with the narrowest meaningful command (tests, typecheck, lint,
-  build, or browser check) and summarize changed files, verification, and
+  build, or browser check; suites through
+  [`bbs check`](../../shared/preamble.md#long-commands)) and summarize changed files, verification, and
   remaining risk. In the handoff, identify the tested code state (including
   uncommitted changes), commands, environment/prerequisites, selected lanes
   and results so QA can assess freshness and reuse valid automated evidence.

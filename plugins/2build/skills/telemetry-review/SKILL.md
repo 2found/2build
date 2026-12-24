@@ -61,5 +61,5 @@ VERDICT: AUDITED
 REPORT:
 1. <ticket-ready title> — <evidence: counts, skills, window>
 ...
-NEXT: file the top item as a ticket, or "no action needed"
+NEXT: <the items as tickets, per ../../shared/findings-to-tickets.md, or "no action needed">
 ```

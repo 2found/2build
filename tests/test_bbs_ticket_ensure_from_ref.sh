@@ -12,11 +12,13 @@
 #                              absolutely, so `bbs team task done` and `integrate` can resolve it
 #   orca-places-worktree       inside an Orca terminal, Orca creates the worktree
 #                              (its workspace dir) and the manifest records it
+#   backlog-ticket-*           --ticket <id> cuts the worktree of a ticket that
+#                              exists, keeps its requirement, and is idempotent
 #   orca-failure-falls-back    an Orca that cannot create it → .babysit/worktrees/
 
 set -u
 SCRIPT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-BBS="$SCRIPT_DIR/bbs"
+BBS="${BBS_BIN:-$SCRIPT_DIR/bbs}"
 
 PASS=0; FAIL=0; FAIL_NAMES=()
 ok()   { PASS=$((PASS + 1)); printf '  \033[0;32mok\033[0m  %s\n' "$1"; }
@@ -54,6 +56,38 @@ out="$("$BBS" ticket ensure --mode=worktree --slug-hint older --type feat --from
 wt="$(worktree_of "$out")"
 if [ -n "$wt" ] && [ ! -e "$wt/landed.txt" ]; then ok from-ref-cuts-named-commit
 else fail from-ref-cuts-named-commit "worktree=$wt out=$out"; fi
+
+cat > "$T/plan.yaml" <<'Y'
+plan: audit-1
+tickets:
+  - key: slow
+    title: Search answers in a second
+    role: swe
+    requirement: |
+      # Search answers in a second
+Y
+id="$("$BBS" ticket import "$T/plan.yaml" --json | python3 -c '
+import json,sys
+d=json.load(sys.stdin); d=d if isinstance(d,list) else d.get("tickets") or d.get("results") or d.get("data")
+print(d[0]["id"])')"
+out="$("$BBS" ticket ensure --ticket "$id" --mode=worktree 2>/dev/null)"
+wt="$(worktree_of "$out")"
+case "$out" in "TICKET=$id"*) same=1 ;; *) same=0 ;; esac
+if [ "$same" = 1 ] && [ -e "$wt/landed.txt" ] && [[ "$wt" == *"${id}_search-answers"* ]] \
+   && [ "$(cd "$wt" && env -u BABYSIT_TICKET "$BBS" ticket resolve)" = "$id" ] \
+   && grep -q 'Search answers' "$(BABYSIT_TICKET="$id" "$BBS" ticket path requirement --read)" \
+   && [ "$(BABYSIT_TICKET="$id" "$BBS" ticket get assigned_to.role)" = swe ]; then ok backlog-ticket-gets-a-worktree
+else fail backlog-ticket-gets-a-worktree "$out"; fi
+again="$("$BBS" ticket ensure --ticket "$id" --mode=worktree 2>/dev/null)"
+if [ "$(worktree_of "$again")" = "$wt" ]; then ok backlog-ticket-worktree-is-reused
+else fail backlog-ticket-worktree-is-reused "$again"; fi
+if ! "$BBS" ticket ensure --ticket bs-nope --mode=worktree >/dev/null 2>&1 \
+   && ! "$BBS" ticket ensure --ticket "$id" >/dev/null 2>&1; then ok backlog-ticket-bad-use-refused
+else fail backlog-ticket-bad-use-refused; fi
+git worktree remove --force "$wt"
+out="$("$BBS" ticket ensure --ticket "$id" --mode=worktree 2>&1)"; rc=$?
+if [ "$rc" = 2 ] && [[ "$out" == *"git worktree add $wt "* ]] && [ ! -e "$wt" ]; then ok backlog-ticket-lost-worktree-not-recut
+else fail backlog-ticket-lost-worktree-not-recut "rc=$rc $out"; fi
 
 before="$(git worktree list | wc -l) $(find "$BABYSIT_HOME" | wc -l)"
 "$BBS" ticket ensure --mode=worktree --slug-hint bad --type feat --from-ref no-such-ref >/dev/null 2>&1

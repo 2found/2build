@@ -13,6 +13,7 @@ bbs config set foreman_status_interval 3300  # seconds between team lead reconci
 bbs config set foreman_cache_ttl auto  # prompt-cache lifetime (auto: claude 3600, others 300)
 bbs config set parallel_max_workers auto  # min(16, max(2, CPUs-2)) per Team
 bbs config set parallel_global_units auto  # global weighted Team capacity
+bbs config set check_slots auto      # suites bbs check runs at once on this machine (auto: CPUs/4)
 bbs config list                      # show saved YAML (not all effective defaults)
 ```
 
@@ -144,6 +145,22 @@ bbs team resource release rsc-0123456789abcdef
 
 `ADMISSION=queued` is backpressure, not a failed Task. Team may dispatch
 other admitted work and retries the queued Task on its next reconcile tick.
+
+### One queue for checks
+
+Worker admission limits how many agents start; `bbs check` limits what they run.
+Suites, typechecks, lints and builds of every session on the machine share
+`check_slots` slots, first come first served, at low priority. A check that
+passed in under 20 seconds has slots of its own, so it never waits behind a long
+suite. `bbs check status` shows what runs and what waits; `bbs check stop <id>`
+ends a run and everything it started.
+
+A pass is reused for up to 12 hours while the checkout's tracked and untracked
+files are the same. A failure is never reused, nor is a pass whose files changed
+during the run, nor anything in a checkout with an edited submodule. A database,
+a network service, an environment variable or an ignored file is not part of that
+content: use `--fresh` for a check that depends on one. Runs and logs live in `~/.babysit/checks/` for
+seven days.
 
 ### Project review and delivery evidence
 

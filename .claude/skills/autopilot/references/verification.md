@@ -45,6 +45,8 @@ BABYSIT_TICKET="$TICKET" bbs autopilot verification record \
 ```
 
 The file takes exactly these three keys; any other key is rejected.
+`bbs check` prints such a file as `RESULTS=<path>`: pass it as is, or add the
+findings and limitations to it.
 `limitations` names required coverage that could not run: any entry records
 the gate as limited and readiness stays false. A note that blocks nothing
 belongs in the review or QA body. Each check

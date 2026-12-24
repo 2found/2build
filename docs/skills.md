@@ -33,6 +33,24 @@ The agent picks it up when it writes or reviews Vietnamese, or type
 step of the loop, not to product engineering. When 2market ships they move to
 its namespace and keep a `bbs:` alias.
 
+### From an audit to a release
+
+Each step leaves files the next one reads, so any of them can start in a fresh
+session.
+
+| Step | Command | Leaves |
+|------|---------|--------|
+| Find work | `/bbs:ui-audit`, `/bbs:perf-audit`, `/bbs:harness-audit`, `/bbs:architect`, `/bbs:telemetry-review` | A ranked report and, for three fixes or more, `tickets.yaml` ([format](../.claude/skills/references/findings-to-tickets.md)) |
+| File it | `bbs ticket import tickets.yaml` (the audit runs it) | Backlog tickets with acceptance criteria; importing again adds nothing |
+| Build one | `/bbs:autopilot <id>` | A reviewed, QA-verified change, uncommitted |
+| Build many | `/bbs:team "backlog: <id> <id> …"` | You approve the list once; one worktree per ticket, one commit per phase on local base, reviewed and QA'd |
+| Release | your go at Team's handover, or `/bbs:release` | Deploy and hypercare |
+
+Several autopilot sessions editing one checkout have to coordinate by hand, and
+every message between them re-reads both contexts. For parallel work use Team,
+or give each session its own worktree
+(`bbs ticket ensure --ticket <id> --mode=worktree`).
+
 ### Roles → commands
 
 The start guide names five kinds of work. They are roles you play, not

@@ -18,10 +18,28 @@ for security, destructive actions or ambiguity. Skill-specific formats win.
 
 ## Turns and tool output cost context
 Every tool call re-reads the whole context, and its output stays in it.
-Chain independent commands into one call. Send test, build and log output to
-a file and print the exit code plus `tail -n 30`; filter with `rg` rather
-than dumping. Look at a screenshot only when layout is the question; read
-text, errors and DOM state as text.
+Chain independent commands into one call, and send independent calls (the files
+you already know you need, several searches) together in one message. Send long
+output to a file and print the exit code plus `tail -n 30`; filter with `rg`
+rather than dumping. Look at a screenshot only when layout is the question;
+read text, errors and DOM state as text.
+
+## Long commands
+Run a suite, typecheck, lint or build through `bbs check`: `bbs check <service>`
+for the checks in `.babysit/qa.yaml`, `bbs check --run '<command>' --run '…'`
+for any other. One queue serves the whole machine, so sessions do not slow each
+other into timeouts, and a check that passed on this exact content is not run
+again. It prints one line per check and the end of a failing log; a full log is
+at the printed path. A single test you are iterating on runs directly.
+- Call it in the foreground with the longest timeout your tool allows (Claude
+  Code: `timeout: 600000`). `RUNNING` means `bbs check wait <id>`.
+- `--fresh` when the result depends on something outside the checkout: a
+  database, a network service, an environment variable, an ignored file you
+  changed.
+- Never put a command in the background and `sleep` until it ends: every look
+  re-reads the whole context. Wait on the thing itself, in one call (a command
+  that blocks, `agent-browser wait`, a bounded `until <probe>` for a port).
+- An installed `bbs` without `check`: run the command in the foreground.
 
 ## Subagents
 Some harnesses (Claude Code) start every subagent in the background: the

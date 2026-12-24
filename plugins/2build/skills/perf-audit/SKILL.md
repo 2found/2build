@@ -132,7 +132,7 @@ STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED
 VERDICT: AUDITED(<good|attention|problem|not-measured>, red=<n> yellow=<n> green=<n> unmeasured=<n>) | VERIFIED(fixed=<n> still=<n> regressed=<n>)
 REPORT: <report path; profile path>
 SUMMARY: <scope, evidence level live|lab|static, worst path vs budget, its cause>
-NEXT: <copy-paste /bbs:autopilot "<fix theme>" in ladder order; /bbs:architect; the first measurement or the access request; owner decisions>
+NEXT: <the fix themes in ladder order as tickets or /bbs:autopilot lines, per ../../shared/findings-to-tickets.md; /bbs:architect; the first measurement or the access request; owner decisions>
 ```
 `not-measured`, or unmeasured critical paths, is `DONE_WITH_CONCERNS`. Not
 being able to map the target at all is `BLOCKED`.

@@ -60,7 +60,8 @@ steps and ends when the ticket is ready for its phase's integration:
    hours.
    Never implement on an unapproved plan record.
 3. **Build** with focused checks only — typecheck, lint and the unit tests
-   of the touched code, fixed until green — and report as soon as they pass:
+   of the touched code, through
+   [`bbs check`](../../../shared/preamble.md#long-commands), fixed until green — and report as soon as they pass:
    the phase commit is reviewed once and QA'd cumulatively right after
    integration, so a ticket never runs `review-pr` or `qa` on its own tree,
    whatever its size. The one exception: when a changed path hits the

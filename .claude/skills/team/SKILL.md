@@ -204,6 +204,8 @@ continues, and what can ship behind a flag or a stub does.
   ticket and the release-phase plan — check it against the brief bar and
   publish it for the human's approval. Ticket sessions use
   `--implement-worker`; phase QA uses `--qa-worker`.
+- **Backlog** (tickets or an audit report already exist): the short brief in
+  [kickoff](references/kickoff.md#starting-from-a-backlog).
 - **Resume** (a wake after compaction is one): `bbs team batch show` or
   `bbs team next` names the first unmet step; continue it without
   replacing live workers or replaying completed work
