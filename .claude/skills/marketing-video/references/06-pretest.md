@@ -20,7 +20,15 @@ An honest test establishes, for the winner:
   "nothing", or a fact about the story or the product, fails the script
   however long they watched.
 - **It travels.** Readers would save it or send it to someone, and can say to
-  whom.
+  whom. This one stops the script (PRE4): in the latest cold read of the
+  winner, at least 3 readers with a stranger or an impatient scroller among
+  them, no more than half leave before the end (going at the
+  closing call to action counts as staying), more than half have something to
+  tell a friend, and at least one would send or save it. When the angle's
+  segment is `core` (it already knows the subject), only the readers who know
+  it are counted, at least 2, and one of them must say what they now see
+  differently (`changed_my_view`). The outsiders still read, and the owner sees
+  when they left.
 - **It beats something real.** In a feed with real videos of known views and a
   script already rejected (the control), the candidate ranks above the control.
   If the control wins or ties, the panel cannot tell, and its other answers
@@ -49,9 +57,14 @@ FAILs when:
 - a round names no `winner` or `evidence`, or a simulated panel names no `run`;
 - a simulated or human panel's winner has no `retell`, or a feed answer about
   the winner has none;
-- a drafted decision still has its `_todo`.
+- a drafted decision still has its `_todo`;
+- an agent panel's winner does not travel (PRE4, above). The writer cannot
+  answer this one in `warn_notes`. It becomes a WARN only on the owner's word:
+  `mvf sheet` shows them each reader's answers and every warning the writer
+  waived.
 
-It WARNs when an agent-panel round has no feed, and when `changes` is missing.
+It WARNs when an agent-panel round has no feed, when `changes` is missing, and
+when lines changed after the last cold read (PRE5).
 
 ## Micro Fish
 The default evaluator. Micro Fish runs a simulated society on the user's own Soot. Every
@@ -167,8 +180,20 @@ video is not met in a feed: `mvf feed` WARNs).
 - **Read the signal.** When every hook loses readers at the same beat, fix the
   body; when one hook holds, the hook is the variable. "Reads like an ad"
   counts only when a reader names the beat.
-- **Stop after about 3 rounds.** If the use is still unnamed, go back to the
-  benefit and the research, not to the hook. Record what is left in
+- **Hold the script against its pitch.** One idea was one all four pitch
+  readers would send; its script got one sender in four, in each of five rounds
+  (2026-12-24). The line they stumbled on every time explained a cause the
+  pitch had left out. When `unclear` names the same step twice, ask whether the
+  pitch has it. If not, cut it or give it to the picture.
+- **Never cut the explanation to keep an outsider** when the script is for
+  people who know the subject ([the highlight](05-script.md#the-highlight)).
+- **Read the circles apart.** A reader who leaves because it is that kind of
+  story ("not my thing") says how far the idea reaches; one who leaves at a
+  line says the line is wrong. Only the second is mended by rewriting. Tell
+  the owner both.
+- **Stop after about 3 rounds.** If readers still leave, or the use is still
+  unnamed, the idea is the fault: go back to [the pitch](04-strategy.md#the-pitch)
+  and the research, not to the hook. Record what is left in
   `objections`; a hook rewritten after a round goes in `untested`.
 - **Set the winner's `hook`** and produce only that script
   ([07](07-production.md)).
@@ -178,8 +203,13 @@ video is not met in a feed: `mvf feed` WARNs).
 `06-pretest/<round>/coldread/<sid>-<hook>.md`: only what a stranger gets,
 second by second. One way to run it is to give each file to a few fresh
 subagents, one per ring plus one impatient viewer, each with a one-line
-persona. Save each JSON answer beside the file as `<sid>-<hook>.<reader>.json`.
-Each answer has `swipe_at`, `retell`, `tell_a_friend`, `unclear`, `learned_or_felt`, `use`,
+persona. Save each JSON answer beside the file as `<sid>-<hook>.<reader>.json`; the
+reader who owes the topic nothing is called `stranger`, `broad`, `impatient`,
+`scroller` or `casual`, which is how PRE4 finds them.
+Each answer has `felt` (each second a feeling came, and which one) and
+`who_i_followed` (the person they cared about and what that person wanted):
+an empty `felt`, or one that never matches `spine.feel`, is a flat script
+however clear the retell is. It also has `swipe_at`, `retell`, `tell_a_friend`, `unclear`, `learned_or_felt`, `changed_my_view`, `use`,
 `use_when`, `save`, `send_to`, `comment` and `reads_like_an_ad`, plus four
 the retell misses: `who_or_what` (a "he", "it" or "that" whose referent was
 lost), `because_gaps` (a "so" or "because" the reader could not follow),

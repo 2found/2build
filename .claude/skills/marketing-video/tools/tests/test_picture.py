@@ -7,10 +7,11 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from mvflib import picture, viewer  # noqa: E402
+from mvflib import motion, picture, viewer  # noqa: E402
 from mvflib.common import SHEET_PX, Report, tile_width  # noqa: E402
 from mvflib.export import listen_plan  # noqa: E402
 
@@ -24,6 +25,35 @@ TL = {"duration": D, "beats": [{"id": "B01", "start": 0.0, "end": 1.0, "role": "
 
 def codes(rep, level="WARN"):
     return sorted({i["code"] for i in rep.items if i["level"] == level})
+
+
+class MotionBar(unittest.TestCase):
+    GOOD = {"B01": 30.0, "B02": 10.0, "B03": 12.0, "B04": 20.0}
+
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        env = mock.patch.dict("os.environ", {"MVF_LIBRARY": t.name})
+        env.start()
+        self.addCleanup(env.stop)
+        self.cd = Path(t.name)
+
+    def test_without_a_bar_it_only_reports(self):
+        rep = motion.compare(self.cd, "x", self.GOOD)
+        self.assertEqual((codes(rep), codes(rep, "INFO")), ([], ["PX9"]))
+
+    def test_a_cut_quieter_than_the_approved_one_warns_and_names_its_beats(self):
+        motion.set_bar(self.cd, "ep7", self.GOOD)
+        rep = motion.compare(self.cd, "x", {"B01": 10.0, "B02": 9.0, "B03": 8.0, "B04": 11.0})
+        self.assertEqual(codes(rep), ["PX9"])
+        for w in ("ep7", "the opening beat", "B03 8.0"):
+            self.assertIn(w, rep.items[0]["msg"])
+        self.assertEqual(codes(motion.compare(self.cd, "x", {k: v * 0.9 for k, v in self.GOOD.items()})), [])
+
+    def test_a_cut_with_one_beat_is_no_bar(self):
+        with self.assertRaises(SystemExit):
+            motion.set_bar(self.cd, "x", {"B01": 3.0})
+        self.assertEqual(motion.compare(self.cd, "x", {"B01": 3.0}).items, [])
 
 
 @unittest.skipUnless(FF, "needs ffmpeg")
@@ -76,6 +106,14 @@ class Picture(unittest.TestCase):
         got = codes(self.check("push"))
         self.assertIn("PX2", got)
         self.assertNotIn("PX4", got)
+
+    def test_the_strip_has_a_row_for_the_quietest_and_the_strongest_beats(self):
+        act = self.check("moving").action
+        self.assertEqual(set(act), {"B02", "B03"})
+        out, rows = motion.strip(self.d / "moving.mp4", TL["beats"], act, self.d / "m.jpg")
+        self.assertTrue(out.is_file())
+        self.assertEqual({r.split()[0] for r in rows}, {"B02", "B03"})
+        self.assertFalse(list(self.d.glob(".m-*")))
 
     def test_one_flash_frame(self):
         pops = [i for i in self.check("pop").items if i["code"] == "PX4"]
@@ -219,7 +257,7 @@ class ViewerBrief(unittest.TestCase):
             self.assertEqual(out.name, "viewer-brief-v1.md")
             for x in ("why the third fold holds", "awareness", "review/viewer-v1-strip-1.jpg", "wB02",
                       "another video", "15 tool calls", "Verdict: APPROVE | FIX | UNVERIFIABLE",
-                      "review/viewer-v1-open.jpg", "small in an empty frame", "Score: <1-10>", "no reference videos", "weakest five seconds"):
+                      "review/viewer-v1-open.jpg", "small in an empty frame", "Score: <1-10>", "no reference videos", "weakest five seconds", "review/viewer-v1-motion.jpg", "in one verb"):
                 self.assertIn(x, text)
             self.assertTrue((proj / "review/viewer-v1-open.jpg").is_file())
             top = cd / "03-research/top"
@@ -332,7 +370,6 @@ class Plumbing(unittest.TestCase):
         self.assertIn("1.0–4.5s key B02", listen_plan(tl))
 
     def test_a_zero_frame_rate_is_a_value_error(self):
-        from unittest import mock
         out = json.dumps({"streams": [{"width": 2, "height": 2, "r_frame_rate": "0/0"}]})
         with mock.patch.object(picture.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, out, "")):
             with self.assertRaises(ValueError):

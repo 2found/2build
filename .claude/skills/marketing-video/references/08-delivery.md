@@ -95,6 +95,9 @@ reference, Meta's Reels publishing guide, LinkedIn Help a548372 and a1311816.
     video was a change of place or light (2026-12-17).
   - PX8: a shot planned MS or closer whose middle frame is 60% or more one
     flat colour: planned close, rendered small.
+  - PX9: the opening beat, the mean of the beats or the strongest quarter acts
+    under 80% of the cut the owner approved as the bar (INFO with the numbers
+    otherwise). See [the motion bar](07-craft.md#the-motion-bar).
   The caption rows are masked: captions change on every word and are not action.
 - **The cold viewer** (WARN): VW1 when no `review/viewer-vN.md` has a verdict,
   or the latest is `UNVERIFIABLE`; VW2 when a `FIX` verdict names red items
@@ -139,6 +142,20 @@ Never hide from the owner what `ai_disclosure` says.
   a delivery.
 - `mvf qa <video> --platform P --proj D` re-measures one file.
 - Outside HyperFrames, do the same steps by hand and write `qa.md`.
+
+## After posting
+No agent panel knows what a platform will do, so real numbers outrank every
+pre-test. The owner sends the link and, when they can, the app's own analytics;
+the agent reads the public counts (`mvf trend-video URL`), and fills the row in
+the channel's `metrics/videos.csv` at 48 hours and 7 days.
+- Compare shares and saves per view and the average watched share with the
+  channel's median, never raw views alone.
+- Set what the cold readers predicted (where they left, who they would send it
+  to) beside what happened. When the two disagree twice the same way, change the
+  readers' personas or the bar, and write it down.
+- The next campaign's research starts from this file: an idea of the kind that
+  travelled here ranks above one that travelled for somebody else. An empty
+  file means the ranking still rests on other people's videos; say so.
 
 ## Hand-off (the user posts)
 Report each file with its path, duration, size, LUFS, QA verdict, what you

@@ -140,6 +140,7 @@ def check(path: Path, tl: dict, cap_band: tuple[float, float] | None = None) -> 
         pairs = [(i, i + stride) for i in range(i0, i1 - stride, stride)]
         if pairs:
             act[b["id"]] = float(np.mean([_residual(fr[i], fr[j], mask) for i, j in pairs]))
+    r.action = act
     if len(act) >= 2:
         med = float(np.median(list(act.values())))
         bar = max(ACTION_FLOOR, ACTION_SHARE * med)

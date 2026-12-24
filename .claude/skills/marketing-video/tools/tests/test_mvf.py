@@ -176,7 +176,7 @@ class Lint(unittest.TestCase):
     def test_cold_read_asks_for_numbers_and_who_made_it(self):
         from mvflib.pretest import coldread
         text = coldread(script(), "H1", None)
-        for k in ("numbers", "numbers_dont_fit", "who_made_it", "tell_a_friend"):
+        for k in ("numbers", "numbers_dont_fit", "who_made_it", "tell_a_friend", "felt", "who_i_followed"):
             self.assertIn(f'"{k}"', text)
 
     def test_a_long_video_is_read_as_chosen_and_its_body_is_written_once(self):

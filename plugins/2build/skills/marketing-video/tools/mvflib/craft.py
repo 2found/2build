@@ -110,6 +110,9 @@ def _keys(beats, tl, sid, r: Report):
 
 def _thesis(script, sp, sid, refs, r: Report):
     from .lint import _grams, _says
+    if is_told(script) and not str(sp.get("highlight") or "").strip():
+        r.warn("HL1", f"{sid}.spine", "spine.highlight is empty: the one cause, comparison or rule that changes how the "
+               "viewer sees the subject; the owner reads it first (references/05-script.md#the-highlight)")
     th = [str(x).strip() for x in sp.get("thesis") or [] if str(x).strip()]
     if len(th) < 2 and is_told(script):
         r.warn("TH0", f"{sid}.spine", "spine.thesis: write 2–3 wordings of the payoff line that differ in verb or "

@@ -7,7 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from . import shots
+from . import shots, spread
 from .common import PLATFORMS, STAGES, dump, load, note, today
 
 REF = {"brief": "00-brief-material.md", "material": "00-brief-material.md", "product": "01-product.md",
@@ -154,6 +154,7 @@ def sheet(cd: Path, sid: str) -> str:
     sp = s.get("spine") or {}
     out = [f"# {sid} · {hook} · ~{tl['duration']:.0f} s · {s.get('format', '')}", ""]
     out += [f"**{L('Người xem được gì', 'What the viewer gets')}:** {sp.get('use') or s.get('value', '')}",
+            f"**{L('Điểm nhấn', 'The highlight')}:** {sp.get('highlight') or L('chưa ghi', 'not written')}",
             f"**{L('Người lạ kể lại được', 'A stranger retells')}:** {sp.get('takeaway', '')}", ""]
     th = [str(x).strip() for x in sp.get("thesis") or [] if str(x).strip()]
     if th:
@@ -162,7 +163,6 @@ def sheet(cd: Path, sid: str) -> str:
     out += [f"| s | {L('Hình', 'Picture')} | {L('Chữ', 'Text')} | {L('Lời', 'Voice')} |", "| --- | --- | --- | --- |"]
     for b, t in zip(sv["beats"], tl["beats"]):
         pic = (b.get("visual") or "").strip().replace("|", "/")
-        pic = pic if len(pic) <= 110 else pic[:109] + "…"
         out.append(f"| {t['start']:.0f}–{t['end']:.0f} | {pic} | {(b.get('onscreen') or '').strip().replace(chr(10), ' / ')} | "
                    f"{(b.get('vo') or '').strip()} |")
     for p, pc in (s.get("platforms") or {}).items():
@@ -178,6 +178,7 @@ def sheet(cd: Path, sid: str) -> str:
         out += _panel_table(load(mf), sid, L)
     elif won:
         out.append(f"\n**Pre-test ({dec[0].parent.name}, {dec[1].get('method')}):** {dec[1].get('evidence', '')}")
+    out += spread.table(cd, sid, hook, L)
     if won and dec[1].get("retell"):
         out.append(f"\n**{L('Người xem đã kể lại', 'What viewers retold')}:** {dec[1]['retell']}")
     if won and dec[1].get("changes"):
@@ -188,6 +189,10 @@ def sheet(cd: Path, sid: str) -> str:
             if x.get("id", "").startswith(sid + "/") and x.get("expert_blocking"):
                 out.append(f"\n**{L('Chuyên gia lưu ý', 'Experts flagged')}:**")
                 out += [f"- {e}" for e in x["expert_blocking"]]
+    waived = {**(c.get("warn_notes") or {}), **(s.get("warn_notes") or {})}
+    if waived:
+        out.append(f"\n**{L('Cảnh báo người viết đã tự bỏ qua', 'Warnings the writer answered instead of fixing')}:**")
+        out += [f"- {k}: {v}" for k, v in waived.items()]
     out.append("\n" + L(f"Duyệt: `mvf approve {sid} --verdict approved` · không được: `--verdict rejected --note \"lý do\"` · "
                         f"giao cho agent tự quyết: `--verdict delegated --note \"họ nói ở đâu\"`" + (" · chọn câu chốt: `--thesis N`" if th else ""),
                         f"Approve: `mvf approve {sid} --verdict approved` · no: `--verdict rejected --note \"why\"` · "
@@ -278,8 +283,9 @@ def next_action(cd: Path, stage_report, lint_fails) -> dict:
         return _act("agent", "pre-test the scripts on Micro Fish (10-30 min: run it in the background)",
                     run=f"mvf judge scripts {' '.join(cands[:3])}{ctl}", ref="references/06-pretest.md")
     if pre is not None and pre.fails:
-        return _act("agent", "finish the pre-test decision (read the answer, write the retell)",
-                    run="mvf check pretest", ref="references/06-pretest.md")
+        why = next((i["msg"] for i in pre.items if i["level"] == "FAIL"), None)
+        return _act("agent", "finish the pre-test: the decision, or the script its readers did not pass on",
+                    run="mvf check pretest", ref="references/06-pretest.md", why=why)
     win = str(dec[1].get("winner") or "")
     sid = win.split("/")[0] if win else (cands[0] if cands else "")
     gate = owner_gate(cd, sid, None)

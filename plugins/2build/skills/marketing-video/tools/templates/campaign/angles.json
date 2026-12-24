@@ -6,6 +6,7 @@
       "id": "G1", "segment": "A1", "idea": "I1",
       "insight": "the true, specific thing about this segment's life the video starts from",
       "promise": "what the viewer gets by watching (not what the product does)",
+      "pitch": "one or two sentences a stranger follows, no name or term from the subject: who wants what, the choice they make, what it costs them",
       "why_watch": "why someone who has never heard of the product keeps watching after 2 s",
       "why_share": "who the viewer sends it to and with what words (identity, utility, debate or emotion)",
       "benefit": {"type": "lesson", "takeaway": "the principle or answer in plain words, no lore term", "use_when": "the moment in the viewer's own life it is for"},

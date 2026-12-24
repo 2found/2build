@@ -16,6 +16,8 @@
     "payoff": "the answer to the hook's question, in the form it asked (a verdict, a mapping, the cause, the steps)",
     "takeaway": "the retell: the one or two sentences a stranger says after one viewing; the vo lines must say it",
     "use": "answer: the answer they can now repeat, in the topic's words; lesson/decide/match/how-to: what they do or think differently in their own life, with no lore word",
+    "highlight": "the one cause, comparison or rule that changes how the viewer sees the subject; not an event",
+    "feel": "the one strong feeling, and the beat where it peaks (awe at B07); not 'interesting'",
     "thesis": ["the payoff line, worded one way", "the same point with another verb or stance"],
     "loops": [
       {

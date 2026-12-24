@@ -38,7 +38,11 @@ caption over a face or a plate that melts at full size.
   effect? Does a move lean back before it goes and settle after it lands, and
   does it hold long enough to be read? Does an exit take less time than its
   entrance? Is a third of the frame or less moving at once? Do the eyes look
-  where the next thing happens? ([07-craft](07-craft.md#motion))
+  where the next thing happens? ([07-craft](07-craft.md#motion)) Then hold the
+  whole cut to [the motion bar](07-craft.md#the-motion-bar): `mvf motion <proj>`.
+- **Was the approved picture built?** Lay each shot beside its `visual` in the
+  script the owner read. A person, an event or a scale that is missing is a P1
+  issue, and the hand-over names every one that stays out.
 - **Could this frame belong to another video?** Name any frame that a stock
   look would fill as well: see the cliché list in
   [07-craft](07-craft.md#clichés). Replace it with something only this
@@ -50,10 +54,26 @@ caption over a face or a plate that melts at full size.
   height, and none of the reviews said so. Export WARNs without a score, or
   with one above the viewer's (RV2).
 
+## The acting scorecard
+For a cut with people. The motion number says how much moves, not whether it
+acts: two cuts passed it, and an audit against broadcast anime gave them 5.8
+and 5.9 of 10 for these faults (2026-12-24). The cold viewer's brief asks for
+them; each miss is a red item.
+
+| Look for | Passes when |
+| --- | --- |
+| A blow, a throw, a fall | the wind-up, the contact and what it does to the one hit are all seen |
+| Expression | the faces at the opening, the turn and the end are three different ones, brows and eyes included |
+| Strong poses | collar, sleeves and hands still hold together at the most extreme frame |
+| Composition | under half of the shots have a figure centred and facing the lens |
+| Places | no hill, cloud or wall is met again in a place that should be new |
+
 ## Cold viewer
 You wrote the plan, so you see the plan in the frames. A fresh helper who never
 read it sees the video. `mvf viewer <proj>` writes `review/viewer-brief-vN.md`:
 1 fps frame sheets (each under 1 MP, the second stamped on each frame), the
+quietest and strongest beats as rows of frames in order (motion does not show
+at 1 fps), the
 voice as heard with its times, the logline and what the video is for, the
 first two seconds at a larger size, and one frame each from the most-viewed
 videos research downloaded (`03-research/top/<id>/still.jpg`), as a yardstick

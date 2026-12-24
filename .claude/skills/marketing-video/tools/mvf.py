@@ -24,6 +24,7 @@ platform it ships to. Run from anywhere inside a campaign (or pass --campaign).
   trend-video URL… [--frames]       public metadata (+ hook frames) of reference posts into trends.json
   top-videos "QUERY" | --url URL…   the most-viewed videos and what they say: transcripts into 03-research/top/
   pretest-brief <script>… [--round r1]   pre-test brief with the material verbatim
+  pitch [--readers N]               before writing: strangers rank the angles' pitches among real top videos
   coldread <script> [--hooks H1 …]  second-by-second feed view for fresh-context swipe tests
   feed <script>… --control <sid>    shuffled feed of candidates, a rejected control and real benchmark videos
   voice <script> [--engine E]       a take: every line + the script's chosen `hook` as audio with word timing
@@ -363,11 +364,13 @@ def _stage_report(cd: Path, stage: str, c: dict) -> Report | None:
         return research.check(load(p), c.get("benefit"), int((c.get("budget") or {}).get("scripts") or 3),
                               r["facts"])
     if stage == "strategy":
-        from mvflib import fresh
+        from mvflib import fresh, spread
         a = load(p)
         rep = checks.check_angles(a, r["facts"], set(r["segments"]), set(r["trends"]), plats, r.get("ideas"),
                                   c.get("benefit"), r.get("lore_terms"), c.get("goal"))
-        rep.extend(fresh.check(cd, [g for g in a.get("angles") or [] if isinstance(g, dict)]))
+        gs = [g for g in a.get("angles") or [] if isinstance(g, dict)]
+        rep.extend(fresh.check(cd, gs))
+        rep.extend(spread.check_angles(cd, gs, r.get("lore_terms") or [], c.get("known_words") or []))
         return rep
     if stage == "art":
         from mvflib import art
@@ -376,7 +379,7 @@ def _stage_report(cd: Path, stage: str, c: dict) -> Report | None:
         ds = sorted(p.glob("*/decision.json")) if p.is_dir() else []
         if not ds:
             return None
-        from mvflib import flow
+        from mvflib import flow, spread
         rep = Report()
         cur = flow.decision(cd)
         for d in ds:
@@ -384,6 +387,9 @@ def _stage_report(cd: Path, stage: str, c: dict) -> Report | None:
                 rep.info("PRE", f"pretest.{d.parent.name}", f"superseded by {cur[0].parent.name}")
                 continue
             rep.extend(checks.check_pretest(d))
+            dec = load(d)
+            v = flow.owner_verdict(cd, str(dec.get("winner") or "").split("/")[0])
+            rep.extend(spread.check(cd, dec, f"pretest.{d.parent.name}", v["verdict"] != "rejected" if v else flow.delivered(cd)))
         return rep
     return None
 
@@ -1363,8 +1369,10 @@ def main():
     p.add_argument("proj")
     p.add_argument("--chapter", type=int, help="a long cut: one chapter (1-based) at 1 fps, after the overview brief")
     p.set_defaults(fn=cmd_viewer)
-    from mvflib import board
-    board.register(sub, lambda a: (cd := campaign_dir(a), proj_path(cd, a.proj)))
+    from mvflib import board, motion, spread
+    spread.register(sub, campaign_dir)
+    for m in (board, motion):
+        m.register(sub, lambda a: (cd := campaign_dir(a), proj_path(cd, a.proj)))
     p = sub.add_parser("doctor", help="is this machine ready: HyperFrames, OmniVoice; optional: image-gen, Micro Fish")
     p.add_argument("--json", action="store_true")
     p.add_argument("--quick", action="store_true", help="skip verifying the image weights")

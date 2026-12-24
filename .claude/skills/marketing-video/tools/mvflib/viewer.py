@@ -9,12 +9,19 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from . import shots
 from .common import HYPERFRAMES, Report, heavy_prefix, load, tile_width
 from .timing import stamp as timing_stamp
 
 VERDICTS = ("APPROVE", "FIX", "UNVERIFIABLE")
 SCORE_SCALE = "5 a student's cut, 6 a template, 7 a working pro, 8 an agency, 9 an award entry"
 COLS, ROWS = 6, 3
+# The acting scorecard (references/07-review.md#the-acting-scorecard), in the viewer's words.
+ACTING = """If people act in it, say for each of these where it fails, by second; each one is a red item: a blow, throw or fall
+without its wind-up, its contact or what it does to the one hit; the same face at the opening, the turn and the end;
+a collar, sleeve or hand that breaks in the strongest pose; most figures centred and facing the lens; a hill, cloud or
+wall met again in a place that should be new.
+"""
 NEAR_S = 1.5  # a red item is in review.json when an issue sits this close to its second
 REFS = 4      # most-viewed research videos whose opening the cut is laid beside
 
@@ -137,6 +144,15 @@ def chapters(cd: Path, proj: Path) -> list[dict]:
     return timing.chapters(load(cd / meta["script"]), load(proj / "timeline.json"))  # a hook never moves a chapter
 
 
+def _moves(video: Path, tl: dict, out: Path) -> tuple[Path | None, list[str]]:
+    """The quietest and the strongest beats as rows of frames in order: a frame a second cannot show motion."""
+    try:
+        from . import motion, picture
+    except ImportError:  # numpy is optional
+        return None, []
+    return motion.strip(video, tl.get("beats") or [], picture.check(video, tl).action, out)
+
+
 def brief(cd: Path, proj: Path, chapter: int | None = None) -> Path:
     """The cold viewer's brief. A cut over LONG_S is seen twice over: one overview brief with a frame every few
     seconds, and one brief per chapter (`chapter`, 1-based) at 1 fps whose red items count with the overview's."""
@@ -167,6 +183,7 @@ def brief(cd: Path, proj: Path, chapter: int | None = None) -> Path:
     step = 1.0 if chapter is not None or dur <= LONG_S else max(2.0, round(dur / OVERVIEW_FRAMES))
     strips = sheets(video, proj / "review" / f"viewer-v{n}{tag}-strip", b - a, canvas["width"], canvas["height"], a, step)
     opener = openers(video, proj / "review" / f"viewer-v{n}-open.jpg") if chapter is None else None
+    moves, move_rows = _moves(video, tl, proj / "review" / f"viewer-v{n}-motion.jpg") if chapter is None else (None, [])
     refs, ref_notes = references(cd, proj / "review" / f"viewer-v{n}-refs.jpg") if chapter is None else (None, [])
     rows = [f"| {x['vo_start']:.1f}–{x['vo_end']:.1f} | {' '.join(w['w'] for w in x.get('words') or [])} |"
             for x in tl["beats"] if x.get("vo_start") is not None and a <= x["vo_start"] < b]
@@ -198,7 +215,7 @@ one line on what it is for. Do not open any other file in the project: no script
 {part}
 **Logline:** {script.get('value', '')}
 Frames, in order: {', '.join(f'`{rel(p)}`' for p in strips)}
-""" + (f"The first two seconds, larger: `{rel(opener)}`\n" if opener else "") + f"""Each frame is one instant of a moving picture, so lettering or a figure caught mid-fade looks faint or doubled. Call
+""" + (f"The first two seconds, larger: `{rel(opener)}`\n" if opener else "") + (f"Motion, one row a beat, 8 frames 1/8 s apart ({'; '.join(move_rows)}): `{rel(moves)}`\n" if moves else "") + f"""Each frame is one instant of a moving picture, so lettering or a figure caught mid-fade looks faint or doubled. Call
 that a fault only when it shows in two frames running.
 {ref_line if chapter is None else ''}
 
@@ -225,8 +242,10 @@ Watch it as a viewer first, then as an editor:
 9. The best moment (its second): does it land harder than everything around it? The weakest five seconds, and
    why (still, repeated, unclear, too long). Then at most three fixes, the biggest first, each with its second and
    what changes; at least one makes the best moment stronger instead of repairing a fault.
-
-Budget: at most 15 tool calls. Write the full notes to `review/viewer-v{n}{tag}.md` (in this project folder), ending
+""" + ("""10. The motion rows: for each, say in one verb what the body or the thing does between the first frame and the last.
+   "Stands", "talks", "looks" or "only the camera moves" is a red item, unless stillness is what that line says.
+""" if moves else "") + f"""
+{ACTING if shots.people(script, {}) else ''}Budget: at most 15 tool calls. Write the full notes to `review/viewer-v{n}{tag}.md` (in this project folder), ending
 with exactly these four lines:
 Verdict: APPROVE | FIX | UNVERIFIABLE
 Red items: <second>s <what>; <second>s <what>  (or none)

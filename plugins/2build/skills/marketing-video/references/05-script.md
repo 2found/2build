@@ -77,6 +77,24 @@ recap, and one was a good story that "gave the listener nothing".
 - Hand the use over before most viewers have left, not in the last line.
   Speak it to the viewer's situation, not the character's or the product's.
 
+## The highlight
+A script can be clear, moving and finished by every reader, and still explain
+nothing. One was: five rounds of cold reads had cut each step an outsider
+stumbled on, and the owner, who knows the subject, rejected what was left
+("it has no highlight": it told a scene, and never why the scene had to
+happen, 2026-12-24).
+- **`spine.highlight`** states it in one sentence: a cause, a comparison or a
+  rule the viewer had not put together. "He forgives his enemy" is an event;
+  "the road holds one person, so his brothers had to stop the other" is a
+  highlight. Lint HL1 asks for it, and the sheet shows it to the owner first.
+- **Audit.** Delete the beats that carry it. If the video still stands, the
+  highlight is decoration. Then ask what the people who love the subject argue
+  about; a highlight that touches none of it is news to nobody.
+- **Tell it through someone.** The same explanation, told as two theories side
+  by side, lost readers at 12 to 27 s; put into one man's choice, it held them.
+- **Names and forms of address come from the source.** How two characters call
+  each other is part of who they are; do not modernise it to sound casual.
+
 ## Understood in one hearing
 The bar no check can measure, and the one the owner reads for first (the
 standards in SKILL.md).
@@ -96,6 +114,9 @@ standards in SKILL.md).
   the first time it is heard, in the same breath ("the first five levels,
   roughly the beginner tier"). A term it does not need is cut. Never keep the
   word and drop the meaning.
+- **One word, one person.** A stranger who hears "his brother" for two men, or
+  "he" for two, stops following. Audit: underline every pronoun and family
+  word in the `vo`; each points at the last person named.
 - **Every step the answer stands on is in the video.** If the payoff needs
   the viewer to know how the ladder is counted, the video counts it. That
   step is the explanation, not setup; budget the seconds for it.
@@ -121,6 +142,85 @@ standards in SKILL.md).
   sentence and then read as a catalogue entry.
 - The owner reads the first script of a campaign before any voice or art.
   Agent panels judge entertainment; the owner judges benefit.
+
+## Feeling and people
+The sections above make a script clear and useful. This one makes it felt.
+Ad research and the people who make anime and manga ask for the same things
+here ([sources](#where-this-comes-from)).
+- **Choose the feeling before the beats.** `spine.feel` names one strong
+  feeling and the beat where it peaks: awe, laughter, surprise, anger, dread,
+  tenderness. People pass on what stirs them and pass on less what only
+  saddens them, so a sad story also gives them something that lifts: a
+  choice, an answer back, someone who stands up.
+- **Tension goes up and comes down.** Held at one height it turns numb. Put a
+  quiet line in front of the biggest blow, and a small release (a joke, a dry
+  answer, a still face) after two or three hard beats. Short bursts hold a
+  viewer better than one long stretch. `tempo` marks them.
+- **Somebody wants something.** By the second or third beat a viewer can name
+  one person (a customer, a founder, a hero), what they want and what it may
+  cost. An explainer needs one too: the theory is what that person runs into.
+  In a ranking of swords the swipe came where the list stopped for a theory
+  told over figures nobody had named. Names count too: lint U2 counts the
+  unknown ones before half-way, in the voice, on screen and quoted in a
+  `visual`, over 2 for strangers and over 4 for people who know the topic.
+  A role ("the fortune-teller", "her brother") does a name's work.
+- **Let them speak.** Give the peak to a short line in someone's own mouth,
+  then the face that hears it. In that ranking, readers and the cold viewer
+  remembered a two-word doubt ("Almost. Almost.") and a woman's flat "Not a
+  problem" as she gave her future away, not the narrator's thesis.
+- **Keep the decision open while it is the pull.** When viewers stay to see
+  whether someone will do a thing, ask at 0 s and let the act answer after the
+  price is known. Two scripts from the same facts (2026-12-24, four blind agent
+  readers): in one she gave the sword away at 3 s and the narrator explained
+  why, and all four left at 33 to 47 s; in the other his hand stayed out until
+  31 s, three watched to the end and all four chose it.
+- **The use is one plain line, after the scene.** "Here is how I understand
+  it" and advice in the narrator's voice read as a lecture in both scripts.
+- **The turn changes what the story is about.** A bigger version of the same
+  thing is a step, not a turn. Hold back the turn, never the first piece of
+  the answer; lint TN2 says how late it may come.
+- **One picture carries the video.** Name in its `visual` the frame a viewer
+  would keep, put it on the turn or the payoff, and spend the production time
+  there first. The same ranking had its least readable shots on its number one.
+- **A series ends on a pull.** After the payoff the one CTA may be the next
+  episode's question, if this video raised it and did not need it. The hook's
+  own question is always answered here.
+
+### The picture, before the owner reads it
+The owner approves the pictures with the words, so they are audited with the
+words. Give a fresh helper the `visual` of every beat and the known looks
+([adaptations](03b-research.md#direction)), and ask for each row pass or fail
+with the beat. A fail is fixed in the script, where it costs a sentence.
+
+| Look for | Passes when |
+| --- | --- |
+| Action | each beat has a verb a body does, and what it leaves changed |
+| The image | one frame, named, would be the poster; the video opens on it or lands on it |
+| Known looks | hair, face, clothes and colours match the design viewers know |
+| Shapes | filled in black, each figure is still told from the others |
+| Space | a floor plan fits: who sits where, which way they face, what stands between |
+| The peak | it is several shots with a silent one among them, not one busy shot |
+| Light | time of day, colour and the side of the light are named, and they change with the feeling |
+| Faces | each strong feeling is seen on a face before anything covers it |
+
+### Where this comes from
+Most of it was measured on ads, by companies that sell ads, so it is a reason
+to try a thing and never a forecast.
+- TikTok, *Creative Codes*: ads opening on suspense had 16% more watch time,
+  on surprise 1.7 times the view-through, on strong emotion 1.7 times the
+  awareness lift; 90% of the ad recall came in the first 6 s; an early brand
+  cue stays subtle and never costs the hook.
+- Google, *ABCDs*: get to the heart of the story faster, feature people, one
+  message, humour, surprise or intrigue, one spoken and shown ask.
+- Berger and Milkman 2012 (almost 7,000 newspaper articles): awe, anger and
+  anxiety are shared more, sadness less. Teixeira, Wedel and Pieters 2012 (28
+  ads, 58 viewers): surprise gathers attention, joy keeps it, best in bursts.
+- System1 with Pinterest 2023 (36 campaigns): a clear place, characters who
+  act and a story that unfolds came with almost twice the lift in favour.
+- Anime and manga: Miyazaki on *ma*, the pause left on purpose ("constant
+  tension at 80 degrees all the time you just get numb"); kishōtenketsu, whose
+  third part of four brings what was held back; a former *Jump* editor-in-chief
+  ("characters are the most important element").
 
 ## Several audiences
 Most people the feed shows a video to have never heard of the product or the
@@ -173,16 +273,26 @@ viewer and what usually breaks it). What holds across all of them:
   what changes by the end of the line. "The concept of rank" or "Lan stands in
   the yard" gives production nothing but a title card or a still figure. If no
   action comes, the line is a statement: rewrite it as the moment that shows
-  it.
+  it. In a video with people, the opening and every key beat name an action of
+  the whole body and what it leaves behind. The owner approves these pictures
+  with the words, so production builds them or says what it left out
+  ([the audit](07-craft.md#the-motion-bar)).
 - **After the hook, stay in the story.** The beat after the hook shows the
   hook's own person or thing going on. Cold viewers put the swipe on a cut
   from a lively hook to a page of text, an app screen, or a card of title,
   author and chapter count; the source goes in a corner tag, or in a later
   beat that needs it.
 - **On-screen words add, they do not echo.** The captions already print the
-  voice. A card carries the number, the name or the contrast, one at a time;
-  the next replaces it.
-- **Write several hooks**, each a different way in. The clearest becomes H1.
+  voice. A card carries the number, the name, the contrast or what someone
+  thinks and does not say, one at a time; the next replaces it. Lint OE1 warns
+  when most cards only repeat the line, OE2 when the caption repeats the hook.
+- **Write several hooks**, each a different way in: suspense (something is
+  about to happen), surprise (this should not be possible), a feeling (a face
+  or a line that hits at once), a question the viewer already has. Two hooks
+  of one kind test wording only. The clearest becomes H1.
+- **Frame 0 is the frame that stops a thumb.** Look through the first ten
+  seconds for it and move it to the front. A cold viewer found it at 4 s, a
+  blade's point at an eye, behind a calm figure seen from the back.
   Variants replace beat B01 only, so the pre-test isolates the hook.
 
 What cold readers punished, in general terms:
@@ -278,7 +388,7 @@ so only live candidates remain. The keys the tool reads:
 {"id": "s01-name", "angle": "G1", "format": "demo", "recipe": "product-demo", "language": "en",
  "value": "what the viewer walks away with", "hook": "H1",
  "layers": {"broad": "", "genre": "", "core": ""},
- "spine": {"question": "", "stakes": "", "turn": "", "payoff": "", "takeaway": "", "use": "",
+ "spine": {"question": "", "stakes": "", "turn": "", "payoff": "", "takeaway": "", "use": "", "highlight": "", "feel": "",
            "thesis": ["wording 1", "wording 2"], "loops": [{"id": "L1", "q": "", "open": "B01", "close": "B04"}]},
  "voice": {"mode": "recorded|clone|design|preset|none", "ref": "", "instruct": "", "name": "", "engine": "", "speed": 1.0},
  "beats": [{"id": "B01", "role": "hook", "vo": "", "onscreen": "", "visual": "", "shots": [], "facts": [],

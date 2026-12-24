@@ -54,7 +54,8 @@ runFilm({ W: 1080, H: 1920, fps: 24, shots: { s01: { dur: 2.4, async build() {
 | `hair.js`, `cloth.js`, `folds.js` | ponytail, back hair, combed-up hair with a clean hairline, a parting, untidy hair swept past the ears, topknot, beard; the cloth and hair simulation, `WIND`; painted folds |
 | `env.js` | sky, wet ground with reflections, temple hall, lanterns, karst peaks, mist, rain |
 | `fx.js` | swords, swarms, ribbons, lightning, shock rings, a cage of light, debris, focus lines, slashes |
-| `post.js` | focus blur, bloom, colour gradients over the frame, impact frames (`invert`, `mono`, `white`), radial blur |
+| `stage.js` | `probe` (where a bone is at a time), `fistAt` (a figure placed by its fist), `cutout` (a silhouette that can grow) |
+| `post.js` | focus blur, bloom, colour gradients over the frame, impact frames (`invert`, `mono`, `white`), radial blur, `drain` (0 to 1: every colour leaves but red) |
 
 - The figure faces `+z`, its own left is `+x`. Hands are placed in arm lengths
   from the shoulder, feet in metres; elbows and knees follow.
@@ -66,7 +67,8 @@ runFilm({ W: 1080, H: 1920, fps: 24, shots: { s01: { dur: 2.4, async build() {
 - `outfit.skirt` is one layer or a list, inner first; `open` (0 to 0.4) slits
   a layer down the front, so give it `pants` and `bootTop`. `sleeve.puff` is the
   wrist radius a full sleeve is gathered to, and `bracer` binds the forearm
-  below it. A short or open layer needs `memory: 0.07` or a gust turns it inside out.
+  below it. `bareArm` (0 shoulder to 1 wrist) and `bareLeg` (metres from the
+  floor) show skin past a short sleeve or a rolled trouser. A short or open layer needs `memory: 0.07` or a gust turns it inside out.
 - `char.over = (p, t) => walk(p, t, { period, stride })` walks. The root must
   travel `4 * stride / period` metres a second, or the feet slide.
 - `spec.age` (0 to 1.5) narrows the eyes and lengthens the jaw, so a young
@@ -164,6 +166,21 @@ only for a character who has none on screen.
   its head, and keep the `swarm` glow (`tw`, `k`) below the steel.
 - What is left after a blow (a skeleton, a broken wall) wears pieces of what it
   was: rags, a cracked plate, the weapon.
+
+## The standard, and how to check it
+Each line is a thing to look for on a sheet, a strip or the cut. How to reach
+it is the film's own business.
+- **Every face can act.** One sheet of each figure with six or seven
+  expressions, before any shot: a stranger names each feeling without the line.
+  A smile is warm and shows no fangs, and a mouth that is speaking is not also
+  smiling.
+- **Every shot is framed on what it is about.** The head, the hand and the
+  prop that the line names are inside the frame at the moment they matter,
+  measured from the figure (`probe`), not guessed.
+- **A line about the hero shows the hero's face.** A silhouette reads as
+  "somebody".
+- **Every shot has a verb** that the body does, with a cause before it and a
+  trace after it: [the motion bar](07-craft.md#the-motion-bar).
 
 ## Limits
 - Faces come from the base's face shape: `age`, `eye`, `jaw`, brows, folds and

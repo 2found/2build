@@ -78,7 +78,7 @@ STAGES = [
 ]
 
 ID_RE = {
-    "fact": re.compile(r"^F\d{1,3}$"),
+    "fact": re.compile(r"^F\d{1,4}$"),
     "segment": re.compile(r"^A\d{1,2}$"),
     "trend": re.compile(r"^T\d{1,3}$"),
     "angle": re.compile(r"^G\d{1,2}$"),
@@ -218,6 +218,7 @@ def fold(text: str) -> list[str]:
 class Report:
     """FAIL blocks the next stage, WARN needs a decision, INFO is context."""
     items: list = field(default_factory=list)
+    action: dict = field(default_factory=dict)  # picture.check: beat -> how much of the frame acts
 
     def add(self, level: str, code: str, where: str, msg: str) -> None:
         self.items.append({"level": level, "code": code, "where": where, "msg": msg})

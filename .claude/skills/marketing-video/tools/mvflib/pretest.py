@@ -194,6 +194,11 @@ Answer as JSON only:
   "tell_a_friend": "the one thing from it you would tell a friend tomorrow (a scene, a twist, a line, a rule, a
                    fact you did not know), in your words; 'nothing' if there is nothing worth retelling",
   "learned_or_felt": "what you walk away with, in your words; empty if nothing",
+  "changed_my_view": "what you now see differently about its subject (a cause, a comparison, a rule you had not
+                     put together), and the line that did it; 'nothing' if it only told you events",
+  "felt": ["s: the feeling, for each second one really came (a laugh, a chill, anger, awe, a lump in the throat);
+            [] if you only followed along"],
+  "who_i_followed": "the one person you cared about, what they wanted and what it could cost them; 'nobody' if none",
   "use": "one sentence: what you could do, decide or think differently in your own life after this, or the
           answer you now have to a question you really had; write 'nothing' if it only told you a story or
           facts you did not care about",

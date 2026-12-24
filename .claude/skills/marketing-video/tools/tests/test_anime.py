@@ -49,6 +49,20 @@ class Light(unittest.TestCase):
             self.assertIn(line, shader)
 
 
+MODEL = Path.home() / ".cache/mvf/anime/models/HairSample_Male.vrm"
+
+
+@unittest.skipUnless(MODEL.exists() and shutil.which("node"), "the base figures are not downloaded")
+class Faces(unittest.TestCase):
+    def test_the_parts_of_a_face_are_found_by_name_in_a_vroid_file(self):
+        """The names sit on the primitive, where three.js does not look: read as numbers, every brow and mouth order was dropped in silence."""
+        line = re.search(r"v\.faceNames = g\.parser\.json(.+?);\n", (ANIME / "src/char.js").read_text()).group(1)
+        names = node(f"""import fs from "node:fs"; const b = fs.readFileSync({json.dumps(str(MODEL))}), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n));
+          console.log(JSON.stringify(j{line}));""")
+        parts = {x.split("Fcl_")[1] for x in names if "Fcl_" in x}
+        self.assertLessEqual({"BRW_Angry", "BRW_Sorrow", "EYE_Joy", "EYE_Angry", "MTH_Fun", "MTH_Down"}, parts)
+
+
 def act_alone() -> str:
     src = "\n".join(ln for ln in (ANIME / "src/act.js").read_text().splitlines() if not ln.startswith("import"))
     return lib_without_three() + "\n" + src

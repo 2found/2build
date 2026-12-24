@@ -72,7 +72,11 @@ const above = (g, y, x = 9) => {
 export async function loadVRM(url) {
   const L = new GLTFLoader();
   L.register((p) => new VRMLoaderPlugin(p));
-  return (await L.loadAsync(url)).userData.vrm;
+  const g = await L.loadAsync(url),
+    v = g.userData.vrm;
+  // VRoid writes the names of the face's morphs on the primitive, where three.js does not look: without this list every part of the face is a number
+  v.faceNames = g.parser.json.meshes.flatMap((m) => [m, ...m.primitives]).find((m) => m.extras?.targetNames)?.extras.targetNames;
+  return v;
 }
 
 export class Char extends Garments {
@@ -220,9 +224,10 @@ export class Char extends Garments {
       ankY = r.leftFoot.y;
     this.dim = { hipY, neckY, wristX, shX, ankY };
     const arm = (q) => Math.abs(q.x) > shX + 0.02 && q.y > hipY + 0.2;
-    // skin that stays: head, neck, hands
+    // skin that stays: head, neck, hands; bareArm (0 shoulder to 1 wrist) leaves a short sleeve's arm bare
+    const { bareArm, bareLeg = 0 } = S.outfit;
     const keepSkin = part((q) =>
-      arm(q) ? Math.abs(q.x) > wristX - 0.085 : q.y > neckY - 0.045 && Math.abs(q.x) < (q.y < neckY + 0.02 ? 0.056 : 0.12),
+      arm(q) ? Math.abs(q.x) > (bareArm == null ? wristX - 0.085 : lerp(shX, wristX, bareArm)) : q.y > neckY - 0.045 && Math.abs(q.x) < (q.y < neckY + 0.02 ? 0.056 : 0.12),
     );
     this.skins.forEach((o, i) => {
       if (i) o.visible = false;
@@ -258,7 +263,7 @@ export class Char extends Garments {
     this.torso.geometry.setIndex(above(this.torso.geometry, hipY + (O.waist ?? 0.1) - 0.045, O.sleeve?.puff ? lerp(shX, wristX, 0.16) : 9));
     this.vee(this.torso.geometry, O);
     vs.add(inked(this.torso, O.ink));
-    const legs = part((q) => !arm(q) && q.y <= hipY - 0.02 && q.y > ankY - 0.03);
+    const legs = part((q) => !arm(q) && q.y <= hipY - 0.02 && q.y > Math.max(ankY - 0.03, bareLeg - 0.02));
     vs.add(
       inked(
         this.shell(
@@ -272,6 +277,8 @@ export class Char extends Garments {
         O.ink,
       ),
     );
+    // a bare shin is painted, not taken from the base: its skin has socks drawn on
+    if (bareLeg) vs.add(inked(this.shell(part((q) => !arm(q) && q.y < bareLeg + 0.03 && q.y > 0.02), () => 0.001, toon(O.shin || { color: "#f6cfb6", shade: S.skinShade || "#d79a88" })), O.ink));
     const feet = part((q) => q.y <= (O.bootTop ?? ankY + 0.09) && !arm(q));
     vs.add(
       inked(
@@ -676,9 +683,10 @@ export class Char extends Garments {
       this.on = [];
       this.vrm.scene.traverse((m) => {
         for (const k in m.morphTargetDictionary || {})
-          this.morphs.push([k.split("Fcl_")[1], m.morphTargetInfluences, m.morphTargetDictionary[k]]);
+          this.morphs.push([(this.vrm.faceNames?.[k] || k).split("Fcl_")[1], m.morphTargetInfluences, m.morphTargetDictionary[k]]);
       });
     }
+    for (const n in this.part) if (!this.morphs.some(([m]) => m === n)) throw new Error(`no part of this face is called ${n}: ${[...new Set(this.morphs.map(([m]) => m))].join(" ")}`);
     for (const [, I, i] of this.on) I[i] = 0;
     this.on = this.morphs.filter(([n]) => this.part[n]);
     for (const [n, I, i] of this.on) I[i] = this.part[n];

@@ -38,7 +38,7 @@ class Story(unittest.TestCase):
         s = long_script()
         s["spine"].update(question="", stakes="", turn="", takeaway="", loops=[])
         n1 = [i["msg"].split()[0] for i in lint(s, CAMPAIGN, REFS).items if i["code"] == "N1"]
-        self.assertEqual(n1, ["question", "stakes", "turn", "takeaway"])
+        self.assertEqual(n1, ["question", "stakes", "turn", "takeaway", "feel"])
         for name, asked in (("tutorial", False), ("a-name-of-our-own", True)):
             r = lint({**s, "format": name}, CAMPAIGN, REFS)
             self.assertEqual("N2" in codes(r, "WARN"), asked, name)

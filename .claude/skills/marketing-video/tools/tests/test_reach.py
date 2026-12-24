@@ -9,7 +9,8 @@ sys.path.insert(0, str(TOOLS))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from mvflib import checks, pretest, research  # noqa: E402
-from mvflib.lint import _names, lint  # noqa: E402
+from mvflib.lint import lint  # noqa: E402
+from mvflib.reach import names  # noqa: E402
 from test_mvf import CAMPAIGN, REFS, codes, script  # noqa: E402
 from test_story import good_research  # noqa: E402
 
@@ -42,9 +43,9 @@ class Rings(unittest.TestCase):
 class OutsiderHook(unittest.TestCase):
     def test_names_skip_sentence_starts_and_group_runs(self):
         # one capital at a sentence start is the sentence; a run of capitals there is still a name
-        self.assertEqual(_names("Đứa bé ấy là Trần Bình An. Kiếm Lai, chương 25."), ["Trần Bình An", "Kiếm Lai"])
-        self.assertEqual(_names("Giết. Cả nhà đi. Dùng nó"), [])
-        self.assertEqual(_names("Quỷ Bí Chi Chủ: xem phim hay đọc truyện?"), ["Quỷ Bí Chi Chủ"])
+        self.assertEqual(names("Đứa bé ấy là Trần Bình An. Kiếm Lai, chương 25."), ["Trần Bình An", "Kiếm Lai"])
+        self.assertEqual(names("Giết. Cả nhà đi. Dùng nó"), [])
+        self.assertEqual(names("Quỷ Bí Chi Chủ: xem phim hay đọc truyện?"), ["Quỷ Bí Chi Chủ"])
 
     def test_known_words_and_separate_fields_are_not_lore(self):
         s = script()
@@ -72,6 +73,36 @@ class OutsiderHook(unittest.TestCase):
         s = script()
         s["beats"][1].update(vo="Ở Ly Châu, Tề Tĩnh Xuân giữ bản mệnh sứ.")
         self.assertIn("U2", codes(lint(s, AWARE, refs("broad", ["bản mệnh sứ"])), "WARN"))
+
+
+    def test_a_fan_script_counts_names_too_and_so_do_words_quoted_in_the_picture(self):
+        s = script()
+        s["beats"][0]["visual"] = 'a name tag "Lục Trầm" and a sign “Bạch Ngọc Kinh”'
+        s["beats"][1].update(vo="Dư Đấu dọa Khấu Danh trước mặt Lý Hi Thánh.")
+        hit = next(i["msg"] for i in lint(s, AWARE, refs("core")).items if i["code"] == "U2")
+        self.assertIn("Lục Trầm", hit)
+        self.assertNotIn("U2", codes(lint(s, CAMPAIGN, refs("core"))))  # a sale to people who know it owes no reach
+        s["beats"][0]["visual"] = "a man at a stall"
+        self.assertNotIn("U2", codes(lint(s, AWARE, refs("core"))))     # four or fewer pass for a fan
+
+
+class Echo(unittest.TestCase):
+    def test_cards_and_a_caption_that_repeat_the_voice_warn(self):
+        s = script()
+        s["beats"][0]["vo"] = "Your inbox is lying to you every day."
+        s["beats"].insert(2, {"id": "B2b", "role": "proof", "vo": "It hid nine mails.", "onscreen": "nine mails", "visual": "a"})
+        s["platforms"]["tiktok"]["caption"] = "Your inbox is lying to you every single day #a"
+        for b in s["beats"]:
+            b["onscreen"] = " ".join(b["vo"].split()[:2])
+        got = codes(lint(s, CAMPAIGN, REFS), "WARN")
+        self.assertIn("OE1", got)
+        self.assertIn("OE2", got)
+        for b in s["beats"]:
+            b["onscreen"] = "9 of 40"
+        s["platforms"]["tiktok"]["caption"] = "The filter took me one minute #a"
+        got = codes(lint(s, CAMPAIGN, REFS), "WARN")
+        self.assertNotIn("OE1", got)
+        self.assertNotIn("OE2", got)
 
 
 class Layers(unittest.TestCase):

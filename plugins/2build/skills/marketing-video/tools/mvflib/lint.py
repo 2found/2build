@@ -6,10 +6,11 @@ import json
 import math
 import re
 
-from . import craft, shots, timing
+from . import craft, reach, shots, timing
 from .checks import trend_age, STALE_DAYS
 from .common import APPLY_BENEFITS, CAMPAIGN_PLATFORMS, ID_RE, LIB, PLATFORMS, Report, answered, copy_kind, family, hashtags, words, x_weight
 from .material import RIGHTS, SHOWABLE, SHOWN, SIGNAL_DAYS, signal_age
+from .reach import STOP
 
 RECIPES = json.loads((LIB / "recipes.json").read_text(encoding="utf-8"))["recipes"]
 
@@ -17,7 +18,7 @@ ROLES = {"hook", "context", "problem", "tension", "turn", "demo", "proof", "payo
          "end"}
 FORMATS = {"problem-solution", "demo", "pov", "before-after", "story", "listicle", "myth-buster", "reaction",
            "tutorial", "testimonial", "challenge", "behind-the-scenes", "comparison", "launch", "meme", "skit",
-           "explainer"}  # references/formats.md
+           "explainer", "ranking"}  # references/formats.md
 VOICE_MODES = {"recorded", "clone", "design", "preset", "none"}
 # Roles that give the viewer something (a step, a result, a punchline); setup roles do not.
 VALUE_ROLES = {"turn", "demo", "proof", "payoff", "reaction", "beat", "apply"}
@@ -47,11 +48,6 @@ WEAK_OPENER = re.compile(r"^\s*(xin\s*chào|chào\s*(các|cả)\s*nhà|chào\s*m
 NUM_WORDS = {w: str(i) for words_ in ("không một hai ba bốn năm sáu bảy tám chín mười", "zero one two three four five six "
              "seven eight nine ten") for i, w in enumerate(words_.split())}
 URL = re.compile(r"https?://|\b\w+\.(com|net|org|io|dev|ai|app|vn)\b", re.I)
-# Function words carry no content: two lines share meaning when they share content words, not these.
-STOP = set("""và là của có không thì mà cho với được này đó những các một cái như khi đã sẽ đang ra vào lại cũng rất
-nó họ mình bạn ta tôi chúng người thế vậy nào gì đâu ở trong trên dưới để vì nên hay hoặc nếu rồi chỉ còn từ đến
-the a an and or of to in on at is are was were be been it its this that these those for with as by from you your
-i we they he she them his her not no do does did so but if then than just very can will would""".split())
 
 
 def _grams(text: str) -> tuple[set, set]:
@@ -156,9 +152,9 @@ def lint(script: dict, campaign: dict, refs: dict, manifest: dict | None = None,
         tl = timing.build(s, manifest)
         tag = f"{sid}[{s['beats'][0]['variant']}]"
         _hook(s, tl, tag, platforms, brand, r)
-        ring = _ring(refs, angle)
-        if ring in OUTER_RINGS:
-            _outsider_hook(s, tag, refs, r)
+        ring = reach.ring_of(refs, angle)
+        if ring in reach.OUTER:
+            reach.outsider_hook(s, tag, refs, r)
         else:
             _topic(s, tag, brand, _search_terms(refs, angle, platforms), r)
         _first_value(s, tl, tag, platforms, r)
@@ -167,7 +163,7 @@ def lint(script: dict, campaign: dict, refs: dict, manifest: dict | None = None,
     tl = timing.build(timing.variant(script, None), manifest)
     _body(script, tl, sid, brand, refs, campaign, r)
     _story(script, tl, sid, angle, refs, r)
-    _layers(script, tl, sid, _ring(refs, angle), refs, campaign, r)
+    reach.check(script, tl, sid, reach.ring_of(refs, angle), refs, campaign, r)
     _benefit(script, tl, sid, angle, refs, campaign, r)
     if not str(sid).startswith("ctl-"):  # a control is a rejected script on purpose, often an old one
         _repeat(script, sid, refs, r)
@@ -255,99 +251,6 @@ def _tension(s, tag, r: Report):
                "question is weaker than a specific claim")
 
 
-OUTER_RINGS = {"broad", "genre"}
-SENT_END = re.compile(r"[.!?…:;\"“”'‘’()\[\]—–\-·•|=/→+]\s*$")  # on-screen lists split on · | = → too
-
-
-def _ring(refs: dict, angle: dict | None) -> str | None:
-    return (refs.get("segments", {}).get((angle or {}).get("segment")) or {}).get("ring")
-
-
-def _names(text: str) -> list[str]:
-    """Runs of capitalised words: the names a stranger has not met yet. One capital at a sentence start is just
-    the sentence; a run of two or more there ("Quỷ Bí Chi Chủ: …") is still a name."""
-    runs, last, start = [], -2, 0
-    for line in re.split(r"\n+", text or ""):
-        for m in re.finditer(r"\b\w+", line):
-            w = m.group(0)
-            if not (w[0].isupper() and not w.isupper()):
-                last = -2
-                continue
-            if last == m.start() - 1 and runs:  # a run of capitals is one name
-                runs[-1][0].append(w)
-            else:
-                runs.append([[w], not m.start() or bool(SENT_END.search(line[:m.start()]))])
-            last = m.end()
-        last = -2
-    out = []
-    for ws, at_start in runs:
-        if at_start and ws[0].lower() in STOP:  # "Trong Cổ Chân Nhân": the sentence's first word, then the name
-            ws = ws[1:]
-        elif at_start and len(ws) == 1:
-            continue
-        if ws:
-            out.append(" ".join(ws))
-    return out
-
-
-def _plain(x: str) -> str:
-    return f" {' '.join(re.findall(r'\w+', x.lower()))} "
-
-
-def _lore(text: str, refs: dict) -> list[str]:
-    """The words a stranger may not know: research.lore_terms and names, minus what the audience already knows
-    (campaign.known_words, the segment's search terms, the brand)."""
-    low = _plain(text)
-    known = [_plain(k) for k in refs.get("known_words") or [] if str(k).strip()]
-    hits = [x for x in refs.get("lore_terms") or [] if _plain(x) in low and _plain(x) not in known]
-    return hits + [n for n in _names(text) if not any(n.lower() in h.lower() for h in hits)
-                   and not any(_plain(n) in k for k in known)]
-
-
-def _lore_beat(b: dict, refs: dict) -> list[str]:
-    """vo and on-screen text are separate lines: each starts its own sentence."""
-    out = _lore(b.get("vo") or "", refs)
-    return out + [w for w in _lore(b.get("onscreen") or "", refs) if w.lower() not in {x.lower() for x in out}]
-
-
-def _outsider_hook(s, tag, refs, r: Report):
-    """A hook for people who do not know the topic is in their words: an everyday situation, not the title,
-    the hero's name or a world term. The title and search terms go in the caption and the end."""
-    b0 = s["beats"][0]
-    hits = _lore_beat(b0, refs)
-    if hits:
-        r.warn("U1", tag, f"the hook uses {sorted(set(hits))}: this script is for viewers who do not know the topic, and a "
-               "word they do not know reads as 'not for me'. Say the situation in everyday words; "
-               "the name or the term can come later. A word this audience already knows (a place, the title they "
-               "search for) goes in campaign.known_words")
-
-
-def _layers(script, tl, sid, ring, refs, campaign, r: Report):
-    """One story, read at several depths: what a stranger gets, what a genre fan gets, what a fan gets."""
-    ly = script.get("layers")
-    if not isinstance(ly, dict) or not any(str(v).strip() for v in ly.values()):
-        r.warn("N6", f"{sid}.layers", "layers: what a stranger (broad), a fan of the genre (genre) and a fan of this "
-               "very topic (core) each get from the video (references/05-script.md#several-audiences)")
-    elif campaign.get("goal") in {"awareness", "follow", "launch"} and not any(
-            str(ly.get(k, "")).strip() for k in OUTER_RINGS):
-        r.warn("N6", f"{sid}.layers", "only the core layer is filled: a reach goal needs something for viewers who do "
-               "not know the topic yet")
-    if ring not in OUTER_RINGS:
-        return
-    half = tl["duration"] / 2
-    seen = []
-    for b, t in zip(script.get("beats") or [], tl["beats"]):
-        if t["start"] >= half:
-            break
-        for w in _lore_beat(b, refs):
-            if w.lower() not in {x.lower() for x in seen}:
-                seen.append(w)
-    if len(seen) > 2:
-        r.warn("U2", sid, f"{len(seen)} new words before half-way ({', '.join(seen[:6])}): a stranger holds one new "
-               "word at a time. Give each word the answer needs its plain meaning when it is first heard, and cut "
-               "the rest; never keep a word and drop its meaning")
-
-
 def _benefit(script, tl, sid, angle, refs, campaign, r: Report):
     """What the viewer can use afterwards, said about their life. A story, a twist or a debate holds a viewer; the
     benefit is what they leave with (references/05-script.md#the-benefit)."""
@@ -360,7 +263,7 @@ def _benefit(script, tl, sid, angle, refs, campaign, r: Report):
     kind = ((angle or {}).get("benefit") or {}).get("type") or campaign.get("benefit")
     # An answer is about the topic, so it names the topic's things; only advice must survive the name deletion.
     for k in ("use", "takeaway") if kind != "answer" else ():
-        hits = _lore(str(sp.get(k) or ""), refs)
+        hits = reach.lore(str(sp.get(k) or ""), refs)
         if hits:
             r.warn("W2", f"{sid}.spine.{k}", f"names {sorted(set(hits))}: a takeaway that needs insider words is a fact "
                    "about the topic. Delete them and it must still help someone who never meets the topic")
@@ -424,7 +327,7 @@ def _story(script, tl, sid, angle, refs, r: Report):
     from the hook to the payoff, and no run of beats that only lists facts."""
     sp = script.get("spine") or {}
     told = craft.is_told(script)
-    for k in ("question", "stakes", "turn", "payoff", "takeaway") if told else ("payoff", "takeaway"):
+    for k in ("question", "stakes", "turn", "payoff", "takeaway", "feel") if told else ("payoff", "takeaway"):
         if not str(sp.get(k, "")).strip():
             r.warn("N1", f"{sid}.spine", f"{k} is empty: say what keeps the viewer watching and what they get at the end, "
                    "whatever shape the video takes")

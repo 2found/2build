@@ -308,13 +308,15 @@ def export(campaign_dir: Path, proj: Path, platforms: list[str], draft: bool = F
     from . import viewer
     from .scaffold import geometry
     try:
-        from . import continuity, picture
+        from . import continuity, motion, picture
     except ImportError as e:  # numpy is optional for export: the picture checks need it, the cut does not
         rep.warn("PX0", proj.name, f"picture checks skipped ({e}); `pip install numpy` to run them")
     else:
         geo = geometry(meta["canvas"], platforms)
         band = ((geo["cap_top"] - 12) / geo["H"], (geo["cap_top"] + 2 * geo["cap_size"] + 40) / geo["H"])
-        rep.extend(picture.check(master, tl, band))
+        pic = picture.check(master, tl, band)
+        rep.extend(pic)
+        rep.extend(motion.compare(campaign_dir, master.name, pic.action))
         rep.extend(continuity.check(master, tl, script, band, proj / viewer.KEYFRAME_AT))
     if not draft:
         viewer.check(proj, rep)

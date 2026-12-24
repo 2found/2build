@@ -25,6 +25,7 @@ export const GRADE = {
   range: 0,
   blur: 0,
   mono: 0,
+  drain: 0, // 0..1: every colour leaves the picture but red
 };
 export class Post {
   constructor(R, W, H) {
@@ -94,15 +95,16 @@ export class Post {
         white: 0,
         black: 0,
         mono: 0,
+        drain: 0,
       }),
       `
-      uniform sampler2D s,b0,b1,b2,b3,b4;uniform float time,ar,bloom,exposure,contrast,sat,vig,grain,ca,radial,invert,white,black,mono;uniform vec3 lift,tint;uniform vec4 paraTop,paraBot;uniform vec2 center;
+      uniform sampler2D s,b0,b1,b2,b3,b4;uniform float time,ar,bloom,exposure,contrast,sat,vig,grain,ca,radial,invert,white,black,mono,drain;uniform vec3 lift,tint;uniform vec4 paraTop,paraBot;uniform vec2 center;
       float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
       vec3 S(vec2 p){if(radial<=0.)return texture2D(s,p).rgb;vec3 a=vec3(0.);for(int i=0;i<14;i++)a+=texture2D(s,p+(center-p)*radial*float(i)/14.).rgb;return a/14.;}
       void main(){vec2 q=v-center;vec3 c=S(v);if(ca>0.){c.r=S(v+q*ca).r;c.b=S(v-q*ca).b;}
       vec3 B=texture2D(b0,v).rgb*.9+texture2D(b1,v).rgb*.8+texture2D(b2,v).rgb*.7+texture2D(b3,v).rgb*.6+texture2D(b4,v).rgb*.5;c+=B*bloom*.45;
       c*=exposure*tint;c=max(c,0.);c=mix(c,1.-exp(-c*1.1),smoothstep(.75,2.,max(c.r,max(c.g,c.b))));
-      c=pow(c,vec3(1./2.2));c+=lift;c=(c-.5)*contrast+.5;float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat*(1.-mono));
+      c=pow(c,vec3(1./2.2));c+=lift;c=(c-.5)*contrast+.5;float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sat*(1.-mono));if(drain>0.){float red=smoothstep(.56,.7,(c.r-max(c.g,c.b))/max(c.r,.01))*smoothstep(.34,.48,c.r);c=mix(c,vec3(l)*vec3(.94,.98,1.06),drain*(1.-red));}
       c=mix(c,1.-(1.-c)*(1.-paraTop.rgb),paraTop.a*smoothstep(.35,1.,v.y));c=mix(c,c*paraBot.rgb,paraBot.a*smoothstep(.6,0.,v.y));
       vec2 w=(v-.5)*vec2(ar>1.?1.:.8,1.);c*=1.-vig*smoothstep(.35,.85,length(w));c+=(h(v*vec2(731.,911.)+fract(time*7.3))-.5)*grain;
       c=mix(c,1.-c,invert);c=mix(c,vec3(1.),white);c*=1.-black;gl_FragColor=vec4(clamp(c,0.,1.),1.);}`,
@@ -152,7 +154,7 @@ export class Post {
     U.s.value = src;
     this.mips.forEach(([x], i) => (U["b" + i].value = x.texture));
     U.time.value = time;
-    for (const k of ["bloom", "exposure", "contrast", "sat", "vig", "grain", "ca", "radial", "invert", "white", "black", "mono"])
+    for (const k of ["bloom", "exposure", "contrast", "sat", "vig", "grain", "ca", "radial", "invert", "white", "black", "mono", "drain"])
       U[k].value = g[k];
     for (const k of ["lift", "tint", "paraTop", "paraBot", "center"]) U[k].value = g[k];
     this.pass(this.fin, null);

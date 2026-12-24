@@ -8,4 +8,5 @@ export * from "./char.js";
 export * from "./engine.js";
 export * from "./env.js";
 export * from "./fx.js";
+export * from "./stage.js";
 export { GRADE } from "./post.js";

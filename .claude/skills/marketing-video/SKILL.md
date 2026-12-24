@@ -49,7 +49,8 @@ that names one ([07 Production](references/07-production.md#the-key-frame)).
 
 **Any other look moves as smoothly as the default.** The
 [motion bar](references/07-craft.md#the-motion-bar) holds for a stickman, an
-ink drawing, a chart or a screen demo alike.
+ink drawing, a chart or a screen demo alike. Smooth is half of it: a cut also
+acts as much as the best one the owner approved (`mvf motion <proj>`).
 
 One campaign is one folder, `marketing/channels/<channel>/<slug>/` by
 default (`$MVF_MARKETING_DIR` replaces `<repo>/marketing`: a host that keeps one marketing folder for the team sets it, with `$MVF_LIBRARY` for the library, and runs mvf from any directory). Each stage leaves one artifact on disk, so the work survives a crash
@@ -203,7 +204,7 @@ checks expect.
 | 2 | audience -> `02-audience/segments.json` | who it is for, by need, from evidence, in their words | [02](references/02-audience.md) |
 | 3 | trends -> `03-trends/trends.json` | what the platform rewards this fortnight, observed | [03](references/03-trends.md) |
 | 3.5 | research -> `03-research/research.json` | what the audience asks, what the most-viewed videos say, the specific details; one idea picked per candidate script, each built on something from inside the subject and ranked by what the audience already watched | [03b](references/03b-research.md) |
-| 4 | strategy -> `04-strategy/angles.json` | 2-3 angles, each a benefit for a segment, standing on facts, checked fresh against the obvious videos and this owner's past ones | [04](references/04-strategy.md) |
+| 4 | strategy -> `04-strategy/angles.json` | 2-3 angles, each a benefit for a segment, standing on facts, its pitch picked by strangers, checked fresh against the obvious videos and this owner's past ones | [04](references/04-strategy.md) |
 | 5 | script -> `05-scripts/<sid>.json` | 3 candidate scripts, each delivering its benefit early and in plain words, complete enough that a stranger can retell it, written from its ending, with 2-4 key moments, hook variants and platform copy; the kind of video and its channels from the [atlas](references/formats.md) | [05](references/05-script.md) |
 | 6 | pre-test -> `06-pretest/<round>/decision.json` | Micro Fish (or another honest test) picks one script and one hook, and strangers can retell what it told them; the owner reads the winner before production | [06](references/06-pretest.md) |
 | 7 | video -> `07-video/<sid>/` | one video: a sized shot list, every shot judged as a still before it moves when the video has people, real product, the picture drawn in code (approved art only as its parts), measured audio, reviewed by looking, by a cold viewer who never read the plan, and judged by a simulated panel | [07](references/07-production.md), [craft](references/07-craft.md) |
@@ -238,6 +239,11 @@ stopped.
   result. A short video that leaves the viewer asking "so what is it?" has
   given nothing, however well it opens. Length follows what the viewer needs
   to follow: cut repetition and asides, never a step of the explanation.
+- **Someone would pass it on.** The idea pulls strangers as a two-sentence
+  pitch before a script is written ([04](references/04-strategy.md#the-pitch)),
+  and cold readers of the script finish it, retell it and name somebody they
+  would send it to ([06](references/06-pretest.md#bar)). The writer cannot
+  waive this; the owner can. It makes a spread possible and promises none.
 - **Research before writing.** Read what the audience says and what the
   most-viewed videos on the topic, and for the benefit, actually tell their
   viewers, not only how they open. Ideas come from that evidence, not from

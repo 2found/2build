@@ -58,6 +58,36 @@ look (2026-12-24). The engine does all of this by itself
   `ffmpeg -i out.mp4 -vf freezedetect=n=0.0005:d=0.25 -f null -`. Every
   freeze it prints is one you meant, or a fault.
 
+**Smooth is not the same as acting.** A cut can meet every line above with
+its figures standing, breathing and talking. One episode did (2026-12-24):
+the owner called it weaker than the one before, and it measured half the
+change between frames and a quarter of the strong motion. The standard:
+- **Each shot has a verb the whole body does**, or a thing that happens to the
+  body. "Stands", "looks" and "talks" are held shots: each is a choice, next to
+  shots that move.
+- **An action has three parts on screen**: what gathers, what strikes, and what
+  it leaves behind (people, objects, ground, light).
+- **The peak out-moves everything round it**, and the opening beat is among the
+  liveliest.
+- **The place changes when the story turns.** A set used again comes back in
+  another state, light or view.
+- **A cut acts as much as the best one the owner approved.** That cut is the
+  bar, kept as numbers.
+
+Audit it, in this order:
+1. **On paper.** Go down the shot list and write each shot's verb. Count the
+   held ones, and the shots that share a set and a light.
+2. **Built against approved.** Lay each finished shot beside the `visual` the
+   owner approved. Anything left out or made smaller goes back in, or is told
+   to the owner with its reason when the cut is handed over.
+3. **By number.** `mvf motion <proj>` prints how much each beat acts beside the
+   bar, and export warns under 80% of it (PX9). When the owner approves a
+   cut's animation, keep it with `mvf motion <proj> --bar`.
+4. **By eye.** It also writes `review/motion.jpg`: the quietest and the
+   strongest beats as frames in order. Name what each body does from the first
+   frame to the last. The number counts a flash or falling rain as action;
+   only the strip shows whether somebody acts.
+
 ### Poses
 Most frames of a short are held poses, and code draws a straight, mirrored
 figure unless told otherwise. Check each pose filled in black: the action

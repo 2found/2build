@@ -27,6 +27,7 @@ rename it.
 | `before-after` | the change, seen side by side | an "after" that is not measured or not real | `compare`, `bars`, a `counter` |
 | `comparison` | a pick: which one, for whom, why | a draw with no verdict ("both are good"); unsourced numbers | `compare`, `bars` (every value names a fact) |
 | `listicle` | each item worth keeping on its own | ten thin items; the best item last when most viewers leave by half-way | `steps` as a ranked list, a `counter`; put the strongest item early |
+| `ranking` | a verdict on "which is strongest / best", and the reason under it | no measure said out loud; the same line for every place; number one not shown to beat number two; the order given away in the first seconds | a `ladder` or a meter that every place moves, `compare` for one against two |
 | `myth-buster` | the wrong belief, the right one, and why | the myth repeated louder than the correction; the correction without its reason | `stamp`/`label` ("MYTH", "FACT"), `quote` for the source |
 | `explainer` | an answer to one question, in plain words | the tease; terms kept unexplained; the question asked back as the ending | `title`, `steps`, `compare`, `quote` for the cited line |
 | `story` | a feeling they can name, or a lesson they can use | the world before a person and what they want; no turn; a slideshow of generated plates | a place drawn in `svg` layers, `rig` characters, `cam` moves, `weather`, `quote` for the line that lands |
@@ -36,6 +37,16 @@ rename it.
 | `behind-the-scenes` | how something real gets made | polish that hides the process | real footage, `lower`, `counter` |
 | `launch` | what is new and who it is for, in one line | a list of features; hype words | real screens, `callout`, one `endtag` |
 | `challenge` / `meme` | a format they can join | a trend that has gone stale (re-check stage 3) | trend sound added in the app, never baked in |
+
+**A `ranking` is a story, not a list** (an owner rejected a single fight retold
+under the question "which is strongest?", and asked for a real table with the
+reason under it). Say the one measure by the second beat, in words a stranger
+can picture ("how much chance of living is left?"), and score every place on
+it out loud. Name the entries the audience will look for. Give each place its
+own scene and its own owner's reason, and make each beat the one before it.
+Put the deeper "why" where a place raises it, in a few short lines over someone
+the viewer already knows. Show number one beating number two, say what it
+costs, and call the order yours when the source gives none.
 
 `recipe` is separate from `format`. It names the material a script stands on
 (`mvf material`, `tools/mvflib/recipes.json`), so a `story` can stand on a

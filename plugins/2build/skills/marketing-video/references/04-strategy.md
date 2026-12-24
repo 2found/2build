@@ -68,6 +68,34 @@ feature tour, so pick another idea. An `answer` keeps the topic's words: its
 takeaway is the answer itself, stated so a viewer can repeat it to whoever
 asked, never a general moral drawn from it.
 
+## The pitch
+A script cannot save an idea nobody would pass on: one script went through
+three tested rounds of rewording, and all seven readers left (2026-12-24). So the
+idea is tested first, while it is two sentences.
+- **`pitch`**: one or two sentences a stranger follows. One person, what they
+  want, the choice they make, what it costs them. No name, title or term from
+  the subject. If it only pulls once those are explained, it is an insider
+  idea; look for the person inside it. A format that shows something (a demo, a
+  list) does not need one.
+- **Audit.** `mvf pitch` shuffles the pitches among titles of the most-viewed
+  videos, for 3 fresh readers who do not know the subject. Go on with a pitch
+  that most of them would watch, whose `i_need_to_know` is the question the
+  script answers, and that at least one would send to somebody. If none does,
+  go back to research. Titles are not pitches, so read the rank between pitches
+  first and the rank against titles as a hint.
+- **What travelled in the videos read so far** (a lead to weigh, since makers
+  and footage differ):
+  - What one person feels for another, or a line they say to them. On one
+    novel, four of the five most-viewed TikToks (410k to 884k views) turn on
+    that; the ones that explain who holds which power, or why a thing
+    happened, got 21k to 154k.
+  - A line the viewer can finish. An ordinary clip told with a straight face as
+    news from the story's world drew 0.9M to 1.7M, and the joke was completed
+    in the comments.
+  - An opening in the middle of an act that is odd or dangerous, with the
+    person doing it, before any world is explained: a gravedigger who tastes the
+    earth of a grave (4.6M), a shark lowered as bait (13.9M).
+
 ## Direction
 - **The insight is something the segment already knows** and rarely hears said:
   true, specific, often a little funny or painful.
@@ -76,7 +104,8 @@ asked, never a general moral drawn from it.
 - **`why_share` is the reach.** A video nobody forwards stops at its first push.
   Name the trigger and the line someone would send it with. The triggers are
   identity ("this is so you"), utility (saved for later), debate (people
-  comment to disagree) and emotion (a laugh or a gasp to pass on). Debate and
+  comment to disagree) and emotion (awe, a laugh, anger, a worry to pass on;
+  sadness alone travels less). Debate and
   emotion carry a video only on top of a benefit. A debate angle still settles
   the question: each side's evidence, then the verdict or the exact condition;
   people argue with an answer, not with a shrug. "It is a good product" is not
@@ -108,5 +137,5 @@ asked, never a general moral drawn from it.
              "swap": "with <competitor> in its place: what still works", "overlap_note": ""}],
  "plan": [{"script": "s01-name", "angle": "G1", "why": "what this video tests"}]}
 ```
-`hooks` (draft openers) and `plan` are notes for the writer; the check does not
+`pitch` is one more key of an angle ([The pitch](#the-pitch)). `hooks` (draft openers) and `plan` are notes for the writer; the check does not
 read them.
