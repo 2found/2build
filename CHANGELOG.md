@@ -2,6 +2,16 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.148.0 — 2026-12-24
+
+- **marketing-video: strangers test the idea before a script is written.** Each angle carries a `pitch` of one or two sentences, and `mvf pitch` mixes the pitches with titles of the most-viewed videos for fresh readers to rank.
+- **marketing-video: a script nobody would pass on stops at the pre-test (PRE4).** At least three cold readers of the winner have to finish it, retell it and name somebody they would send it to. A script for people who know the subject is judged by those readers, and one of them must see it differently afterwards. The writer cannot waive this; the owner's verdict on the script turns it into a warning.
+- marketing-video: a script names its highlight (`spine.highlight`, lint HL1) and the feeling it aims at (`spine.feel`). `mvf sheet` shows the highlight near the top, the full picture notes, every cold reader's answers and the warnings the writer waived.
+- **marketing-video: a cut acts as much as the best one the owner approved.** `mvf motion <proj> --bar` keeps an approved cut's numbers; `mvf motion <proj>` and export (PX9) compare a later cut with them, and `review/motion.jpg` shows the quietest and strongest beats frame by frame. The cold viewer's brief has the same rows and an acting scorecard.
+- marketing-video: a `ranking` format; lint for cards that only repeat the voice (OE1) and captions that repeat the hook (OE2). U2 also counts names in quoted picture notes, and applies to people who know the subject when the goal is reach.
+- marketing-video: the anime engine places a figure by a measured bone (`probe`, `fistAt`), makes a silhouette that can grow (`cutout`), shows bare arms and shins, and drains every colour but red. An unknown face part is now an error that lists the valid names.
+- Upgrade: a campaign that is past its pre-test but has no owner verdict and no delivered cut can stop at PRE4. Run `mvf coldread` on the winner, or record the owner's verdict with `mvf approve`. New lint on older scripts is a warning only.
+
 ## 1.147.0 — 2026-12-24
 
 - **marketing-video: 3D cel-shaded anime, drawn in code, is the default look.** The new engine in `tools/anime` gives figures in simulated cloth and hair, hard-edged shadows, real camera moves, weather and impact frames. It renders on this machine with a headless Chrome and ffmpeg; no picture is generated. The first run downloads pinned packages and CC0 base figures into `~/.cache/mvf/anime` and checks each figure's hash. A brief or a channel brand that names another look still gets it.
