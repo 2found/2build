@@ -323,8 +323,12 @@ has_all "phase-fixes-batched-qa-via-executor" \
 
 has_all "one-ticket-phase-session" \
   'A one-ticket phase is one session.' 'bbs team task built' \
-  'is the independence a separate' 'answers `wait` for that phase' \
+  'answers `wait` for that phase' \
   '`phase` for a one-ticket phase that verifies itself'
+
+has_all "fresh-evaluator-beside-first-qa" \
+  'beside the first QA run, not after it passes' \
+  'This session never judges the' 'in a fresh subagent given only this input'
 
 has_all "merge-none-phases" \
   'Merge a `none` phase into the next unless it earns its own boundary.' \

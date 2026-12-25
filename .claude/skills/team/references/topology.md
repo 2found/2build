@@ -138,6 +138,8 @@ commands:
 | `android-simulator`, `ios-simulator` | emulator, device or simulator acceptance; one at a time | 4 |
 | `local-ml` | local model loading, training or inference; one at a time | 4 |
 
+CPU load never holds a project that has nothing running: its first `plan` or
+`standard` worker starts anyway, and only the ones after it wait.
 When the evidence is ambiguous between `standard` and a heavy profile, use the
 heavy one. A launch without room, or whose every mapped quota pool is exhausted,
 prints `ADMISSION=queued` with the reason. That is backpressure, not a failed

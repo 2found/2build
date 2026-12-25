@@ -1,15 +1,14 @@
 # Product evaluator assignment
 
 Input: accepted parent outcome, audience, criterion IDs, design/prototype, exact
-integrated revisions, runtime URL/probe, and existing QA evidence. The phase
-integration session runs it right after its integration attempt, on the same
-runtime ([phase QA](phase-qa.md#cumulative-qa-and-product-review)). Start a
+integrated revisions, runtime URL/probe, its own accounts and seeded rows. The
+session verifying the phase runs it in a fresh subagent given only this input,
+never its plan, diff or QA results, beside its first QA run
+([phase QA](phase-qa.md#cumulative-qa-and-product-review)). Start a
 separate read-only worker (`bbs team task create --kind product-review` +
 `task launch`, lifecycle per [worker-lifecycle.md](worker-lifecycle.md)) only
 when that session cannot: its harness lacks the browser or runtime the review
-needs, or the contract names a different evaluator model. A phase session
-built the ticket it reviews, so it runs this assignment in a fresh subagent
-given only this input, never its plan or diff. No code edits
+needs, or the contract names a different evaluator model. No code edits
 while evaluating (the integration session fixes findings only after both
 attempts are recorded), topology changes, nested workers, release authority,
 or approval authority.

@@ -175,18 +175,23 @@ func (b *ResourceBroker) Reserve(req ResourceRequest, capUnits int) (ResourceSta
 				return nil
 			}
 		}
-		if req.MaxWorkers > 0 {
-			count := 0
-			for _, lease := range state.Leases {
-				if lease.ForemanID == req.ForemanID {
-					count++
-				}
+		count := 0
+		for _, lease := range state.Leases {
+			if lease.ForemanID == req.ForemanID {
+				count++
 			}
-			if count >= req.MaxWorkers {
-				result.Admission = "queued"
-				result.Reason = fmt.Sprintf("foreman worker limit reached: %d of %d", count, req.MaxWorkers)
-				return nil
-			}
+		}
+		if req.MaxWorkers > 0 && count >= req.MaxWorkers {
+			result.Admission = "queued"
+			result.Reason = fmt.Sprintf("foreman worker limit reached: %d of %d", count, req.MaxWorkers)
+			return nil
+		}
+		// A project with nothing running gets one light worker whatever the CPU
+		// load: on a shared machine the load can stay high for hours, and a
+		// project would stand still behind other sessions' work. Its heavy
+		// checks still wait in `bbs check`, and memory pressure still queues it.
+		if count == 0 && len(profile.Exclusive) == 0 {
+			profile.IgnoresLoad = true
 		}
 
 		if reason := resourcePressureReason(host, profile); reason != "" {

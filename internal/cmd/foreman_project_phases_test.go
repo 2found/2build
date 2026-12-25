@@ -216,9 +216,30 @@ func TestPhasedProjectReleasesPhaseByPhase(t *testing.T) {
 		t.Fatalf("re-integrated a landed phase: %v", r)
 	}
 
+	// The QA worker that records the passing evidence still owes its report:
+	// its worktree and terminal stay until its Task settles.
 	landClosed = nil
+	qa, err := foreman.CreateTask("fm-test", "ph-p1", "phase-qa", []byte("qa"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := foreman.UpdateTask(qa.ID, func(task *foreman.Task) error {
+		_, err := task.OpenDispatch(foreman.Dispatch{})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
 	for _, kind := range []string{"integration", "product"} {
 		finishExecutionEvidence(t, st, phaseEvidence(t, st, kind, "p1"), kind, false)
+	}
+	if _, err := os.Stat(cand.Repos[0].Worktree); err != nil || len(landClosed) != 0 {
+		t.Fatalf("passing evidence removed the worktree of the worker recording it: %v, closed %v", err, landClosed)
+	}
+	captureStdout(t, func() {
+		err = foremanTask([]string{"done", qa.ID, "--outcome", "succeeded", "--summary", "p1 verified"})
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 	s, _ = projectRead(st)
 	if p := s.Phases[0]; p.State != "delivered" || len(p.Evidence) != 2 {
@@ -238,7 +259,6 @@ func TestPhasedProjectReleasesPhaseByPhase(t *testing.T) {
 	}
 
 	// The go is human-only and bound to this exact phase subject.
-	var err error
 	captureStdout(t, func() { err = projectReleaseCommand(st, map[string]string{"phase": "p1", "request": "1"}) })
 	if err != nil {
 		t.Fatal(err)

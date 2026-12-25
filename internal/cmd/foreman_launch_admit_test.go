@@ -36,7 +36,13 @@ else:
 	oldBroker, oldRun := newResourceBroker, runQueuedLaunch
 	newResourceBroker = func() *foreman.ResourceBroker {
 		return &foreman.ResourceBroker{Dir: filepath.Join(os.Getenv("BABYSIT_HOME"), "resources"), Probe: func() foreman.HostResources {
-			return foreman.HostResources{CPUs: 8, TotalMemoryBytes: 32 << 30, Load1: *load, LoadKnown: true}
+			// A load above the CPUs comes with no free memory: load alone does
+			// not hold a team's first worker.
+			host := foreman.HostResources{CPUs: 8, TotalMemoryBytes: 32 << 30, AvailableMemoryBytes: 16 << 30, MemoryKnown: true, Load1: *load, LoadKnown: true}
+			if *load > 8 {
+				host.AvailableMemoryBytes = 1 << 30
+			}
+			return host
 		}}
 	}
 	runQueuedLaunch = func(task foreman.Task) error { return foremanTask([]string{"launch", task.ID}) }
@@ -82,7 +88,7 @@ func TestQueuedLaunchStartsFromTheWatcher(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
-	if !strings.Contains(out, "STATUS=queued") || !strings.Contains(out, `QUEUED_FOR="CPU pressure`) {
+	if !strings.Contains(out, "STATUS=queued") || !strings.Contains(out, `QUEUED_FOR="memory pressure`) {
 		t.Fatalf("batch show: %q", out)
 	}
 	client, err := orca.Preflight()

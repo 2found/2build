@@ -177,3 +177,50 @@ func openPhaseSession(p projectPhaseState) string {
 func buildsTicket(kind string) bool {
 	return gatedTaskKinds[kind] || kind == phaseTaskKind
 }
+
+// openPhaseDispatch names an unsettled Dispatch on the phase's own ticket or
+// one of its children: a worker that may still be using the phase's worktrees.
+func openPhaseDispatch(p projectPhaseState) string {
+	for _, task := range foreman.ListTasks("") {
+		if task.Ticket == "" || (task.Ticket != p.Ticket && !slices.Contains(p.Children, task.Ticket)) {
+			continue
+		}
+		if d := task.Current(); d != nil && !foreman.DispatchSettled(d.Status) {
+			return d.ID
+		}
+	}
+	return ""
+}
+
+// cleanupPhaseOf removes the worktrees of the phase ticketID belongs to once
+// its last open worker has settled. Best effort: the report that settled the
+// worker already stands.
+func cleanupPhaseOf(ticketID string) {
+	env, err := ticket.ResolveProject()
+	if err != nil || ticketID == "" {
+		return
+	}
+	project := projectOfTicket(ticketID)
+	if project == "" {
+		project = ticket.ReadDoc(storeForTicket(env, ticketID).IndexPath()).Get("parent")
+	}
+	if project == "" {
+		return
+	}
+	st := storeForTicket(env, project)
+	s, err := projectRead(st)
+	if err != nil {
+		return
+	}
+	for _, p := range s.Phases {
+		if p.Ticket != ticketID && !slices.Contains(p.Children, ticketID) {
+			continue
+		}
+		_ = withLock(st, func() error {
+			if done, _ := projectCleanupVerifiedPhase(st, p.ID)["removed_worktrees"].([]string); len(done) > 0 {
+				fmt.Println("WORKTREES_REMOVED=" + strings.Join(done, ","))
+			}
+			return nil
+		})
+	}
+}

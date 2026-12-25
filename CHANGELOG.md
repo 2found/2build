@@ -2,6 +2,14 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.150.1 — 2026-12-25
+
+- **bbs: phase QA no longer loses its session when it passes.** `bbs` removed the phase worktree as soon as passing evidence was recorded, which ended the session standing in it before it wrote its reports. The worktree now stays until the phase's last session has reported `task done` or was abandoned.
+- **bbs: a project always gets one session, even on a busy machine.** When a team has nothing running, one session that runs no emulator, simulator or local model starts despite CPU load. Low memory still makes it wait.
+- **team: the product is judged by someone new from the first QA run.** A fresh evaluator works beside QA instead of after it passes, so what both find is fixed in one round. In the run this comes from, QA's own walk passed every criterion, the evaluator then failed three, and the late start cost three more rounds.
+- **qa: a bug is fixed as a class.** The fix names what makes the fault possible and checks every other route, screen or state in the change with the same shape in the same round.
+- Upgrade: nothing to change. Restart the coding agent to load the new skills.
+
 ## 1.150.0 — 2026-12-25
 
 - **team: small tickets that finish.** A ticket is about an hour of one session, two to four run side by side on separate files, and a phase lands with its known bugs listed. One integration session wires what is left and clears every list in one round. A ticket is told once, after two hours, to report what works and list the rest; an integration session after four.

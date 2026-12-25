@@ -190,8 +190,10 @@ Exercise the application like a user and leave reproducible evidence.
    § Case count makes it mandatory.
 6. Fix regressions owned by the current branch. Use `test`'s scoped `create`
    workflow to decide whether the fix needs a regression test; existing
-   meaningful coverage may suffice. Rerun the original reproducer, affected
-   flow and checks on the repaired code.
+   meaningful coverage may suffice. Fix the class, not the instance: name what
+   makes the fault possible, list every other route, screen or state in the
+   change with the same shape, and check and fix them in the same round. Rerun
+   the original reproducer, affected flow and checks on the repaired code.
 7. Finish with one full end-to-end pass of the primary user journey on the
    final code state: a code change made before the verdict is recorded means
    running it again. Once recorded, nothing stales it.

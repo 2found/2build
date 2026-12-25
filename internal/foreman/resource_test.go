@@ -121,7 +121,7 @@ func TestHostPressureQueuesWithoutMutatingLeases(t *testing.T) {
 	host.Load1 = 7
 	broker := testResourceBroker(t, host)
 	got, err := broker.Reserve(ResourceRequest{
-		ForemanID: "fm-a", Ticket: "bs-a", Task: "build", Profile: "standard",
+		ForemanID: "fm-a", Ticket: "bs-a", Task: "build", Profile: "android-simulator",
 	}, 0)
 	if err != nil {
 		t.Fatal(err)
@@ -292,5 +292,44 @@ func TestPlanProfileIgnoresLoadButNotMemory(t *testing.T) {
 	host.AvailableMemoryBytes = 2 * gib
 	if got := reserve("c", "plan"); got != "queued" {
 		t.Fatalf("plan without memory: %s", got)
+	}
+}
+
+// Load from other sessions never leaves a team with nothing running; it holds
+// the team's second worker, heavy profiles and, on low memory, everything.
+func TestIdleTeamGetsOneWorkerUnderLoad(t *testing.T) {
+	host := healthyHost(8, 32)
+	host.Load1 = 200
+	b := &ResourceBroker{Dir: t.TempDir(), Probe: func() HostResources { return host }}
+	reserve := func(team, task, profile string) ResourceStatus {
+		t.Helper()
+		status, err := b.Reserve(ResourceRequest{ForemanID: team, Ticket: "bs", Task: task, Profile: profile}, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return status
+	}
+	if got := reserve("fm-a", "heavy", "ios-simulator"); got.Admission != "queued" {
+		t.Fatalf("simulator under load: %+v", got)
+	}
+	first := reserve("fm-a", "one", "standard")
+	if first.Admission != "reserved" {
+		t.Fatalf("first worker under load: %+v", first)
+	}
+	if got := reserve("fm-a", "two", "standard"); got.Admission != "queued" {
+		t.Fatalf("second worker under load: %+v", got)
+	}
+	if got := reserve("fm-b", "one", "standard"); got.Admission != "reserved" {
+		t.Fatalf("another team's first worker: %+v", got)
+	}
+	if _, err := b.Release(first.Lease.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got := reserve("fm-a", "two", "standard"); got.Admission != "reserved" {
+		t.Fatalf("next worker once the first ended: %+v", got)
+	}
+	host.AvailableMemoryBytes = gib
+	if got := reserve("fm-c", "one", "standard"); got.Admission != "queued" {
+		t.Fatalf("first worker without memory: %+v", got)
 	}
 }

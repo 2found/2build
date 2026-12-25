@@ -28,15 +28,16 @@ A settled worker is shut down ([tickets](tickets.md#ticket-session-ownership)).
 ### When the phase is landed and verified
 
 `bbs team land "$PARENT" --phase "$K"` only fast-forwards base; the worktrees
-stay for phase QA and its fixes. The evidence record that makes the landed
-phase pass QA removes the phase's integration worktree and every ticket
+stay for phase QA and its fixes. Once the landed phase has passed QA and its
+last open worker settles (`task done` or `task abandon`; the evidence record
+itself when no worker is open), bbs removes the phase's integration worktree and every ticket
 worktree whose content still equals its recorded snapshot
 (the snapshot ref keeps that work). It first closes every Orca terminal in those worktrees
 (`closed_terminals`) — the ticket sessions and phase QA worker were kept only
 for repairs — never its caller's:
 
 ```bash
-bbs team evidence ... --json   # cleanup: removed_worktrees / kept_worktrees / closed_terminals
+bbs team task done ...         # WORKTREES_REMOVED=; evidence --json: cleanup.waits_for / removed_worktrees / kept_worktrees / closed_terminals
 BABYSIT_TICKET="$CHILD" bbs ticket set-status done   # each ticket of the phase
 ```
 
@@ -44,7 +45,7 @@ A `kept_worktrees` entry holds edits its phase commit lacks: report it; never
 delete it. Remove one that is only held open by a stale handle with
 `bbs ticket worktree-remove <path>` (bounded NTFS open-handle retries).
 
-Archive settled output. The evidence record already closed the terminals of
+Archive settled output. bbs already closed the terminals of
 removed worktrees; close what it does not cover only where it exists — browser tabs (`orca tab
 list|close`), emulators (`orca emulator list|kill`) and automations
 (`orca automations edit <id> --disabled`) whose context is that worktree —

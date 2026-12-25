@@ -380,7 +380,8 @@ func projectEvidenceCarry(st *ticket.Store, s projectSnapshot, kv map[string]str
 }
 
 // projectCleanupVerifiedPhase removes a phase's worktrees once its commit is
-// landed and its phase QA passed; until then they serve QA and fixes.
+// landed, its phase QA passed and no worker of the phase is still open; until
+// then they serve QA and fixes.
 func projectCleanupVerifiedPhase(st *ticket.Store, phase string) map[string]interface{} {
 	s, err := projectRead(st)
 	if err != nil {
@@ -393,6 +394,11 @@ func projectCleanupVerifiedPhase(st *ticket.Store, phase string) map[string]inte
 	p := s.Phases[k]
 	if !p.Delivered || !p.Integrated || p.Candidate == nil {
 		return nil
+	}
+	// The session that records the passing evidence works in the phase worktree
+	// and still owes its report: its Task's settling runs this again.
+	if open := openPhaseDispatch(p); open != "" {
+		return map[string]interface{}{"waits_for": open}
 	}
 	removed, kept, closed := projectRemovePhaseWorktrees(st, s, p, p.Candidate)
 	return map[string]interface{}{"removed_worktrees": removed, "kept_worktrees": kept, "closed_terminals": closed}

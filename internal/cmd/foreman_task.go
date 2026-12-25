@@ -466,6 +466,7 @@ func foremanTaskDone(args []string) error {
 		return fmt.Errorf("foreman task done: %w", err)
 	}
 	printTask(t)
+	cleanupPhaseOf(t.Ticket)
 	fmt.Println("NEXT=end this turn and stay idle; bbs team watch reports this to the lead")
 	return nil
 }
@@ -683,6 +684,7 @@ func foremanTaskAbandon(args []string) error {
 		return fmt.Errorf("foreman task abandon: %w", err)
 	}
 	printTask(t)
+	cleanupPhaseOf(t.Ticket)
 	return nil
 }
 

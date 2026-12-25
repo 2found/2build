@@ -100,7 +100,8 @@ machine's CPUs and one unit per GiB after a 6 GiB OS reserve, with a minimum
 of one unit. A configured positive value can lower, but not raise, that
 host-derived budget. New work also queues while available memory is below 20%
 or one-minute load reaches 80% of the machine's CPUs; `plan` work ignores the load, because a
-planning session waits on the model and uses almost no CPU. Running workers are never
+planning session waits on the model and uses almost no CPU, and a team with nothing
+running always gets its first `plan` or `standard` worker. Running workers are never
 preempted.
 
 | Profile | Units | Exclusive host resources |

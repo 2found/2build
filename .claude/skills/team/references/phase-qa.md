@@ -33,15 +33,22 @@ database, device) is taken with `bbs ticket surface acquire` and released on
 every outcome. The rest of phases 1..k
 stands on the earlier phases' passing evidence, with no carry step:
 re-running an untouched earlier journey every phase grows QA with the
-project and proves nothing new. When the contract
-requires product review, the **same session** then begins a `kind: product`
-attempt on the same running phase commit and judges it as the product
-evaluator ([product-review.md](product-review.md)): it built no ticket, so it is independent of the
-work, and one session pays one cold start and one runtime setup instead of
-two. `--begin` rejects a phase that is not landed or a worktree that is not
+project and proves nothing new.
+
+When the contract requires product review, open the `kind: product` attempt
+**beside the first QA run, not after it passes**: one fresh subagent on the
+same runtime, with its own accounts and seeded rows, given only the input
+[product-review.md](product-review.md) names. This session never judges the
+product itself: it knows how the parts work and walks around what a user trips
+on (measured 2026-12: its own walk passed all 13 criteria, the fresh evaluator
+then failed three, and starting late cost three more fix rounds). Keep that
+subagent for the re-tests.
+
+`--begin` rejects a phase that is not landed or a worktree that is not
 at the phase commit; once begun, a commit landed or an edit made while the
 check runs never rejects its results, and recorded evidence stands on every
-later commit of the phase. Passing evidence removes the phase's worktrees
+later commit of the phase. Once it passes, your `task done`
+removes the phase's worktrees: write the reports first
 ([delivery](delivery.md#when-the-phase-is-landed-and-verified)).
 
 **QA fixes what it finds; QA done is the phase done.** The session
@@ -55,7 +62,8 @@ fix-and-land round is another integrate, land, runtime restart and re-test.
 First wire the tickets' `## Seams`. A batch larger than a few edits goes to one
 `flash` `implement` subagent per owning worktree, up to three at once, each
 given its findings with `file:line` and the check that proves them; this
-session keeps the judgment, the merge and the re-test. The second batch takes
+session keeps the judgment, the merge and the re-test. Each finding is fixed
+as a class (`qa` step 6): the same fault on the next route is another round. The second batch takes
 only what still breaks a criterion; the rest is listed as remaining.
 For each batch the session:
 
@@ -92,11 +100,8 @@ plus this file by link); one Dispatch then runs:
    commands);
 3. [Cumulative QA](#cumulative-qa-and-product-review) on the landed commit from the integration worktree: evidence
    `--begin`, `review-pr` on the phase diff (its finders are fresh
-   subagents), `qa` through its executor subagent, and — when the contract
-   requires it — product review in a **fresh subagent** that is given only
-   the spec, the criteria, the prototype and the running app, never this
-   session's plan or diff: the subagent is the independence a separate
-   evaluator gave;
+   subagents), `qa` through its executor subagent, and product review beside
+   it when the contract requires one;
 4. the batched fix round above in its own ticket worktree (an open phase
    Dispatch does not hide its edits from `FIXUP=`), `integrate` + `land`,
    one re-test;
@@ -161,11 +166,7 @@ that SHA exactly. The probe must query the running build; echoing an expected
 SHA proves nothing. The dashboard labels the observation time, never current
 server availability.
 
-When the contract requires product review, the integration session runs it
-next as the read-only product evaluator ([product-review.md](product-review.md));
-a separate evaluator Task is the exception named there. Its identity must
-differ from child gate producers — in a phase session, which built the
-ticket, the evaluator is a fresh subagent ([phase session](#phase-session-a-one-ticket-phase-verifies-itself)). Final evidence and every
+The product evaluator's identity must differ from child gate producers. Final evidence and every
 criterion check use `kind: product`; `kind: journey` is only for an explicitly
 required preliminary check. Material findings require repair and fresh evidence;
 minor findings stay in the handoff.
