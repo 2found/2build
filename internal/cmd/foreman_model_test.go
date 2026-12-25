@@ -86,7 +86,7 @@ func TestForemanModelDefaultsMissingClassification(t *testing.T) {
 		{nil, "normal", "normal", "pro"},
 		{[]string{"--complexity", "normal"}, "normal", "normal", "pro"},
 		{[]string{"--phase-class", "normal"}, "normal", "normal", "pro"},
-		{[]string{"--phase-class", "critical"}, "normal", "critical", "pro"},
+		{[]string{"--phase-class", "critical"}, "normal", "critical", "flash"},
 		{[]string{"--phase-class", "design"}, "normal", "design", "pro"},
 		{[]string{"--complexity", "hard"}, "hard", "normal", "pro"},
 		{[]string{"--complexity", "hard", "--phase-class", "critical"}, "hard", "critical", "max"},

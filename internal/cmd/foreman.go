@@ -24,7 +24,7 @@ import (
 )
 
 const foremanUsage = `Usage:
-  bbs team list
+  bbs team list [--all]               (teams seen in the last week; --all for every one)
   bbs team inbox <id>
   bbs team report <parent-ticket>     read the last durable project report
   bbs team contract <parent> --file project.json
@@ -187,7 +187,7 @@ func dispatchForeman(args []string) error {
 	}
 	switch sub {
 	case "list":
-		return foremanList()
+		return foremanList(rest)
 	case "inbox":
 		return foremanInbox(rest)
 	case "report":
@@ -254,7 +254,7 @@ func foremanFlags(args []string) (id string, kv map[string]string, err error) {
 		if key == "team" { // the Team spelling of --foreman <id>
 			key = "foreman"
 		}
-		if key == "keep-workspace" || key == "unbounded" || key == "once" || key == "ack" || key == "auto" || key == "json" || key == "begin" || key == "carry" || key == "exact-session" || key == "startup-only" || key == "open" || key == "spec" || key == "created-terminal" || key == "supervised" || key == "request" || key == "skip" || key == "quota" { // the boolean flags
+		if key == "keep-workspace" || key == "unbounded" || key == "once" || key == "ack" || key == "auto" || key == "json" || key == "begin" || key == "carry" || key == "exact-session" || key == "startup-only" || key == "open" || key == "spec" || key == "created-terminal" || key == "supervised" || key == "request" || key == "skip" || key == "quota" || key == "all" { // the boolean flags
 			kv[key] = "1"
 			continue
 		}
@@ -267,14 +267,29 @@ func foremanFlags(args []string) (id string, kv map[string]string, err error) {
 	return id, kv, nil
 }
 
-func foremanList() error {
+// foremanListWindow is how long a team that stopped reporting stays in the
+// default list: records are never deleted, and a store of 70 finished teams
+// hid the two that were running.
+const foremanListWindow = 7 * 24 * time.Hour
+
+func foremanList(args []string) error {
+	_, kv, err := foremanFlags(args)
+	if err != nil {
+		return err
+	}
 	records := foreman.List()
 	if len(records) == 0 {
 		fmt.Println("no foremen registered")
 		return nil
 	}
 	fmt.Printf("%-16s %-12s %-8s %-14s %-28s %-38s %s\n", "ID", "OWNER", "LIVE", "STATUS", "WORKSPACE", "SESSION", "DIR")
+	hidden := 0
 	for _, r := range records {
+		seen, err := time.Parse(time.RFC3339, r.Heartbeat)
+		if kv["all"] == "" && err == nil && time.Since(seen) > foremanListWindow {
+			hidden++
+			continue
+		}
 		live := "stale"
 		if r.Live() {
 			live = "live"
@@ -282,6 +297,9 @@ func foremanList() error {
 		fmt.Printf("%-16s %-12s %-8s %-14s %-28s %-38s %s\n",
 			r.ID, r.Owner, live, orDefault(r.Status, "-"), orDefault(r.WorkspaceTitle, "-"),
 			orDefault(r.Session, "-"), r.WorkspaceDir)
+	}
+	if hidden > 0 {
+		fmt.Printf("%d more not seen for 7 days: bbs team list --all\n", hidden)
 	}
 	return nil
 }

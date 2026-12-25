@@ -37,15 +37,33 @@ team:  clarify → spec ─────────→ basic design → phase 1 
 
 ## What to optimize, in this order
 
-1. **Fewest sessions and dependencies first, parallelism second.** Cut
-   tickets so a phase needs as few sessions as it can, with no edge between
-   them; split for parallel work only where contexts are disjoint. Keep every
-   session on warm cache (the rules below).
-2. **Coordinate on your own; never ping-pong work.** Advance phases and
+1. **Reach the goal, then stop.** Done means every acceptance id passes and
+   the running product gives the user the outcome the spec names
+   ([goal check](references/product-review.md#judge-the-goal)). The moment that
+   holds, close. Polish, extra findings and new wishes are a list, never a
+   reason to keep a session open.
+2. **Small enough to finish.** A ticket is about an hour of one worker's time.
+   A running session gets no new work. At its limit it reports what works and
+   lists the rest under `## Remaining`; the phase lands on local base with its
+   known bugs and **one** session clears every list there
+   ([wrap up](references/tickets.md#wrap-up-and-close)). Nothing is pushed before
+   phase QA passes, so landing early is safe.
+3. **Parallel on disjoint code, and nobody waits.** Two to four tickets at a
+   time where the design gives them separate files; one ticket where it does
+   not. No worker waits for another or for you: interfaces are frozen before
+   the phase opens, a line needed in a sibling's file goes in the handoff's
+   `## Seams` for the phase session to wire, and a question carries the default
+   the worker is already building. Workers never message each other.
+4. **The strong model where a mistake spreads, the cheap one where a check
+   catches it.** Opus audits, designs, writes the briefs, reviews and QAs the
+   phase, and builds the `hard` tickets; Sonnet builds every other ticket, scans
+   and drives the browser. A ticket Sonnet got wrong is repaired by Opus,
+   once ([model routing](references/model-routing.md#assignment-routing)).
+5. **Coordinate on your own; never ping-pong work.** Advance phases and
    tickets from `bbs team next` without waiting on anyone. Work one session
    can do stays in that session: no follow-up, handoff or extra session for
    a step the current one can take.
-3. **No control rule may strand a ticket.** A check that would keep a ticket
+6. **No control rule may strand a ticket.** A check that would keep a ticket
    from finishing is a note, not a gate, unless it guards a release or
    someone else's work; a refusal names the fix the same session makes. A
    rule that still strands work is a 2build bug: log it (`bbs team log`) and
@@ -56,7 +74,7 @@ team:  clarify → spec ─────────→ basic design → phase 1 
 Token cost is context size × turns, discounted by the prompt cache: a turn
 that resumes inside the cache lifetime (one hour for Claude Code, five minutes
 for most others; config `foreman_cache_ttl`) reads its whole context at a
-tenth of the input price, and one that resumes after it, or in a fresh
+tenth of the input price or less (a twentieth on Opus and Sonnet 5.6), and one that resumes after it, or in a fresh
 session, pays for the whole context again at up to twice the price. Both rules
 keep work on warm context.
 
@@ -65,7 +83,7 @@ keep work on warm context.
    hand it to `bbs team batch` and **end the turn**. The watcher wakes you
    once when the whole batch has settled; early only for what cannot wait (a
    plan a worker escalated, a worker question, a worker that exited, stalled or was
-   lost), and attention arriving close together shares one wake. Never poll,
+   lost, a queued launch that failed or found no room for 30 minutes), and attention arriving close together shares one wake. Never poll,
    wait in a loop or check on workers in between. Workers report to bbs, not
    to you (`bbs team task done` / `task ask`), and send no status messages
    ([worker-lifecycle.md](references/worker-lifecycle.md)); there is no
@@ -87,9 +105,8 @@ keep work on warm context.
      the live session while it works. Never split a ticket's steps across
      agents.
    - **Split by context, not by size.** Work on one module, one set of files
-     or one interface still being shaped is one ticket and one long session,
-     even when it is large: auto-compaction carries a long session, nothing
-     carries a cold one. Split only where contexts are disjoint, joined by an
+     or one interface still being shaped is one ticket; what does not fit in
+     about an hour is the next phase, built on the landed code. Split only where contexts are disjoint, joined by an
      interface frozen before either side starts
      ([topology](references/topology.md#split-by-context)). Prefer tickets
      that do not depend on each other; a `blocked_by` edge inside a phase
@@ -162,7 +179,7 @@ almost all of it from turns outside the watcher's wakes, so:
 | Why was I refused? | `bbs team readiness "$PARENT" --action <dispatch\|integrate\|land\|release\|finish> [--phase <id>] --json` |
 | Full state | `bbs team snapshot "$PARENT" --json`, `bbs ticket dag "$PARENT" --mermaid` |
 | Seams between parallel work | `bbs contract list\|status\|check` ([contracts](../references/contracts.md)) |
-| Route and launch a worker | `bbs team model`, `route`, `task create`, `task launch` ([worker routing](references/worker-routing.md)) |
+| Launch a worker | `bbs team task create`, then `task launch`: model, route, capacity and start in one ([worker routing](references/worker-routing.md)) |
 | Answer or stop a worker | `bbs team task answer <task> --id <q> --body …`, `task abandon <task> --reason …`, `task show\|list` |
 
 Use [worker routing](references/worker-routing.md) before **every worker launch
@@ -224,11 +241,13 @@ On a settled batch wake:
 2. **Judge each ticket** from `bbs ticket verdict-status`, its readiness JSON
    and handoff paths — not by redoing its review or tests. A succeeded
    `task done` already recorded its work: the ticket is built, and nothing
-   goes back to it. A follow-up exists for only two cases:
+   goes back to it. A follow-up exists for only these cases, by cause:
 
    | Trigger | Follow-up on a fresh session in the ticket worktree |
    |---|---|
-   | its session ended without success (failed, `BLOCKED`, exited, lost) | one `repair` naming the failure evidence |
+   | the session was lost (exited, stalled, machine or quota): nothing says the work is wrong | relaunch the same Task on the same model, twice at most; it continues from the tree |
+   | it ran out of room: the scope was too big | `repair` on the same model for the part that stands alone; the rest is a ticket of the next phase |
+   | the work came out wrong, or `BLOCKED` on something a stronger model can settle | one `repair`, one tier up, naming the failure evidence |
    | a parked plan approval was answered | `redirect` |
 
    A settled worker is already shut down (`bbs team watch` closes its
@@ -237,6 +256,9 @@ On a settled batch wake:
    at the ticket's handoffs (`plan.md`, the last report) so the cold start
    is cheap. A ticket still `BLOCKED` after its one repair is parked and
    escalated with the evidence; independent work continues.
+   When phase 1 is built, read its deviations, questions and repairs once: a
+   gap two tickets met, or one that cost a repair, becomes a line in every
+   later Task spec ([phases](references/phases.md#1-open-the-phase)).
 3. **Advance every phase that is ready** — `bbs team next` lists them:
    open the next phase while the previous one waits on its release
    (**pipeline one phase deep**; a phase cannot integrate until the earlier

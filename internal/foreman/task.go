@@ -39,6 +39,17 @@ type Task struct {
 	ProjectHome string     `json:"project_home,omitempty"`
 	CreatedAt   string     `json:"created_at"`
 	Dispatches  []Dispatch `json:"dispatches,omitempty"`
+	// Queued is a launch waiting for machine capacity; the batch watcher
+	// retries it, and the Dispatch it opens clears it.
+	Queued *QueuedLaunch `json:"queued,omitempty"`
+}
+
+// QueuedLaunch is a `task launch` that found no room: its flags as given (the
+// model already resolved), when it first queued and why it still waits.
+type QueuedLaunch struct {
+	Flags  map[string]string `json:"flags"`
+	Since  string            `json:"since"`
+	Reason string            `json:"reason,omitempty"`
 }
 
 type Dispatch struct {
@@ -196,6 +207,7 @@ func (t *Task) OpenDispatch(d Dispatch) (*Dispatch, error) {
 	d.Status = DispatchOpen
 	d.LaunchedAt = Now()
 	t.Dispatches = append(t.Dispatches, d)
+	t.Queued = nil
 	return t.Current(), nil
 }
 

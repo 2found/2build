@@ -25,7 +25,7 @@ func TestForemanModelDefaults(t *testing.T) {
 	}
 	for _, tc := range []struct{ complexity, phase, tier string }{
 		{"simple", "normal", "flash"}, {"simple", "critical", "flash"}, {"simple", "design", "pro"},
-		{"normal", "normal", "pro"}, {"normal", "critical", "pro"}, {"normal", "design", "pro"},
+		{"normal", "normal", "pro"}, {"normal", "critical", "flash"}, {"normal", "design", "pro"},
 		{"hard", "normal", "pro"}, {"hard", "critical", "max"}, {"hard", "design", "max"},
 		{"critical", "critical", "max"},
 	} {
@@ -131,7 +131,7 @@ func TestForemanModelIgnoresOffloadSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	tier, binding, err := p.Select("claude", "normal", "critical")
-	if err != nil || tier != "pro" || binding.Model != "opus" {
+	if err != nil || tier != "flash" || binding.Model != "sonnet" {
 		t.Fatalf("offload settings must not change routing: %s %+v %v", tier, binding, err)
 	}
 }

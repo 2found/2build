@@ -11,7 +11,9 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
+	"github.com/2found/2build/internal/foreman"
 	"github.com/2found/2build/internal/ticket"
 	"github.com/spf13/cobra"
 	"gopkg.in/yaml.v3"
@@ -158,16 +160,26 @@ func contractsChanged(dir, from, to string) (map[string]contractEntry, error) {
 }
 
 // contractOwnerConflicts names the contracts a change between two commits
-// touches that belong to a Foreman other than me.
-func contractOwnerConflicts(changed map[string]contractEntry, me string) []string {
-	var out []string
+// touches that belong to a Foreman other than me: conflicts when that owner can
+// still answer, idle when it has not been seen for foremanListWindow. An idle
+// owner would block the phase for good; its contract's checks still run in
+// phase QA. An owner with no record here may live on another machine.
+func contractOwnerConflicts(changed map[string]contractEntry, me string) (conflicts, idle []string) {
 	for id, e := range changed {
-		if e.Owner != "" && e.Owner != me {
-			out = append(out, id+" (owner "+e.Owner+")")
+		if e.Owner == "" || e.Owner == me {
+			continue
 		}
+		if r, err := foreman.Load(e.Owner); err == nil {
+			if seen, err := time.Parse(time.RFC3339, r.Heartbeat); err == nil && time.Since(seen) > foremanListWindow {
+				idle = append(idle, fmt.Sprintf("%s (owner %s, last seen %s)", id, e.Owner, seen.Format(time.DateOnly)))
+				continue
+			}
+		}
+		conflicts = append(conflicts, id+" (owner "+e.Owner+")")
 	}
-	slices.Sort(out)
-	return out
+	slices.Sort(conflicts)
+	slices.Sort(idle)
+	return conflicts, idle
 }
 
 func contractPinsPath(st *ticket.Store) string { return filepath.Join(st.Home(), "contracts.json") }

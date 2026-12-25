@@ -35,10 +35,14 @@ type ResourceProfile struct {
 	Name      string
 	Units     int
 	Exclusive []string
+	// IgnoresLoad admits the worker whatever the CPU load. Reading and
+	// planning wait on the model: 15 agent sessions measured 0.3-2.5% of one
+	// core each (2026-12-25). Memory pressure still queues it.
+	IgnoresLoad bool
 }
 
 var resourceProfiles = map[string]ResourceProfile{
-	"plan":              {Name: "plan", Units: 1},
+	"plan":              {Name: "plan", Units: 1, IgnoresLoad: true},
 	"standard":          {Name: "standard", Units: 1},
 	"android-simulator": {Name: "android-simulator", Units: 4, Exclusive: []string{"mobile-simulator", "gpu-heavy"}},
 	"ios-simulator":     {Name: "ios-simulator", Units: 4, Exclusive: []string{"mobile-simulator", "gpu-heavy"}},
@@ -185,7 +189,7 @@ func (b *ResourceBroker) Reserve(req ResourceRequest, capUnits int) (ResourceSta
 			}
 		}
 
-		if reason := resourcePressureReason(host); reason != "" {
+		if reason := resourcePressureReason(host, profile); reason != "" {
 			result.Admission = "queued"
 			result.Reason = reason
 			return nil
@@ -291,7 +295,7 @@ func (b *ResourceBroker) Status(capUnits int) (ResourceStatus, error) {
 		Budget: resourceBudget(host, capUnits),
 		Used:   resourceUnits(state.Leases),
 		Host:   host,
-		Reason: resourcePressureReason(host),
+		Reason: resourcePressureReason(host, ResourceProfile{}),
 		Leases: leases,
 	}, nil
 }
@@ -347,11 +351,11 @@ func resourceBudget(host HostResources, capUnits int) int {
 	return budget
 }
 
-func resourcePressureReason(host HostResources) string {
+func resourcePressureReason(host HostResources, profile ResourceProfile) string {
 	if host.MemoryKnown && host.TotalMemoryBytes > 0 && host.AvailableMemoryBytes*100 < host.TotalMemoryBytes*20 {
 		return "memory pressure is high (less than 20% available)"
 	}
-	if host.LoadKnown && host.CPUs > 0 && host.Load1 >= float64(host.CPUs)*0.8 {
+	if !profile.IgnoresLoad && host.LoadKnown && host.CPUs > 0 && host.Load1 >= float64(host.CPUs)*0.8 {
 		return fmt.Sprintf("CPU pressure is high (load %.2f across %d CPUs)", host.Load1, host.CPUs)
 	}
 	return ""

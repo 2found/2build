@@ -45,16 +45,16 @@ func foremanModel(args []string) error {
 	if !info.IsDir() {
 		return fmt.Errorf("foreman model: --dir must be a directory")
 	}
-	if root := gitOutIn(dir, "rev-parse", "--show-toplevel"); root != "" {
-		dir = root
-	}
-	policy, err := config.LoadForemanModels(dir)
-	if err != nil {
-		return err
-	}
 	encoder := json.NewEncoder(os.Stdout)
 	encoder.SetIndent("", "  ")
 	if kv["agent"] == "" && kv["complexity"] == "" && kv["phase-class"] == "" {
+		if root := gitOutIn(dir, "rev-parse", "--show-toplevel"); root != "" {
+			dir = root
+		}
+		policy, err := config.LoadForemanModels(dir)
+		if err != nil {
+			return err
+		}
 		return encoder.Encode(policy)
 	}
 	if strings.TrimSpace(kv["agent"]) == "" {
@@ -70,7 +70,7 @@ func foremanModel(args []string) error {
 	if complexity == "critical" {
 		complexity = "hard"
 	}
-	tier, binding, err := policy.Select(agent, complexity, kv["phase-class"])
+	tier, binding, err := selectForemanModel(dir, agent, complexity, kv["phase-class"])
 	if err != nil {
 		return err
 	}

@@ -2,6 +2,21 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.150.0 — 2026-12-25
+
+- **team: small tickets that finish.** A ticket is about an hour of one session, two to four run side by side on separate files, and a phase lands with its known bugs listed. One integration session wires what is left and clears every list in one round. A ticket is told once, after two hours, to report what works and list the rest; an integration session after four.
+- **team: Sonnet builds, Opus decides.** On Claude, `simple` and `normal` tickets run on Sonnet at high effort; design, phase review and QA, `hard` tickets and repairs stay on Opus. We estimate about 29% less per ticket at the same token count; it is not measured on a finished project yet. To keep Opus for tickets, override the route under `foreman.models` ([docs/team.md](docs/team.md)).
+- **team: a failed ticket is handled by its cause.** A lost session starts again on the same model, a scope that was too big is cut, and only work that came out wrong goes to the stronger model.
+- **team: nobody waits.** A worker asks with the default it is already building, notes a line it needs in another ticket's file for the integration session, and no longer stops for small changes in files nobody owns.
+- **bbs: a worker that finds the machine busy starts by itself later.** `bbs team task launch --profile … --complexity … --phase-class …` picks the model, records the route, reserves capacity and starts. Without room the launch stays on the Task and the batch watcher starts it. Planning sessions no longer wait for CPU load.
+- bbs: a phase may change a contract whose owning team has been silent for 7 days. `integrate` prints `CONTRACT_OWNER_IDLE=` and QA runs the contract's checks. An active owner still blocks it.
+- bbs: the watcher moves to a new `bbs` after an upgrade. `bbs team list` shows teams seen in the last 7 days (`--all` for the rest). `bbs ticket import --dry-run` prints `(new)` instead of an ID that would never exist.
+- **team: a running product is audited before its spec**, once, and the audit keeps screenshots and the list of what users can do on each old screen, so QA can tell when a rebuild drops something. After QA the team tries each outcome in your spec as a user, in two rounds at most.
+- team: the first phase also tests the ticket briefs; what two tickets tripped over goes into every later one. A project with a deadline stops opening phases it cannot verify in time and brings the handover forward.
+- review-pr: a change to money, auth, irreversible data or privacy names the one fact it is safe because of, and runs code to prove it.
+- ui-audit: a lens that was not measured cannot score A or B, a product with an agent is also walked as the person supervising it, and analytics are blocked before the first page opens, on local targets too.
+- Upgrade: tickets already started keep their recorded model. New tickets on Claude start on Sonnet.
+
 ## 1.149.0 — 2026-12-24
 
 - **bbs: `bbs check` is one queue for tests, typechecks, lint and builds on a machine.** `bbs check [<service>…]` runs the checks in `.babysit/qa.yaml`, and `--run '<command>'` runs any other. Sessions wait their turn instead of slowing each other into timeouts, a check that passed on the same content in the last 12 hours is not run again, and a check goes on when the call that started it is cut off (`bbs check wait <id>`). `--fresh` runs it anyway; use it when the result depends on something outside the checkout. The number of checks at once is `check_slots` in `~/.babysit/config.yaml`, by default a quarter of the CPUs.

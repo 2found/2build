@@ -3,6 +3,7 @@ package cmd
 import (
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/2found/2build/internal/foreman"
 	"github.com/2found/2build/internal/orca"
@@ -58,4 +59,39 @@ func batchCloseSettled(client *orca.Client, r foreman.Record, b *foremanBatch, o
 		}
 	}
 	return lines
+}
+
+// batchWrapUpAfter is how long a worker of this kind runs before it is told to
+// finish; 0 never, as for a release in hypercare. L tickets took 66-83 minutes
+// and a phase session about twice a ticket; sessions nobody ended ran 12-34
+// hours and closed with work left over (2026-12-25).
+func batchWrapUpAfter(kind string) time.Duration {
+	switch kind {
+	case "ticket", "repair", "redirect":
+		return 2 * time.Hour
+	case "phase", "phase-qa", "handover-fix":
+		return 4 * time.Hour
+	}
+	return 0
+}
+
+// batchWrapUp tells a worker once that its time is up: report what works, list
+// the rest.
+func batchWrapUp(client *orca.Client, m *batchMember, kind string, d *foreman.Dispatch, handle string, now time.Time) string {
+	limit := batchWrapUpAfter(kind)
+	if m.WrapUp || d == nil || limit == 0 {
+		return ""
+	}
+	launched, err := time.Parse(time.RFC3339, d.LaunchedAt)
+	if err != nil || now.Sub(launched) < limit {
+		return ""
+	}
+	prompt := fmt.Sprintf("Time to wrap up Task %s: this session has run %s. Start nothing new. Finish the item in hand and get its checks green, "+
+		"fix only what an accepted criterion still needs, write everything else under `## Remaining` in the handoff, then run `bbs team task done %s --dispatch %s`.",
+		m.Task, roundMin(now.Sub(launched)), m.Task, m.Dispatch)
+	if err := client.SendEnterHandle(handle, prompt); err != nil {
+		return fmt.Sprintf("WORKER-UNREACHABLE %s — %v", m.Task, err)
+	}
+	m.WrapUp = true
+	return fmt.Sprintf("WRAP-UP %s — running for %s", m.Task, roundMin(now.Sub(launched)))
 }

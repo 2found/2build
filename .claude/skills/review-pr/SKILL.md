@@ -433,6 +433,13 @@ kind review-finding with those citations and this effort's verdict ladder to
 choose CONFIRMED/PLAUSIBLE/REFUTED. Keep verification evidence with the choice;
 REFUTED without cited disproof is not allowed. This adapter
 does not replace the independent verifier or change the recall posture.
+When the diff touches money, auth, irreversible data, privacy or a tenant
+boundary, the verifier also names the one fact the change is safe because of
+("a replay never credits twice") and runs the real code against it: an existing
+test that would fail without it, or a throwaway script on local data, removed
+after. Report `SAFE_BECAUSE: <fact> — ran <command>: <result>`, or
+`SAFE_BECAUSE: <fact> — unproven: <why>`; an unproven
+fact becomes a QA case. A citation alone does not prove it.
 After the mandatory phases, use kind deep-review with remaining concrete risk
 and verification gaps to choose deepen/sufficient. A deepen choice adds one
 focused check for the named gap; unresolved material findings still block.

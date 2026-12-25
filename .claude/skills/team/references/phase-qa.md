@@ -24,7 +24,8 @@ runs in its QA executor subagent while this session only judges, never as
 browser or test work on the session's own thread — against **every criterion of this phase**, **every
 prototype state** in its spec's `## Prototype` section (qa § prototype
 conformance — a phase with an unchecked state does not pass), the
-cross-ticket journeys, adjacent regressions and each earlier phase's
+cross-ticket journeys, every job a rebuilt screen's `evidence/baseline/` lists
+(still possible, or removed by the design; the old build is not started again), adjacent regressions and each earlier phase's
 criterion whose files or flows this phase's diff touches — not a union of
 ticket PASS counts — then submits the evidence. The runtime must serve that
 exact tree: probe the changed behavior first. A shared resource (port,
@@ -48,9 +49,15 @@ fixes every failure itself, forward on base: it holds the whole phase in
 context, and a cold `repair` session per ticket measured 66–93 minutes and
 2–7M tokens each, so a failure never goes back through the lead. **Fix in one batch, not one finding at a time:**
 finish review, QA and product review first, collect every failing criterion
-and material finding from all three, then fix them all in one round — each
+and material finding from all three plus each ticket's `## Remaining` list
+([wrap up](tickets.md#wrap-up-and-close)), then fix them all in one round — each
 fix-and-land round is another integrate, land, runtime restart and re-test.
-For that one batch the session itself:
+First wire the tickets' `## Seams`. A batch larger than a few edits goes to one
+`flash` `implement` subagent per owning worktree, up to three at once, each
+given its findings with `file:line` and the check that proves them; this
+session keeps the judgment, the merge and the re-test. The second batch takes
+only what still breaks a criterion; the rest is listed as remaining.
+For each batch the session:
 
 1. edits the **owning ticket's worktree** (`bbs team snapshot` lists it; its
    Dispatch must be settled), never the integration worktree, and runs the

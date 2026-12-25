@@ -1,155 +1,72 @@
 # Worker launch and route persistence
 
-Read the canonical contract in [model routing](model-routing.md)
-for task/phase classification, tiers, ticket overrides and OMP role bindings.
-For Dispatches the lead creates, this reference owns worker agent selection, launch
-and resume. New routes use explicit intent (`--plan-worker` / `--implement-worker` /
-`--qa-worker`, default this lead's harness) or a compatible ticket pin; BBS
-preferences do not select an agent.
+Read [model routing](model-routing.md) for how to classify an assignment;
+this file owns launching it, following it up and resuming it.
 
-## Resolve and launch
+## Launch
 
-Classify task complexity and phase class using the canonical contract. Select
-an agent from `--plan-worker` (basic design), `--implement-worker` (ticket
-sessions), or `--qa-worker` (phase QA / integration). Omitted means the
-lead's own harness. Then obtain model/effort and tier with
-`bbs team model --dir "$REPO" --agent <selected-agent> --complexity <simple|normal|hard> --phase-class <normal|critical|design> --json`.
-Do not pass `--quota` and do not replace the selected agent from usage.
-Use the assignment repo/worktree, not the coordinator repo in a multi-repo run.
-Explicit ticket overrides and valid persisted resume routes take precedence;
-skip the policy lookup when resuming an exact recorded session. Pass the
-resulting model, effort and selected tier into route validation before resource
-admission:
+Select the agent from `--plan-worker` (basic design), `--implement-worker`
+(ticket sessions) or `--qa-worker` (phase QA / integration); omitted means the
+lead's own harness. Never replace it because of usage. Then every worker is two
+commands:
 
 ```bash
-bbs team route --ticket "$TICKET" --task "$TASK" \
-  [--agent <explicit-agent>] [--pinned-agent <ticket-agent>] \
-  [--pinned-model <ticket-model>] [--pinned-effort <ticket-effort>] \
-  [--model <selected-model>] [--effort <selected-effort>] [--host <host-id>] \
-  --complexity <simple|normal|hard> --phase-class <normal|critical|design> \
-  [--hard-reason <money|auth|security|live-data|concurrency>] \
-  --selected-tier <lite|flash|pro|max> [--override-provenance <source|none>] \
-  [--pinned-model-provenance <ticket-pointer>] [--pinned-effort-provenance <ticket-pointer>]
+TASK="$(bbs team task create "$FOREMAN_ID" --ticket "$TICKET" --kind <kind> \
+  --spec-file <spec> | sed -n 's/^TASK=//p')"
+bbs team task launch "$TASK" --agent <agent> --worktree <assignment-worktree> \
+  --profile <profile> --complexity <simple|normal|hard> \
+  --phase-class <normal|critical|design> [--hard-reason <reason>] [--skill autopilot]
 ```
 
-**Launch a batch in one call.** Run `model`, `task create`, `route`,
-`resource reserve`, `set-pointer` and `task launch` for every worker of the
-batch, then `bbs team batch`, as one `set -e` script that parses the
-`--json` / `KEY=` output between commands, and read its output once. Each
-separate tool call re-reads the lead's whole context.
+`launch` does the whole start: it picks model and effort from the policy of the
+assignment's repository, validates and records the route on the ticket, reserves
+machine capacity ([profiles](topology.md#resource-admission)), opens the Task's
+next Dispatch, starts the agent and checks the terminal Orca shows. Pass
+`--model`/`--effort` only for an explicit ticket override.
 
-`$TASK` is the bbs Task the worker will run: create it first with
-`bbs team task create "$FOREMAN_ID" --ticket "$TICKET" --kind <kind> --spec-file <spec>`
-(the spec carries only the assignment; bbs adds the transport and lifecycle of
-[worker-lifecycle.md](worker-lifecycle.md) when the worker reads it).
-`--kind` is required: `ticket` for a ticket session and `repair|redirect`
-for its follow-ups (their `task done` is refused until the ticket's readiness
-passes); `phase` for a one-ticket phase that verifies itself (`task built`
-applies that gate, and its `task done` is refused until the phase is
-verified — [phases](phases.md#phase-session-a-one-ticket-phase-verifies-itself)); any other name — `phase-qa`, `handover-fix`, `product-review`,
+| It prints | Then |
+|---|---|
+| `VERIFICATION=matched` (`transport-matched` into `--terminal`) | the worker runs |
+| `ADMISSION=queued` | nothing to retry: hand the Task to `bbs team batch` with the rest and end the turn; the watcher launches it when there is room |
+| non-zero, `mismatch` | the Dispatch is open on that terminal: `task abandon` it, close the terminal, launch again |
+| non-zero, no terminal | the attempt settled itself and gave its capacity back: fix the named cause, launch again |
+
+Launch a whole batch and its `bbs team batch` as one `set -e` script and read
+its output once: each separate tool call re-reads the lead's whole context.
+
+The spec carries only the assignment; bbs adds the transport and lifecycle of
+[worker-lifecycle.md](worker-lifecycle.md). `--kind` is required: `ticket` for
+a ticket session and `repair|redirect` for its follow-ups (their `task done` is
+refused until the ticket's readiness passes);
+`phase` for a one-ticket phase that verifies itself ([phases](phases.md#phase-session-a-one-ticket-phase-verifies-itself));
+any other name — `design`, `phase-qa`, `handover-fix`, `product-review`,
 `release` — is ungated.
 
-The route order is explicit intent, compatible ticket pin, then the
-destination-host `agentDiscovery.effectiveDefaultAgent`. The command validates
-enabled/runnable state when discovery is available and persists the requested
-route and pin provenance. It also returns `launchMode`: `agent-launch` validates
-Orca's advertised model/effort overrides; OMP uses `native-terminal` because
-Orca does not forward OMP launch overrides. Never substitute coordinator-local
-detection, retired BBS preferences, or a generic profile default. If discovery
-is unavailable, explicit and pinned routes remain usable; a new unpinned route
-must stop with its actionable Orca upgrade/configuration error.
+Orca does not report the effective model or effort, so the spec tells the
+worker to confirm its session's settings before ticket work and report a
+conflict, never switch the live model. An OMP worker starts in its own terminal:
+[worker-routing-omp.md](worker-routing-omp.md); every other agent never loads it.
 
-Pass the selected complexity, phase class and tier on every route. Use
-`none` when no ticket-specific model/effort override was chosen; otherwise name
-the override source. Pin provenance identifies the pointer that supplied each
-pin, such as `worker_model` or `reviewer_effort`.
+## Follow-ups and resume
 
-Use the returned `agent`, `model`, `effort` and `launchMode`, plus observed
-`hostId` or requested `destinationHost`, for resource reservation and launch.
-Reserve before launching. Omit unset fields in the examples below.
+A ticket has one route. The first `ticket` or `phase` launch pins it on the
+ticket (`worker_agent`, `worker_model`, `worker_effort`), and a
+`redirect` launched with only `--worktree` and `--profile` follows it. A
+`repair` of wrong work goes [one tier up](model-routing.md#assignment-routing): pass
+`--agent`, `--complexity normal` and `--phase-class normal`; one that only
+finishes a scope that was too big passes neither and follows the ticket. Point the
+follow-up's spec at the ticket's handoffs.
 
-### Launch: `agent-launch`
+Relaunching a Task whose worker exited, was lost or abandoned needs no new
+Task: `launch` it again on the same model, and its spec gains a Resume section.
 
-```bash
-bbs team task launch "$TASK" --agent <selected-agent> \
-  --worktree <assignment-worktree> [--model <selected-model>] [--effort <selected-effort>] \
-  [--host <host-id>] [--skill autopilot]
-```
+A follow-up goes into a session that is still live (only with
+`foreman_keep_settled_workers`, since a settled worker is shut down:
+[ticket session ownership](tickets.md#ticket-session-ownership)) with
+`--terminal <handle>`, when that is the exact handle recorded for this ticket
+and `orca terminal show` still names its agent; add `--created-terminal` when
+an earlier Dispatch of this lead created it.
 
-`task launch` opens the Task's next Dispatch, starts the agent with
-`orca agent launch --surface terminal` (no orchestration preamble), types the
-short bootstrap prompt that points the worker at its spec, then checks the
-terminal Orca shows: `matched` requires the requested agent (and host, when
-given) running in the returned terminal. Orca does not report the effective
-model or effort, so the spec tells the worker to confirm its session's
-model/effort before ticket work and report a conflict, never switch the live
-model. It persists the sanitized launch evidence as a ticket handoff and
-prints `TASK`, `DISPATCH`, `TERMINAL`, `VERIFICATION`. A mismatch exits
-non-zero with the Dispatch still open on that terminal: `bbs team task
-abandon`, close the terminal, release the lease, then relaunch. A launch that
-started no terminal settles its Dispatch as failed by itself.
-
-### OMP launch: `native-terminal`
-
-When `launchMode` is `native-terminal` (agent OMP), read
-[worker-routing-omp.md](worker-routing-omp.md) instead of the `agent-launch`
-call above; every other agent never loads it.
-
-### Reuse a ticket session
-
-Only a session that is still live qualifies (a settled worker is shut down:
-[ticket session ownership](tickets.md#ticket-session-ownership)); otherwise
-start a fresh worker in the ticket worktree and point its spec at the ticket's
-handoffs. A follow-up on a ticket (`repair` or `redirect`) goes to
-that ticket's existing session only when its previous Dispatch settled with an
-accepted report, the handle is the exact one recorded for this ticket (`bbs
-team task show`), and `orca terminal show` still names its agent. It inherits
-the ticket route, so skip model lookup and route resolution:
-
-```bash
-bbs team task create "$FOREMAN_ID" --ticket "$TICKET" --kind <repair|redirect> --spec-file <follow-up spec>
-# reserve the ticket's resource profile for the new Task first (topology.md)
-TICKET_WORKTREE=$(BABYSIT_TICKET="$TICKET" bbs ticket path worktree --read)
-bbs team task launch "$FOLLOWUP_TASK" --agent <ticket-agent> \
-  --worktree "$TICKET_WORKTREE" --terminal "$TICKET_TERMINAL" [--created-terminal]
-```
-
-`--terminal` takes no model or effort: the live session keeps the ticket route.
-Pass `--created-terminal` when an earlier Dispatch of this lead created that
-terminal, so cleanup ownership moves to the new Dispatch. Require
-`transport-matched`. A refused reuse, a session with no agent, or a ticket whose
-route must change starts a fresh worker in the ticket worktree on the recorded
-route instead.
-
-A mismatch is a failed launch. If Orca reports rate limiting, re-read quota
-snapshots before retrying, and never switch accounts or downgrade tiers.
-
-## Persist and resume
-
-Record task complexity, phase class, selected tier, override provenance,
-requested settings, model/effort pins and their pointer provenance, and the
-exact-session marker in the numbered ticket handoff written by `bbs team route`.
-Include the route result, sanitized launch evidence, terminal ownership and
-separately observed session settings in the corresponding Task spec or handoff,
-including planning, finish audits, integration and delivery.
-`task launch` also writes a numbered ticket handoff.
-
-A ticket has one route, persisted on it under the `worker_` prefix with
-`bbs ticket set-pointer`: `worker_agent`, `worker_provider`, `worker_model`,
-`worker_effort`, for example
-`BABYSIT_TICKET="$TICKET" bbs ticket set-pointer worker_model "<model-or-role>"`.
-Pass these pins to `bbs team route` for a fresh ticket worker; provider is not
-a launch selector unless Orca explicitly advertises support. Legacy
-`planner_`, `reviewer_` and `qa_` pointers from split-step tickets are read only
-to resume their exact recorded sessions. Persist other assignments (basic
-design, phase integration, heavy QA, release, handover fix, fresh delivery) in their Task
-handoffs rather than overwriting a ticket route.
-
-Apply the canonical resume policy before the next launch: exact native-session
-resume requires the recorded agent and settings plus `--exact-session`; never
-route a recorded session through today's effective default. For a new Dispatch,
-reuse a compatible ticket pin; otherwise resolve the destination-host default.
-Never change a live worker's model. Every Dispatch, including a follow-up on a
-reused session, reserves its own lease and releases it at settlement; whether
-the session is then closed is automatic: the watcher shuts a worker down when
-its Dispatch settles (SKILL.md).
+If Orca reports rate limiting, never switch accounts or downgrade tiers.
+`bbs team model`, `route` and `resource reserve` remain for inspecting one step
+on its own.

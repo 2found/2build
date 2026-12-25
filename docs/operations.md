@@ -99,7 +99,8 @@ With `parallel_global_units: auto`, the pool uses the smaller of the
 machine's CPUs and one unit per GiB after a 6 GiB OS reserve, with a minimum
 of one unit. A configured positive value can lower, but not raise, that
 host-derived budget. New work also queues while available memory is below 20%
-or one-minute load reaches 80% of the machine's CPUs. Running workers are never
+or one-minute load reaches 80% of the machine's CPUs; `plan` work ignores the load, because a
+planning session waits on the model and uses almost no CPU. Running workers are never
 preempted.
 
 | Profile | Units | Exclusive host resources |
@@ -143,8 +144,10 @@ bbs team resource reserve fm-project \
 bbs team resource release rsc-0123456789abcdef
 ```
 
-`ADMISSION=queued` is backpressure, not a failed Task. Team may dispatch
-other admitted work and retries the queued Task on its next reconcile tick.
+`bbs team task launch --profile` reserves by itself, so a lead rarely calls
+`reserve`. `ADMISSION=queued` is backpressure, not a failed Task: the launch
+stays on the Task, and once the Task is in a `bbs team batch` the watcher
+retries it every tick and starts one queued worker a tick.
 
 ### One queue for checks
 
@@ -378,10 +381,9 @@ values recorded by earlier versions remain readable and are applied only when
 recovering that pinned session; new launches use native provider configuration.
 Changed explicit settings are refused for a pinned session.
 
-Team routes new supervised workers through `bbs team route` using the
-destination host's Orca facts and persists the selected route, then launches
-with `bbs team task launch`, which starts the agent through `orca agent
-launch --surface terminal` and verifies the agent Orca detects in the returned
+Team launches supervised workers with `bbs team task launch`, which picks the
+model from the policy, persists the route, reserves capacity, starts the agent
+through `orca agent launch --surface terminal` and verifies the agent Orca detects in the returned
 terminal (`matched`). Launching into an existing terminal (a native OMP
 terminal, or a follow-up reusing a live session) returns `transport-matched`.
 Orca reports no effective model or effort, so the worker verifies its actual

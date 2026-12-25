@@ -96,7 +96,7 @@ and `--file` write `release-request.json` on the phase ticket and
 `project-releases/<id>.json` on the parent, and the snapshot reads them back.
 
 After the last phase is released (or landed and verified, for `none`), release settled
-workers and leases, persist the report, then run `bbs team complete "$PARENT" --team "$FOREMAN_ID"`.
+workers, persist the report, then run `bbs team complete "$PARENT" --team "$FOREMAN_ID"`.
 It writes the completion receipt only when all assigned parents are verified. Status edits or a raw done
 heartbeat cannot replace this receipt.
 

@@ -145,7 +145,7 @@ policy = json.loads(Path(sys.argv[2]).read_text())
 
 assert policy["routing"] == {
     "simple": {"normal": "flash", "critical": "flash", "design": "pro"},
-    "normal": {"normal": "pro",   "critical": "pro",   "design": "pro"},
+    "normal": {"normal": "pro",   "critical": "flash", "design": "pro"},
     "hard":   {"normal": "pro",   "critical": "max",   "design": "max"},
 }, policy["routing"]
 assert policy["tiers"] == {
@@ -171,7 +171,8 @@ rows = [[cell.strip().strip('`') for cell in line.strip('|').split('|')]
 phases = {r[0]: r[1] for r in rows if len(r) == 2 and r[1] in ('critical', 'normal', 'design')}
 assert phases == {
     'Basic design: architecture, prototype, release-phase plan, design review': 'design',
-    "Ticket worker: one session for the ticket's whole loop and every follow-up on it": 'critical',
+    "Ticket worker: one session for the ticket's whole loop and every `redirect` on it": 'critical',
+    'Repair of a failed ticket, or a one-ticket phase session': 'normal',
     'Mechanical re-verification of recorded checks on unchanged code': 'normal',
     'Phase integration: QA of the phase commit, cumulative criteria, then land': 'normal',
     'Consolidated heavy QA and product acceptance checks': 'normal',

@@ -52,7 +52,9 @@ new one, git is the history, and there is nothing else to keep in sync.
   changes (`contracts_changed`, with their checks). Phase QA runs them —
   `bbs contract check <id>` in the integration worktree — beside the criteria.
 - **Two teams**: `integrate` refuses a phase that changes a contract another
-  the lead owns. Ask the owner instead: write a ticket with the change you
+  active team owns. An owner silent for 7 days cannot answer, so it no longer
+  blocks: `integrate` prints `CONTRACT_OWNER_IDLE=` and records the contract's
+  checks for phase QA, and the handover names the change. Otherwise ask the owner instead: write a ticket with the change you
   need and `BABYSIT_TICKET=<it> bbs ticket assign <owner-foreman>`; it appears
   in `bbs team inbox <owner>`. Build against the version on base until the
   owner lands the new one.

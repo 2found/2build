@@ -44,9 +44,8 @@ A `kept_worktrees` entry holds edits its phase commit lacks: report it; never
 delete it. Remove one that is only held open by a stale handle with
 `bbs ticket worktree-remove <path>` (bounded NTFS open-handle retries).
 
-Archive settled output and release the worker's resource lease. The
-evidence record already closed the terminals of removed worktrees; close
-what it does not cover only where it exists — browser tabs (`orca tab
+Archive settled output. The evidence record already closed the terminals of
+removed worktrees; close what it does not cover only where it exists — browser tabs (`orca tab
 list|close`), emulators (`orca emulator list|kill`) and automations
 (`orca automations edit <id> --disabled`) whose context is that worktree —
 then `orca worktree set --worktree path:<path> --workspace-status completed`.
@@ -159,7 +158,7 @@ change.
    worker on the **normal** route only for what the CLI cannot see — scope
    cancelled mid-run (did it go through an accepted contract change?), kept
    worktrees, a release whose hypercare was cut short.
-3. Release settled workers and leases, persist the parent report, and require
+3. Release settled workers, persist the parent report, and require
    `bbs team readiness "$PARENT" --action finish --json` to report ready.
    Only then run `bbs team complete "$PARENT" --team "$FOREMAN_ID"`. No
    unreleased phase, missing gate, blocked ticket or unfinished cleanup can

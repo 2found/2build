@@ -376,8 +376,12 @@ func projectComposePhase(st *ticket.Store, s projectSnapshot, p projectPhaseStat
 		if err != nil {
 			return nil, err
 		}
-		if conflicts := contractOwnerConflicts(changed, ticket.ReadDoc(st.IndexPath()).Get("assignee")); len(conflicts) > 0 {
-			return nil, fmt.Errorf("phase %s changes contracts another team owns: %s; ask the owner for the change (bbs ticket assign a ticket to it) and build against its new version", p.ID, strings.Join(conflicts, ", "))
+		conflicts, idle := contractOwnerConflicts(changed, ticket.ReadDoc(st.IndexPath()).Get("assignee"))
+		for _, c := range idle {
+			fmt.Println("CONTRACT_OWNER_IDLE=" + c)
+		}
+		if len(conflicts) > 0 {
+			return nil, fmt.Errorf("phase %s changes contracts another active team owns: %s; ask the owner for the change (bbs ticket assign a ticket to it) and build against its new version", p.ID, strings.Join(conflicts, ", "))
 		}
 		if len(changed) > 0 {
 			after, _ := readContracts(canonical, r.Commit)

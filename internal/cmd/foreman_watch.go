@@ -321,8 +321,12 @@ func foremanWatch(args []string) (err error) {
 		}
 		time.Sleep(o.interval)
 	}
+	upgrade := followUpgrade()
 	var client *orca.Client
 	for {
+		if !o.once {
+			upgrade()
+		}
 		if client == nil {
 			c, err := orca.Preflight()
 			if err != nil {

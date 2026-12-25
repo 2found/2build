@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/2found/2build/internal/foreman"
 	"github.com/2found/2build/internal/ticket"
 )
 
@@ -171,8 +172,14 @@ func TestForemanNextWaitsOnALaunchedWorker(t *testing.T) {
 	if got := stepDos(nextSteps(t, st)); got != "build:p1:ready" {
 		t.Fatalf("unlaunched: %s", got)
 	}
-	doc.Set("pointers.resource_lease", "rsc-1")
-	if err := ticket.WriteDoc(child.IndexPath(), doc); err != nil {
+	task, err := foreman.CreateTask("fm", "ready", "ticket", []byte("spec"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := foreman.UpdateTask(task.ID, func(t *foreman.Task) error {
+		t.Queued = &foreman.QueuedLaunch{Since: foreman.Now()}
+		return nil
+	}); err != nil {
 		t.Fatal(err)
 	}
 	if got := stepDos(nextSteps(t, st)); got != "wait:p1:ready" {

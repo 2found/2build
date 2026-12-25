@@ -21,6 +21,19 @@ reload, cross-feature transitions, empty/error/permission states relevant to the
 scope, keyboard use and a narrow viewport for UI work. A polished screenshot
 with a disconnected action is a material failure.
 
+## Judge the goal
+
+Criteria can all pass while the goal is missed. After the criteria, take each
+outcome sentence of the parent `requirement.md` and try to get it as its user,
+starting from the product's front door with nothing explained. Answer
+`reached`, `partly` or `not`, with the step where it stopped. `partly` and
+`not` inside the accepted scope are `material` findings for the fix batch; a
+gap the scope never covered is a line in the handover, with its cost, for the
+human to choose. Two rounds at most: then the product is handed over with what
+is still missing named.
+
+## Evidence and findings
+
 Use the accepted design and host product as the comparison. Name observable
 defects rather than arbitrary aesthetic preferences. Capture steps, expected and
 actual behavior, criterion ID, tested SHA/runtime, screenshot/log paths, severity

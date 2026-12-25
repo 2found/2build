@@ -7,3 +7,5 @@ package cmd
 func acquireWatchLock(id string) (func(), error) { return func() {}, nil }
 
 func startWatcher() error { return nil }
+
+func followUpgrade() func() { return func() {} }

@@ -75,6 +75,13 @@ steps and ends when the ticket is ready for its phase's integration:
    `DEFERRED_HEAVY=<profile>: <checks>` in the handoff and with
    `bbs ticket set-pointer deferred_heavy "<profile>: <checks>"`, leaving the
    `qa` verdict open.
+   **Stop at done.** Report as soon as every acceptance id you own passes its
+   focused check; add no polish. On a `Time to wrap up` prompt finish the item
+   in hand and report what works. In the handoff, `## Remaining` lists each
+   unfinished id and known bug (what is wrong, how to reproduce, `file:line`),
+   unreachable from the UI, with any half-built money, auth or
+   irreversible-data write removed; `## Seams` gives the exact line a
+   sibling's file needs. The phase wires and fixes both.
 4. **Report.** Require `bbs ticket readiness --action review --json` (`push`
    when heavy checks are deferred) for the gates your size owns, persist the checkpoint, handoff and gate
    evidence per `references/verification.md`, and report exactly once with

@@ -41,7 +41,7 @@ for lookup rather than read up front: whatever a worker reads first it re-reads
 from cache on every later turn, and whole parent documents measured about 35k
 tokens of each worker's base context — the ticket requirement/seed, size and
 acceptance IDs, owned files and contracts, review effort, deferred heavy checks, selected
-route, resource lease and required evidence. Never retype or narrow the
+route and required evidence. Never retype or narrow the
 prototype states: `task show --spec` appends a `## Prototype` section listing
 every state the ticket's brief owns (a phase ticket: its children's), each
 with a `file://…/prototype.html#<id>` link. bbs adds the
@@ -64,14 +64,41 @@ worker that reports `task done` is shut down at once — the watcher closes its
 terminal when the Dispatch settles (succeeded, failed or abandoned), because a
 follow-up to a finished worker almost never happens and an idle agent costs
 memory and tokens. Opt out with config `foreman_keep_settled_workers: true`
-(debugging only; [reuse](worker-routing.md#reuse-a-ticket-session) then
+(debugging only; [reuse](worker-routing.md#follow-ups-and-resume) then
 applies). Land closes any terminal still left in the phase's worktrees.
 
 After every accepted report the next owner is therefore a **fresh session**,
 and only in the two follow-up cases of the wake loop (SKILL.md step 2), on the
-ticket's recorded route. Release the Dispatch's resource lease on every
-settlement. Never reuse one ticket's session for another ticket, and never
+ticket's recorded route. Never reuse one ticket's session for another ticket, and never
 send a follow-up to a session whose Dispatch is still open.
+
+### Wrap up and close
+
+A worker reports the moment every acceptance id it owns passes its focused
+check. It adds nothing after that: no polish, no second look for more bugs. A
+bug it meets on the way is fixed when it sits in its own files and takes a few
+lines, otherwise listed.
+
+It also reports when time runs out: after two hours a ticket session, after
+four a phase, phase-QA or handover-fix session, the watcher types one
+`Time to wrap up` prompt (measured `L` tickets took 66–83 minutes). The worker
+then finishes the item in hand, gets the focused checks green and reports
+`succeeded`; `failed` is only for a tree with nothing worth landing.
+
+Whatever is left goes in the handoff:
+
+- `## Remaining`: every unfinished acceptance id and known bug: what is
+  wrong, how to reproduce it, `file:line`. An unfinished item stays
+  unreachable (no menu entry, flag off, route unlinked). A half-built money,
+  auth or irreversible-data write is removed from the tree, never listed.
+- `## Seams`: each line it needs in a file another ticket owns: the file, the
+  exact line or call, and what works once it is there.
+
+The lead sends nothing back. The phase integrates and lands, and its QA session
+wires the seams, then clears the `## Remaining` lists in its fix batch together
+with what it finds itself ([phase QA](phase-qa.md#cumulative-qa-and-product-review)).
+What the phase's criteria do not need becomes a ticket of the next phase or a
+line in the handover's `Remaining`.
 
 ### Batch dispatch: one wake per phase
 
@@ -100,7 +127,8 @@ launches with the batch after its prerequisite reports. The bbs watcher waits an
    the same wake.
    Otherwise it names attention — `messages:<n>` (an escalated plan or a
    worker question), `exited:<task>`, `stalled:<task>` or `lost:<task>` (an
-   open Dispatch with no live worker terminal through the stall budget);
+   open Dispatch with no live worker terminal through the stall budget),
+   `launch-failed:<task>` or `queued:<task>` ([admission](topology.md#resource-admission));
    attention arriving within the watcher's `--attention-window` (2 min) is
    delivered as one wake:
    handle only that — answer each `QUESTION=` with the `ANSWER_WITH=` command
@@ -154,11 +182,14 @@ inputs change later.
 
 | Trigger | Next owner |
 |---|---|
-| Ticket session ended without success (failed, `BLOCKED`, exited, lost) | one `repair` on a fresh worker in the ticket worktree; still `BLOCKED` after it → park and escalate |
+| Ticket session lost: exited, stalled, machine or quota | `bbs team task abandon`, then `task launch` the same Task on its route; after two such losses treat it as `BLOCKED` |
+| Ticket session `failed` because the scope was too big | `repair` on the same route for the part that stands alone; the rest becomes a ticket of the next phase |
+| Ticket session `failed` or `BLOCKED` because the work is wrong | one `repair` on a fresh worker in the ticket worktree, one tier up ([model routing](model-routing.md#assignment-routing)); still `BLOCKED` after it → park and escalate |
 | Phase QA, heavy QA, release or handover failure | the session that found it fixes it ([phase QA](phase-qa.md#cumulative-qa-and-product-review)); nothing goes to a `repair` |
 | `integrate` lays out a conflict | You resolve it in the phase worktree, `integrate` again ([git flow](../references/git-flow.md) step 6); never a ticket follow-up |
 | `BASE_DRIFT=`, a pinned contract changed (`contract:<id>:changed`) | Nothing: `integrate` composes on the current base and phase QA catches what breaks |
-| `integrate` refuses: the phase changes a contract another team owns | You ask the owning team for the change ([contracts](../references/contracts.md)) and adapt the phase to the version on base yourself, like any other integrate conflict — edit the ticket worktree whose snapshot changed it (`integrate` takes the edit), `integrate` again; never a ticket follow-up. Needing a change beyond the approved design parks the phase `BLOCKED` |
+| `integrate` prints `CONTRACT_OWNER_IDLE=` | Nothing: the owning team has been silent for 7 days, so your phase may change the contract; its checks run in phase QA. Name it in the handover |
+| `integrate` refuses: the phase changes a contract another active team owns | You ask the owning team for the change ([contracts](../references/contracts.md)) and adapt the phase to the version on base yourself, like any other integrate conflict — edit the ticket worktree whose snapshot changed it (`integrate` takes the edit), `integrate` again; never a ticket follow-up. Needing a change beyond the approved design parks the phase `BLOCKED` |
 | A parked plan approval was resolved | `redirect` on a fresh worker in the ticket worktree |
 
 A `repair` or `redirect` spec ends with "re-run the focused checks of what
@@ -171,7 +202,7 @@ A ticket reaches base only inside its phase commit, from the snapshot its
 succeeded `task done` recorded ([delivery](delivery.md#ticket-close-out-and-phase-landing)).
 
 Once a ticket's phase has landed, archive worker output, release the ticket
-session and resource leases, and close the ticket's Orca terminals/worktree
+session, and close the ticket's Orca terminals/worktree
 surfaces; phase QA's passing record removed its worktree, or reported it kept
 because it holds edits its phase commit lacks. Cleanup need not wait for the release. Never close
 an active/unverifiable worker or delete kept work.

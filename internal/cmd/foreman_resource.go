@@ -188,18 +188,50 @@ func foremanResourceReserve(args []string) error {
 			return fmt.Errorf("foreman resource reserve: --%s is required", key)
 		}
 	}
-	capUnits, err := configuredResourceCap()
+	status, quota, err := reserveCapacity(id, kv, false)
 	if err != nil {
 		return err
+	}
+	if quota.Status == "deferred" {
+		printQuotaAdmission(quota.QuotaAdmission, quota.Handoff)
+		fmt.Println("ADMISSION=deferred")
+		fmt.Println("REASON=" + quota.Reason)
+		return nil
+	}
+	printResourceStatus(status)
+	printQuotaAdmission(quota.QuotaAdmission, quota.Handoff)
+	for _, id := range quota.Released {
+		fmt.Println("RELEASED_LEASE=" + id)
+	}
+	return nil
+}
+
+// capacityQuota is the quota side of one admission: its verdict, the handoff
+// that recorded it and the settled leases released on the way.
+type capacityQuota struct {
+	foreman.QuotaAdmission
+	Handoff  string
+	Released []string
+}
+
+// reserveCapacity admits one Task or reports why it waits. A retry that still
+// waits writes no handoff: the first one already recorded the wait, and the
+// watcher retries every minute.
+func reserveCapacity(id string, kv map[string]string, retry bool) (foreman.ResourceStatus, capacityQuota, error) {
+	var none foreman.ResourceStatus
+	var quota capacityQuota
+	capUnits, err := configuredResourceCap()
+	if err != nil {
+		return none, quota, err
 	}
 	broker := newResourceBroker()
 	before, err := broker.Status(capUnits)
 	if err != nil {
-		return err
+		return none, quota, err
 	}
 	maxWorkers, err := configuredMaxWorkers(before.Host.CPUs)
 	if err != nil {
-		return err
+		return none, quota, err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
@@ -207,38 +239,37 @@ func foremanResourceReserve(args []string) error {
 	previous := ""
 	dispatch, dispatchStatus, err := taskDispatchState(kv["task"])
 	if err != nil {
-		return fmt.Errorf("resource reserve: cannot inspect task: %w", err)
+		return none, quota, fmt.Errorf("resource reserve: cannot inspect task: %w", err)
 	}
-	quotaEligible := dispatch == "" || dispatchTerminal(dispatchStatus)
 	if dispatchTerminal(dispatchStatus) {
 		previous = dispatch
 	}
-	released := reconcileResourceLeases(ctx, broker, before.Leases, c, time.Now())
-	var quota foreman.QuotaAdmission
+	quota.Released = reconcileResourceLeases(ctx, broker, before.Leases, c, time.Now())
 	var accounts *orca.AccountRateLimits
 	accountStatus := "unavailable"
-	switch {
-	case quotaEligible:
-		quota, accounts, accountStatus = foremanQuotaSnapshot(c, kv["agent"], kv["host"], time.Now().UTC())
-	default:
-		quota = foreman.QuotaAdmission{
+	if dispatch == "" || dispatchTerminal(dispatchStatus) {
+		quota.QuotaAdmission, accounts, accountStatus = foremanQuotaSnapshot(c, kv["agent"], kv["host"], time.Now().UTC())
+	} else {
+		quota.QuotaAdmission = foreman.QuotaAdmission{
 			Status: "unknown", Reason: "dispatch-not-new-admission", Agent: kv["agent"],
 		}
 	}
-	if quota.Status == "deferred" {
-		evidence := resourceQuotaEvidence{
+	persist := func(admission, reason, lease string) (err error) {
+		if retry && admission != "reserved" {
+			return nil
+		}
+		quota.Handoff, err = appendForemanHandoff(kv["ticket"], kv["task"], "quota", resourceQuotaEvidence{
 			Ticket: kv["ticket"], Task: kv["task"], Foreman: id, Agent: kv["agent"],
-			DestinationHost: kv["host"], Quota: quota, AccountStatus: accountStatus,
-			LocalAccountRateLimits: accounts, ResourceAdmission: "not-attempted",
+			DestinationHost: kv["host"], Quota: quota.QuotaAdmission, AccountStatus: accountStatus,
+			LocalAccountRateLimits: accounts, ResourceAdmission: admission, ResourceReason: reason, Lease: lease,
+		})
+		return err
+	}
+	if quota.Status == "deferred" {
+		if err := persist("not-attempted", "", ""); err != nil {
+			return none, quota, fmt.Errorf("resource reserve: cannot persist quota evidence: %w", err)
 		}
-		path, err := appendForemanHandoff(kv["ticket"], kv["task"], "quota", evidence)
-		if err != nil {
-			return fmt.Errorf("resource reserve: cannot persist quota evidence: %w", err)
-		}
-		printQuotaAdmission(quota, path)
-		fmt.Println("ADMISSION=deferred")
-		fmt.Println("REASON=" + quota.Reason)
-		return nil
+		return none, quota, nil
 	}
 	status, err := broker.Reserve(foreman.ResourceRequest{
 		ForemanID:        id,
@@ -249,38 +280,22 @@ func foremanResourceReserve(args []string) error {
 		PreviousDispatch: previous,
 	}, capUnits)
 	if err != nil {
-		evidence := resourceQuotaEvidence{
-			Ticket: kv["ticket"], Task: kv["task"], Foreman: id, Agent: kv["agent"],
-			DestinationHost: kv["host"], Quota: quota, AccountStatus: accountStatus,
-			LocalAccountRateLimits: accounts, ResourceAdmission: "error",
+		if persistErr := persist("error", "", ""); persistErr != nil {
+			return none, quota, fmt.Errorf("resource reserve: %v (quota handoff failed: %w)", err, persistErr)
 		}
-		if _, persistErr := appendForemanHandoff(kv["ticket"], kv["task"], "quota", evidence); persistErr != nil {
-			return fmt.Errorf("resource reserve: %v (quota handoff failed: %w)", err, persistErr)
-		}
-		return err
+		return none, quota, err
 	}
-	printResourceStatus(status)
-	evidence := resourceQuotaEvidence{
-		Ticket: kv["ticket"], Task: kv["task"], Foreman: id, Agent: kv["agent"],
-		DestinationHost: kv["host"], Quota: quota, AccountStatus: accountStatus,
-		LocalAccountRateLimits: accounts, ResourceAdmission: status.Admission,
-		ResourceReason: status.Reason,
-	}
+	lease := ""
 	if status.Lease != nil {
-		evidence.Lease = status.Lease.ID
+		lease = status.Lease.ID
 	}
-	path, err := appendForemanHandoff(kv["ticket"], kv["task"], "quota", evidence)
-	if err != nil {
-		if status.Lease != nil {
-			_, _ = broker.Release(status.Lease.ID)
+	if err := persist(status.Admission, status.Reason, lease); err != nil {
+		if lease != "" {
+			_, _ = broker.Release(lease)
 		}
-		return fmt.Errorf("resource reserve: cannot persist quota evidence: %w", err)
+		return none, quota, fmt.Errorf("resource reserve: cannot persist quota evidence: %w", err)
 	}
-	printQuotaAdmission(quota, path)
-	for _, id := range released {
-		fmt.Println("RELEASED_LEASE=" + id)
-	}
-	return nil
+	return status, quota, nil
 }
 
 func foremanResourceRelease(args []string) error {

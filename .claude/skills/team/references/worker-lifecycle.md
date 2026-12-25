@@ -17,15 +17,19 @@ The worker talks to bbs, never to an Orca mailbox. Orca only hosts its
 terminal and worktree: there is no orchestration skill to load, no Run to
 join, and no heartbeat.
 
-- **Ask** with `bbs team task ask <task> --body "<question>"`; no
-  `AskUserQuestion` in a worker. It blocks until the lead answers (default 540s,
-  shorter for an agent whose prompt cache lives five minutes, so each re-run
-  resumes warm).
-  Exit 4 with `QUESTION_PENDING=<id>` leaves the question pending: keep
-  waiting with `--resume <id>`, never a new ask. Ask only for a decision
-  outside the accepted plan or assignment (an escalated plan, an out-of-plan
-  finding, a scope or contract change, a blocker it cannot resolve); anything
-  the plan already decides, the worker decides and records in its handoff.
+- **Decide, record, keep building.** What the brief leaves open, the worker
+  decides as the simplest reversible option and lists under `## Deviations`,
+  including a few-line direct consequence in a file no ticket owns. A line in
+  a sibling's file is a [seam](tickets.md#wrap-up-and-close), not a question.
+- **Ask only** for what costs money, widens access, destroys data, changes a
+  published interface or drops an accepted criterion; a missing prototype or
+  brief is one too. Put every open question in one
+  `bbs team task ask <task> --timeout 1 --body "<question>; I am building <default>"`
+  and go on with the default behind a flag or an unlinked route. It prints
+  `QUESTION_PENDING=<id>` (exit 4); read the answer with
+  `task ask <task> --resume <id>` before reporting, never ask again. Drop
+  `--timeout 1` to wait only when nothing else in the ticket can move, or
+  the default itself would do the harm. No `AskUserQuestion` in a worker.
 - **Send no status messages.** The bbs watcher owns liveness (pane plus
   Dispatch state) and wakes the lead once per batch; milestones go to
   `bbs team progress` ([shape](#progress-reports)) only when the assignment asks.

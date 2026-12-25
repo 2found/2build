@@ -355,7 +355,7 @@ func TestForemanTaskSpecCarriesTransport(t *testing.T) {
 		"SPAWNED=true · AGENT_ROLE=orca · task " + task + " (kind phase-qa) · ticket bs-child · lead " + fm,
 		"`export BABYSIT_PROJECT_HOME=/proj/home BABYSIT_TICKET=bs-child`",
 		"Run autopilot for bs-child.",
-		"bbs team task ask " + task + " --body",
+		"bbs team task ask " + task + " --timeout 1 --body",
 		"bbs team task done " + task + " --dispatch",
 	} {
 		if !strings.Contains(out, want) {

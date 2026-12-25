@@ -22,11 +22,12 @@ const foremanBatchUsage = `Usage:
   bbs team batch <foreman-id> --tasks <task,task,...>
   bbs team batch show <foreman-id>
 
-Hands a dispatched batch to the detached watcher, after which the Foreman ends
-its turn. The watcher supervises the workers (nudging one whose pane sits idle
-with its Dispatch open) and wakes the Foreman, by a prompt in its terminal, only
-when the whole batch has settled or cannot settle without it: an unanswered
-worker question, an exited worker, a worker that stayed idle through its
+Hands a batch to the detached watcher, after which the Foreman ends its turn.
+The watcher launches members that queued for capacity, supervises the workers
+(nudging one whose pane sits idle with its Dispatch open) and wakes the Foreman,
+by a prompt in its terminal, only when the whole batch has settled or cannot
+settle without it: an unanswered worker question, a queued launch that failed or
+still finds no room, an exited worker, a worker that stayed idle through its
 nudges, or an open Dispatch with no live worker for as long (lost). batch show
 prints each pending question with its answer command. A failed member the Foreman retries reopens on its new Dispatch. Re-running
 batch replaces the watched set, keeping nudge state and the attention already
@@ -87,6 +88,8 @@ type batchMember struct {
 	// Closed is set once the watcher has dealt with this settled Dispatch's
 	// agent terminal (closed it, or found nothing to close).
 	Closed bool `json:"closed,omitempty"`
+	// WrapUp is set once this Dispatch was told to finish and report.
+	WrapUp bool `json:"wrap_up,omitempty"`
 }
 
 func batchPath(id string) string { return filepath.Join(watchDir(), id+".batch.json") }
@@ -155,6 +158,9 @@ func (b *foremanBatch) forget(task string) {
 	b.Owed = owed
 }
 
+// batchQueued marks a member whose launch waits for machine capacity.
+const batchQueued = "queued"
+
 // batchFinal is a Dispatch no retry reopens. A failed attempt is settled for
 // the batch, but it is still re-read: when the Foreman retries the task, the
 // new attempt reopens the member instead of leaving it unsupervised.
@@ -222,7 +228,10 @@ func foremanBatchCommand(args []string) error {
 		if err != nil {
 			return fmt.Errorf("foreman batch: task %s: %w", task, err)
 		}
-		if dispatch == "" {
+		if t, _ := foreman.LoadTask(task); t.Queued != nil {
+			// A relaunch that queued: its settled Dispatch is history.
+			dispatch, status = "", batchQueued
+		} else if dispatch == "" {
 			return fmt.Errorf("foreman batch: task %s has no Dispatch; launch it before handing it over", task)
 		}
 		m := carried[task]
@@ -235,10 +244,11 @@ func foremanBatchCommand(args []string) error {
 	if prev.open() {
 		// Re-running batch after an early wake must not re-deliver what that
 		// wake already carried: keep the attention and prompt clocks for every
-		// member still on the same Dispatch (a new Dispatch owes its own).
+		// member still on the same Dispatch (a new Dispatch owes its own, and
+		// so does a queued launch: it has no Dispatch to tell attempts apart).
 		same := map[string]bool{}
 		for _, m := range b.Tasks {
-			if p, ok := carried[m.Task]; ok && p.Dispatch == m.Dispatch {
+			if p, ok := carried[m.Task]; ok && p.Dispatch == m.Dispatch && m.Status != batchQueued {
 				same[m.Task] = true
 			}
 		}
@@ -302,6 +312,9 @@ func printBatchState(b foremanBatch) {
 		}
 		if m.Closed {
 			line += " WORKER_CLOSED=1"
+		}
+		if t, _ := foreman.LoadTask(m.Task); t.Queued != nil {
+			line += " QUEUED_FOR=" + strconv.Quote(t.Queued.Reason)
 		}
 		fmt.Println(line + settledReport(m))
 	}
@@ -386,6 +399,10 @@ func batchTick(client *orca.Client, r foreman.Record, b *foremanBatch, o watchOp
 		if batchFinal(m.Status) {
 			continue
 		}
+		if t, _ := foreman.LoadTask(m.Task); t.Queued != nil {
+			*m = batchMember{Task: m.Task, Status: batchQueued}
+			continue
+		}
 		dispatch, status, err := taskDispatchState(m.Task)
 		if err != nil || dispatch == "" {
 			if !dispatchTerminal(m.Status) && m.Unseen == "" {
@@ -399,11 +416,12 @@ func batchTick(client *orca.Client, r foreman.Record, b *foremanBatch, o watchOp
 		}
 		m.Dispatch, m.Status = dispatch, status
 	}
-	closeLines := batchCloseSettled(client, r, b, o)
+	queuedLines, attention := batchStartQueued(b, o, now)
+	closeLines := append(queuedLines, batchCloseSettled(client, r, b, o)...)
 	if b.settled() == len(b.Tasks) {
 		return append(closeLines, batchFinish(client, r, b, now))
 	}
-	lines, attention := closeLines, []string(nil)
+	lines := closeLines
 	var questionIDs []string
 	asking := map[string]bool{}
 	for _, q := range foreman.PendingQuestions(b.taskIDs()) {
@@ -417,7 +435,7 @@ func batchTick(client *orca.Client, r foreman.Record, b *foremanBatch, o watchOp
 	terms, termsErr := client.Terminals()
 	for i := range b.Tasks {
 		m := &b.Tasks[i]
-		if dispatchTerminal(m.Status) {
+		if dispatchTerminal(m.Status) || m.Status == batchQueued {
 			m.Unseen = ""
 			continue
 		}
@@ -426,7 +444,8 @@ func batchTick(client *orca.Client, r foreman.Record, b *foremanBatch, o watchOp
 			continue
 		}
 		var d *foreman.Dispatch
-		if t, err := foreman.LoadTask(m.Task); err == nil {
+		t, err := foreman.LoadTask(m.Task)
+		if err == nil {
 			d = t.DispatchByID(m.Dispatch)
 		}
 		w, ok := taskWorkerFor(d, terms, now)
@@ -455,6 +474,10 @@ func batchTick(client *orca.Client, r foreman.Record, b *foremanBatch, o watchOp
 			// Blocked on Foreman's answer, not idle: the question already
 			// owes the wake, and a nudge would only queue noise in its pane.
 			m.Fingerprint, m.Since = "", ""
+			continue
+		}
+		if line := batchWrapUp(client, m, t.Kind, d, w.Handle, now); line != "" {
+			lines = append(lines, line)
 			continue
 		}
 		if line, key := batchWatchWorker(client, m, w.Handle, o, now); line != "" || key != "" {

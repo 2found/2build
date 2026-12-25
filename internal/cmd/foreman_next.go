@@ -164,14 +164,13 @@ func phaseNext(st *ticket.Store, s projectSnapshot, p projectPhaseState) []forem
 		if !slices.Contains(p.Seeds, child.Seed) {
 			continue
 		}
-		cs := storeForTicket(st.Env, child.ID)
 		if len(child.Problems) == 0 {
 			continue
 		}
 		switch {
-		case ticket.ReadDoc(cs.IndexPath()).Get("pointers.resource_lease") != "":
-			// A held lease is a launched worker: dispatching again would duplicate it.
-			steps = append(steps, step("wait", child.ID, "", "its worker holds a lease; the batch wake reports it"))
+		case ticketHasWorker(child.ID):
+			// Dispatching again would duplicate it.
+			steps = append(steps, step("wait", child.ID, "", "its worker is running or queued for capacity; the batch wake reports it"))
 		case child.State == ticket.StateReady:
 			steps = append(steps, step("build", child.ID, "", "ready: dispatch it to a worker session"))
 		default:

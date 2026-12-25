@@ -4,6 +4,7 @@ package cmd
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -35,6 +36,34 @@ func acquireWatchLock(id string) (func(), error) {
 		return nil, err
 	}
 	return func() { f.Close() }, nil
+}
+
+// binaryChanged returns a check for whether the file at path was replaced since
+// this call. A missing file is not a change: there is nothing to move to.
+func binaryChanged(path string) func() bool {
+	was, err := os.Stat(path)
+	return func() bool {
+		now, statErr := os.Stat(path)
+		return err == nil && statErr == nil && (!os.SameFile(was, now) || !was.ModTime().Equal(now.ModTime()))
+	}
+}
+
+// followUpgrade returns a step that replaces this process with bbs once an
+// upgrade or rebuild changed it: a watcher outlives many of those, and an old one
+// neither knows the new Task fields nor keeps them when it writes a Task. The
+// pid stays, so a supervisor sees no exit, and exec drops the watch lock.
+func followUpgrade() func() {
+	bin := supervisorBin()
+	changed := binaryChanged(bin)
+	return func() {
+		if testing.Testing() || !changed() {
+			return
+		}
+		fmt.Println("watch: bbs was updated — continuing on the new binary")
+		if err := syscall.Exec(bin, append([]string{bin}, os.Args[1:]...), os.Environ()); err != nil {
+			fmt.Printf("watch: cannot switch to the new bbs: %v\n", err)
+		}
+	}
 }
 
 // startWatcher launches `bbs team watch` detached: own session, output to

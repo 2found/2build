@@ -32,7 +32,7 @@ This is operational detail for the four-step Team flow, not a second loop.
    `BABYSIT_TICKET="$PARENT" bbs ticket claim "$FOREMAN_ID"`. Another owner is
    a hard fence: remain read-only and report the owner. Different parents may
    run concurrently; one parent has one mutating lead.
-6. Save Task, Dispatch, worktree and lease ids immediately after successful
+6. Save Task, Dispatch and worktree ids immediately after successful
    mutations; `bbs team task list "$FOREMAN_ID"` lists the Tasks bbs holds.
    Terminal handles are routing metadata, never recovery identity. Initialize
    the native task list from parent, children and DAG; rebuild it from

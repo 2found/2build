@@ -335,6 +335,13 @@ func importProject(projectHome string, p importPlan, dry bool, actor string) ([]
 		out = append(out, r)
 	}
 	if dry {
+		// A new ticket gets its id when it is written; the one drawn for this
+		// run would name a ticket that never exists.
+		for i := range out {
+			if out[i].Action == "create" {
+				out[i].ID = "(new)"
+			}
+		}
 		return out, nil
 	}
 

@@ -121,7 +121,7 @@ func TestHostPressureQueuesWithoutMutatingLeases(t *testing.T) {
 	host.Load1 = 7
 	broker := testResourceBroker(t, host)
 	got, err := broker.Reserve(ResourceRequest{
-		ForemanID: "fm-a", Ticket: "bs-a", Task: "plan", Profile: "plan",
+		ForemanID: "fm-a", Ticket: "bs-a", Task: "build", Profile: "standard",
 	}, 0)
 	if err != nil {
 		t.Fatal(err)
@@ -268,5 +268,29 @@ func TestReconciliationCursorSurvivesRestartAndRemoval(t *testing.T) {
 		if _, err := b.Release(first); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+// Planning waits on the model, so CPU load does not queue it; memory does.
+func TestPlanProfileIgnoresLoadButNotMemory(t *testing.T) {
+	host := HostResources{CPUs: 8, TotalMemoryBytes: 32 * gib, AvailableMemoryBytes: 16 * gib, MemoryKnown: true, Load1: 20, LoadKnown: true}
+	b := &ResourceBroker{Dir: t.TempDir(), Probe: func() HostResources { return host }}
+	reserve := func(task, profile string) string {
+		t.Helper()
+		status, err := b.Reserve(ResourceRequest{ForemanID: "fm", Ticket: "bs", Task: task, Profile: profile}, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return status.Admission
+	}
+	if got := reserve("a", "plan"); got != "reserved" {
+		t.Fatalf("plan under load: %s", got)
+	}
+	if got := reserve("b", "standard"); got != "queued" {
+		t.Fatalf("standard under load: %s", got)
+	}
+	host.AvailableMemoryBytes = 2 * gib
+	if got := reserve("c", "plan"); got != "queued" {
+		t.Fatalf("plan without memory: %s", got)
 	}
 }

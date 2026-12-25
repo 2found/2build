@@ -8,8 +8,8 @@ under that phase's ticket.
 
 1. Use the approved manifest from the basic-design worker. Each **ticket** is
    an **independent, testable unit** of one phase, with its own worktree,
-   verdicts and revert, run end to end by **one worker session**, which can
-   work for hours or days. Any size on the
+   verdicts and revert, run end to end by **one worker session** in about an
+   hour. Any size on the
    [size rubric](../references/ticket-size-rubric.md) up to `L` is a valid
    ticket; draw boundaries by [context, not size](#split-by-context). Never
    split one module across siblings merely to widen the DAG, and never
@@ -65,7 +65,7 @@ under that phase's ticket.
 
 A ticket boundary is a prompt-cache boundary. A worker session's cost is
 dominated by re-reading its context every turn, which the cache serves at a
-tenth of the input price; a new session pays again to load the requirement,
+tenth of the input price or less; a new session pays again to load the requirement,
 plan and code. In measured runs
 (2026-10, 135 worker sessions) each extra session cost about 2M
 input-equivalent tokens against about 6M for a median whole ticket, and 34 of
@@ -76,9 +76,13 @@ where contexts separate:
 - **Same context → one ticket.** One module, package or subsystem; the same
   files; a producer and its consumer while their interface is still being
   shaped; a migration and the code that reads it; a screen and the endpoint
-  built only for it. Keep them in one ticket and one long session even when
-  that makes it `L`: auto-compaction carries a long session, and the plan,
-  code and fixtures it loaded stay warm for every later step.
+  built only for it. Keep them in one ticket even when that makes it `L`: the
+  plan, code and fixtures stay warm for every later step. Work too large for
+  about an hour is cut along the journey into phases, each landed before the
+  next starts: compaction does not carry a day-long session cheaply (measured
+  2026-12: ten sessions of 12–34 hours, 11–47 compactions each, about 245k
+  tokens re-read per turn, and all seven that closed left work over; three `L` tickets cut this way took
+  66–83 minutes and 2–3 compactions).
 - **Disjoint contexts → separate tickets, only when all three hold:** the
   modules share at most an interface frozen in the basic design (a contract,
   schema or API shape) before either starts; each side is at least `M`; and
@@ -118,79 +122,38 @@ resolution in place ([git flow](../references/git-flow.md) step 6).
 
 ## Resource admission
 
-Resolve the worker bound on every fresh invocation or resume: parse
-`FOREMAN_MAX_WORKERS` from `bbs team resource status` (never `eval`). It is
-`parallel_max_workers` when that is a positive integer, otherwise (unset or
-`auto`) min(16, max(2, CPUs - 2)); an invalid value fails the command, so
-report `BLOCKED`. It is the batch size and a per-lead
-ceiling; every Dispatch also reserves machine-global weighted capacity before
-`bbs team task launch`. The broker serializes admission across foremen and derives the
-host CPU/RAM budget. `parallel_global_units` can lower that budget, never raise
-it. Current resource pressure queues starts without stopping running workers.
+`FOREMAN_MAX_WORKERS` (`bbs team resource status`, never `eval`) is the batch
+size and a per-lead ceiling: `parallel_max_workers` when that is a
+positive integer, otherwise min(16, max(2, CPUs - 2)). Every launch also reserves
+machine-global weighted capacity, shared by all leads and derived from CPU and
+RAM; `parallel_global_units` can lower that budget, never raise it.
 
-Classify the Task from its requirement, plan, and acceptance commands:
+Pick the launch's `--profile` from the Task's requirement, plan and acceptance
+commands:
 
-| Profile | Use for |
-|---|---|
-| `plan` | planning, design feedback, and other read-only work |
-| `standard` | ordinary implementation, compilation, and tests |
-| `android-simulator` | Android emulator/device acceptance |
-| `ios-simulator` | iOS simulator acceptance |
-| `local-ml` | local model loading, training, or inference |
+| Profile | Use for | Cost |
+|---|---|---|
+| `plan` | planning, design feedback, other read-only work; waits only on memory, not CPU load | 1 |
+| `standard` | ordinary implementation, compilation and tests: a ticket worker | 1 |
+| `android-simulator`, `ios-simulator` | emulator, device or simulator acceptance; one at a time | 4 |
+| `local-ml` | local model loading, training or inference; one at a time | 4 |
 
-If workload evidence is ambiguous between `standard` and a heavy profile, use
-the heavy profile. Simulator profiles reserve the shared mobile stack and GPU;
-`local-ml` reserves the GPU. `plan` and `standard` cost one unit, heavy
-profiles four; a ticket worker is `standard` (`plan` for an evidence-only
-ticket), and a heavy Task is normally the consolidated heavy QA from SKILL.md.
-Before each new or reused Dispatch:
+When the evidence is ambiguous between `standard` and a heavy profile, use the
+heavy one. A launch without room, or whose every mapped quota pool is exhausted,
+prints `ADMISSION=queued` with the reason. That is backpressure, not a failed
+attempt: the Task keeps the request and `bbs team batch` takes it like a
+launched one. The watcher retries it every tick, starts one a tick, and wakes
+you only when it cannot start (`launch-failed:`) or has waited 30 minutes
+(`queued:`). On the latter tell the human in one line what holds the machine
+(`resource status`) and end the turn: the batch stays open and keeps retrying,
+and handing it over again only buys the same wake 30 minutes later;
+never raise a limit, stop
+someone else's work or lower the profile to get in.
 
-Resolve the agent route first with [worker routing](worker-routing.md), then
-pass its selected agent and destination host into quota admission:
-
-```bash
-RESOURCE_OUT="$(bbs team resource reserve "$FOREMAN_ID" \
-  --ticket "$TICKET" --task "$TASK" --profile "$RESOURCE_PROFILE" \
-  --agent "$ROUTE_AGENT" --host "$ROUTE_HOST")"
-```
-
-Parse `ADMISSION`, `QUOTA_STATUS`, `QUOTA_RECHECK_AT` and `LEASE`; never `eval`
-the output. `QUOTA_STATUS=deferred` means every mapped pool is fresh,
-authoritative and exhausted: keep the Task pending, do not launch it,
-and repeat route plus admission no earlier than `QUOTA_RECHECK_AT`. `unknown`,
-`available` and `not-applicable` retain the existing CPU/RAM and worker-count
-rules. The local `orca account list` view is advisory only; it cannot prove
-destination-host quota or agent-to-pool mapping. Quota never changes a live
-worker's route or account.
-
-`queued` means leave that Task pending and dispatch other admitted work:
-resource backpressure is not a failed attempt. `reserved` means immediately
-persist the lease id as `pointers.resource_lease` on that ticket, then run
-`task launch`. If the launch fails or reports a rate limit, persist the
-launch result, release the lease before retrying, and re-read quota before a
-new admission. Keep one writer per child worktree; never exceed `FOREMAN_MAX_WORKERS`
-even when global capacity remains. The broker also checks
-`parallel_max_workers` atomically, counting current reservations rather than
-historical worker rows.
-
-A reservation is keyed by the lead + Task and is idempotent across resume.
-After an interruption or a delayed launch, heartbeat the team lead and repeat
-route plus `reserve` immediately before `task launch`; persist the returned
-lease id again. Each replacement reservation has a new id, so an old cleanup
-cannot release it. A launch reservation with no new Dispatch is reclaimed after
-ten minutes if its owner is stale or missing. A live Dispatch never expires
-merely because the team lead stopped heartbeating or the laptop slept.
-
-`reserve`, `status` and the detached watcher reconcile leases. A settled
-Dispatch releases its lease; an open one whose terminal shows its agent has
-exited is settled `failed` ("worker exited without reporting") by exact
-Dispatch id, then released. Live or unverifiable workers (and a terminal that
-vanished) retain capacity (`RESOURCE_HELD`); never release by age. Retry
-proven failed Tasks through a new Dispatch, preserving worktrees
-and checkpoints. Release settled leases with
-`bbs team resource release "$RESOURCE_LEASE"`, clear `pointers.resource_lease`,
-and reserve the next Task's profile before reusing a worker. A settled ticket session
-holds no lease.
+Capacity returns by itself: a settled Dispatch releases it, and an open one
+whose agent exited is settled `failed`
+("worker exited without reporting") first. A live or unverifiable worker keeps it
+(`RESOURCE_HELD`); never release by age. Keep one writer per child worktree.
 
 ## Worker envelope
 
@@ -200,7 +163,7 @@ ticket work: this is a lead Dispatch (Task id named), its effective
 `--auto`, so the worker sets its own goal where its agent can and otherwise
 works the loop directly; the lead never types `/goal` or any prompt into a
 worker pane. It also names the resource
-profile the lead reserved for this Task, and whether it is a ticket assignment
+profile the Task launches with, and whether it is a ticket assignment
 or a follow-up (`repair` or `redirect`) on an existing
 ticket session, with the trigger evidence and the gates it invalidates. The worker invokes the installed skill
 directly in that turn, skips the developer design-approval question, uses

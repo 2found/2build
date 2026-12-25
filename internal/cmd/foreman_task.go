@@ -19,8 +19,11 @@ import (
 
 const foremanTaskUsage = `Usage:
   bbs team task create <foreman-id> --ticket <ticket> --kind <kind> --spec-file <path>
-  bbs team task launch <task> --agent <id> --worktree <path> [--model <id>] [--effort <level>]
-                          [--host <host-id>] [--skill <name>] [--terminal <handle> [--created-terminal]]
+  bbs team task launch <task> --agent <id> --worktree <path> --profile <profile>
+                          [--complexity <simple|normal|hard>] [--phase-class <normal|critical|design>]
+                          [--hard-reason <money|auth|security|live-data|concurrency>]
+                          [--model <id>] [--effort <level>] [--host <host-id>] [--skill <name>]
+                          [--terminal <handle> [--created-terminal]]
   bbs team task show <task> [--json] [--spec]
   bbs team task list [<foreman-id>] [--open]
   bbs team task done <task> --outcome succeeded|failed --summary <text>
@@ -33,7 +36,12 @@ const foremanTaskUsage = `Usage:
 
 A Task is one Foreman assignment; each launch of a worker for it is a
 Dispatch. bbs keeps both on disk: Orca only hosts the worker's terminal.
-launch starts the agent with ` + "`orca agent launch`" + ` (or types the assignment into
+launch is the whole start of a worker. --complexity/--phase-class pick the
+model and record the route (a repair or redirect without them takes its
+ticket's route); --profile (plan, standard, android-simulator, ios-simulator,
+local-ml) reserves machine capacity. With no room it prints ADMISSION=queued
+and keeps the request: hand the Task to bbs team batch, whose watcher launches
+it when there is room. It starts the agent with ` + "`orca agent launch`" + ` (or types the assignment into
 --terminal, a live session or one you created with ` + "`orca terminal create`" + `) and
 records the launch evidence on the ticket. The worker reports with done, asks
 with ask (it blocks until answered or --timeout, default 540s, capped below
@@ -144,8 +152,8 @@ func taskWorkerPrompt(skillRef, task, dispatch string) string {
 	prompt := fmt.Sprintf("You are a bbs Team worker for Task %s, Dispatch %s. "+
 		"Read your assignment with `bbs team task show %s --spec` and run all of it in this session. "+
 		"Send no status or heartbeat messages; record milestones with `bbs team progress` only when the assignment asks. "+
-		"Ask the lead only for a decision outside the assignment: `bbs team task ask %s --body \"<question>\"` (it blocks until answered). "+
-		"When finished, persist the handoff, then run exactly once: "+
+		"Decide what the brief leaves open yourself and record it. Ask the lead only about money, access, data loss, a published interface or a dropped criterion, and keep building your default meanwhile: `bbs team task ask %s --timeout 1 --body \"<question>; I am building <default>\"`. "+
+		"When every acceptance id passes, stop: persist the handoff, then run exactly once: "+
 		"`bbs team task done %s --dispatch %s --outcome succeeded|failed --summary \"<did; found; left>\"`.",
 		task, dispatch, task, task, task, dispatch)
 	if skillRef != "" {
@@ -191,7 +199,7 @@ func renderTaskSpec(t foreman.Task, spec string) string {
 			"Never redo an irreversible step that already happened (push, tag, publish, deploy): verify it instead. A release resumes with `release --resume <tag>`.\n")
 	}
 	fmt.Fprintf(&b, "\n\n## Lifecycle (added by bbs)\n"+
-		"Ask the lead only with `bbs team task ask %s --body \"…\"` (it blocks until answered); never AskUserQuestion. "+
+		"Ask the lead only with `bbs team task ask %s --timeout 1 --body \"<question>; I am building <default>\"`, keep working, and read the answer with `--resume <id>` before you report; never AskUserQuestion. "+
 		"Send no status or heartbeat messages. Report once, after persisting the handoff: "+
 		"`bbs team task done %s --dispatch <Dispatch id from your launch prompt> --outcome succeeded|failed --summary \"<did; found; left>\"`, then end the turn.\n",
 		t.ID, t.ID)
@@ -199,13 +207,25 @@ func renderTaskSpec(t foreman.Task, spec string) string {
 }
 
 func foremanTaskLaunch(args []string) error {
-	id, kv, err := taskArgs("launch", args, "agent", "worktree")
+	id, kv, err := taskArgs("launch", args)
 	if err != nil {
 		return err
 	}
 	t, err := foreman.LoadTask(id)
 	if err != nil {
 		return fmt.Errorf("foreman task launch: %w", err)
+	}
+	if t.Queued != nil && len(kv) == 0 {
+		kv = t.Queued.Flags
+	}
+	followTicketRoute(t, kv)
+	for _, key := range []string{"agent", "worktree"} {
+		if strings.TrimSpace(kv[key]) == "" {
+			return fmt.Errorf("foreman task launch: --%s is required\n%s", key, foremanTaskUsage)
+		}
+	}
+	if d := t.Current(); d != nil && !foreman.DispatchSettled(d.Status) {
+		return fmt.Errorf("foreman task launch: task %s: dispatch %s is still open", t.ID, d.ID)
 	}
 	skillRef := ""
 	if kv["skill"] != "" {
@@ -218,6 +238,16 @@ func foremanTaskLaunch(args []string) error {
 	client, err := orca.Preflight()
 	if err != nil {
 		return fmt.Errorf("foreman task launch: %w", err)
+	}
+	if err := routeLaunch(t, kv); err != nil {
+		return fmt.Errorf("foreman task launch: %w", err)
+	}
+	if kv["profile"] != "" {
+		if admitted, err := admitLaunch(t, kv); err != nil {
+			return fmt.Errorf("foreman task launch: %w", err)
+		} else if !admitted {
+			return nil
+		}
 	}
 	reuse := kv["terminal"]
 	owns := reuse == "" || kv["created-terminal"] != ""
@@ -285,6 +315,7 @@ func foremanTaskLaunch(args []string) error {
 		_, _ = foreman.UpdateTask(id, func(t *foreman.Task) error {
 			return t.DispatchByID(d.ID).Settle(foreman.DispatchFailed, "launch failed: "+launchErr.Error())
 		})
+		releaseLaunchLease(t)
 	}
 	if t.Ticket != "" {
 		path, err := appendForemanHandoff(t.Ticket, t.ID, "launch", evidence)
@@ -356,6 +387,9 @@ func printTask(t foreman.Task) {
 		}
 	} else {
 		line += " STATUS=pending"
+	}
+	if t.Queued != nil {
+		line += fmt.Sprintf(" QUEUED_SINCE=%s QUEUED_FOR=%s", t.Queued.Since, strconv.Quote(t.Queued.Reason))
 	}
 	fmt.Println(line)
 }
@@ -634,6 +668,11 @@ func foremanTaskAbandon(args []string) error {
 		return err
 	}
 	t, err := foreman.UpdateTask(id, func(t *foreman.Task) error {
+		if t.Queued != nil {
+			// Nothing runs yet: dropping the request is the whole abandon.
+			t.Queued = nil
+			return nil
+		}
 		d := t.Current()
 		if d == nil {
 			return fmt.Errorf("task %s has no dispatch", t.ID)

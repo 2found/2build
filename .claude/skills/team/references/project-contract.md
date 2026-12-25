@@ -57,7 +57,9 @@ Before phase tickets, worktrees, or production dispatch:
    against this bar before it reports: a seed without a brief, an interface
    without one owner and an exact shape, a user-facing seed without
    prototype ids, a prototype id no brief owns or one a brief cites that the
-   prototype lacks, a screen without its long-text or narrow state, an architecture, data-model or contract choice left to a
+   prototype lacks, a screen without its long-text or narrow state, a sentence on screen that
+     promises what the system does without the `file:line` that does it, a link or
+     count that points into another ticket's screen without one owner, an architecture, data-model or contract choice left to a
    ticket, a one-way decision with no alternative weighed, or a phase split into several
    tickets without a reason [split by context](topology.md#split-by-context)
    accepts. The lead reads the report against the same bar and starts a new

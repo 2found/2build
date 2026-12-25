@@ -5,7 +5,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/2found/2build/internal/foreman"
 	"github.com/2found/2build/internal/ticket"
 )
 
@@ -120,6 +122,27 @@ func TestIntegrateRefusesAnotherForemansContract(t *testing.T) {
 	captureStdout(t, func() { err = projectIntegrateCommand(st, map[string]string{"phase": "p1"}) })
 	if err == nil || !strings.Contains(err.Error(), "feature (owner fm-other)") {
 		t.Fatalf("phase changed another Foreman's contract: %v", err)
+	}
+}
+
+// An owner nobody has seen for a week cannot answer, so it must not hold the
+// phase: the change is named and the contract's checks go to phase QA.
+func TestIntegrateGoesPastAnIdleContractOwner(t *testing.T) {
+	st, _, repo := executionFixture(t)
+	commitOnMain(t, repo, map[string]string{".babysit/contracts.yaml": "feature:\n  owner: fm-other\n  files: [feature.txt]\n  checks: [\"test -s feature.txt\"]\n"})
+	owner := func(seen time.Duration) {
+		mustWrite(t, filepath.Join(foreman.Dir(), "fm-other.yaml"), "id: fm-other\nheartbeat: \""+time.Now().Add(-seen).UTC().Format(time.RFC3339)+"\"\n")
+	}
+	mustMkdirAll(t, foreman.Dir())
+	owner(6 * 24 * time.Hour)
+	if err := projectIntegrateCommand(st, map[string]string{"phase": "p1"}); err == nil || !strings.Contains(err.Error(), "active team owns: feature") {
+		t.Fatalf("an owner seen this week must still be asked: %v", err)
+	}
+	owner(8 * 24 * time.Hour)
+	var err error
+	out := captureStdout(t, func() { err = projectIntegrateCommand(st, map[string]string{"phase": "p1"}) })
+	if err != nil || !strings.Contains(out, "CONTRACT_OWNER_IDLE=feature (owner fm-other, last seen ") {
+		t.Fatalf("idle owner held the phase: %v\n%s", err, out)
 	}
 }
 

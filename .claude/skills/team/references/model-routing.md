@@ -51,7 +51,7 @@ the phase class below.
 | `normal`   | ordinary implementation work, including new modules, APIs, schemas, UI and work spanning services     |
 | `hard`     | the diff itself changes one named invariant below, where a mistake ships a real loss                  |
 
-`hard` needs exactly one `--hard-reason` on `bbs team route`, and the CLI
+`hard` needs exactly one `--hard-reason` on `bbs team task launch`, and the CLI
 rejects anything else (money, auth, security, live-data or concurrency):
 
 | `--hard-reason` | The assignment's own diff…                                                         |
@@ -72,7 +72,7 @@ decided in basic design, and size is split by topology.
 Hard is rare by design: expect about one ticket in seven, never more than one
 in five. When a phase plan has more, split each hard invariant into its own
 small ticket so the surrounding work (UI, API surface, wiring, tests) stays
-`normal` and runs on `pro` — but only where the invariant owns its own files
+`normal` and runs on `flash` — but only where the invariant owns its own files
 behind a frozen interface; one that shares files with its surroundings stays
 one `hard` ticket, since the second session would reload the same context
 ([split by context](topology.md#split-by-context)). Record the split in the
@@ -81,12 +81,12 @@ between `normal` and `hard`, choose `normal`: review and QA still gate it.
 
 ## Assignment routing
 
-Classify the assignment using this table, then query `bbs team model` with
-the task complexity, its phase class and the selected agent.
+Classify the assignment using this table and pass the result to `bbs team task
+launch` as `--complexity` and `--phase-class`.
 The CLI owns complexity-to-tier routing; settings can override it. `normal` names both a
 task complexity and a phase class; neither is a model tier.
 
-Routine work should stay in `lite`/`flash`/`pro`; `max` is for `hard`
+Routine work stays in `lite`/`flash`/`pro`; `max` is for `hard`
 tickets and `hard` basic designs only. A `critical` phase class alone does
 not imply `max`. Use `normal` for an unclassified assignment; with no difficulty or
 importance signal, the built-in policy falls back to `pro`.
@@ -94,7 +94,8 @@ importance signal, the built-in policy falls back to `pro`.
 | Assignment                                                                         | Phase class |
 | ---------------------------------------------------------------------------------- | ----------- |
 | Basic design: architecture, prototype, release-phase plan, design review           | `design`    |
-| Ticket worker: one session for the ticket's whole loop and every follow-up on it   | `critical`  |
+| Ticket worker: one session for the ticket's whole loop and every `redirect` on it  | `critical`  |
+| Repair of a failed ticket, or a one-ticket phase session                           | `normal`    |
 | Mechanical re-verification of recorded checks on unchanged code                    | `normal`    |
 | Phase integration: QA of the phase commit, cumulative criteria, then land         | `normal`    |
 | Consolidated heavy QA and product acceptance checks                                | `normal`    |
@@ -102,18 +103,27 @@ importance signal, the built-in policy falls back to `pro`.
 | Handover fix: every in-scope feedback item, integrate, land, re-test               | `normal`    |
 | Finish audits, restoration and cleanup in a fresh session                          | `normal`    |
 
+The split is by who catches the mistake. A wrong brief reaches every ticket and
+a missed review reaches the user, so design and phase integration run on `pro`
+(Claude `opus`, high effort). A ticket builds from a decision-complete brief and
+its phase reviews and tests it, so `simple` and `normal` tickets run on `flash`
+(Claude `sonnet`, high effort), which costs half as much per token of every
+kind; in three measured `L` tickets the Opus main session was 58% of the
+ticket's cost. The brief carries what Sonnet lacks: a ticket whose brief leaves
+a decision open goes back to the design, not to a stronger worker.
+
+- **Repair one tier up.** A `flash` ticket whose work came out wrong is
+  repaired with `--complexity normal --phase-class normal` (`pro`): a second
+  cold start on the model that already failed costs more than the better one.
+  That is the only automatic upgrade; a `hard` ticket keeps its route, and so
+  does a session that was lost or ran out of room
+  ([by cause](tickets.md#light-verification-and-ticket-close-out)).
+- **A `--kind phase` session** also reviews and QAs its phase: launch it with
+  `--phase-class normal`, so it runs on `pro`; it hands the coding to a
+  `flash` `implement` subagent as autopilot does.
+
 A ticket worker is `critical` because it owns its ticket plan and its approval;
-implementation rides the same session instead of buying a cold start. Built in,
-`normal` tickets run on `pro` (Claude `opus` at high effort): a stronger model
-that lands the ticket in one session is cheaper than a follow-up, which costs
-a cold start. A `simple` ticket runs on `flash` (Claude `sonnet` at high
-effort): it codes a small plan itself and sends a larger one to a `flash`
-subagent, then runs focused checks and reports. The route
-lookup cannot tell a `--kind phase` session from a `--kind ticket` one, and a
-phase session also integrates, reviews and QAs its phase: classify it at least
-`normal`. Phase integration (`normal`/`normal`)
-also runs on `pro`, because it reviews and fixes the small tickets that
-deferred their gates to it. Only `hard` tickets — security, money, live
+implementation rides the same session instead of buying a cold start. Only `hard` tickets — security, money, live
 data, cross-system logic — reach `max` (Claude `opus` at xhigh effort). Basic design is its own `design` class
 (`pro` unless the design is `hard`, then `max`), so overriding `routing.normal.critical`
 no longer moves project planning. The mechanical re-verification exception applies only to
@@ -202,7 +212,7 @@ launch. A changed task scope or routing policy is reclassified at a settled
 boundary and the previous route remains in the handoff.
 
 A follow-up on a ticket starts a fresh session on the ticket's route
-([worker routing](worker-routing.md#reuse-a-ticket-session)). A ticket whose
+([worker routing](worker-routing.md#follow-ups-and-resume)). A ticket whose
 route must change (reclassified scope, explicit override) starts a fresh worker
 on the same checkout; never reuse a session for an assignment with a different agent,
 provider, model, effort or resource profile. Persist requested
@@ -210,8 +220,9 @@ settings and observed launch results separately; label an unobserved native
 default as `native-default`, never as a known effective model. That label is
 bookkeeping, never a CLI model argument or evidence that a tier was honored.
 
-A failed attempt that came back short is evidence to reconsider the approach,
-not permission to buy a more expensive model. A requested route change is a
+Beyond the one repair tier above, a failed attempt that came back short is
+evidence to reconsider the approach, not permission to buy a more expensive
+model. A requested route change is a
 Taste decision: record the reason and any observed cost difference in the
 handoff, preserve the failure evidence, and start a fresh
 worker. Never replace a live writer or silently substitute an unsupported route.

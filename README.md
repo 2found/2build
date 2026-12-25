@@ -104,7 +104,7 @@ Start with 2build for the engineering work; explore these products when the need
 
 ## Pick the work
 
-`/bbs:autopilot` carries one piece of work — a bug fix, a feature, or a long change that takes all day — through plan, review and QA in one session. Start there: one long session keeps its context warm and spends the fewest tokens. Hand a whole project to `/bbs:team` only when you want what a single session cannot give ([below](#team)). For a focused job, invoke a skill directly.
+`/bbs:autopilot` carries one piece of work — a bug fix, a feature, or a large change — through plan, review and QA in one session. Start there: one session keeps its context warm and spends the fewest tokens. Hand a whole project to `/bbs:team` only when you want what a single session cannot give ([below](#team)). For a focused job, invoke a skill directly.
 
 You type a handful of commands, one per step: `setup-project`, `design-ui`, `autopilot` or `team`, `release`, and `marketing-video`. Autopilot and Team run the other skills for you. The [skill index](docs/skills.md) lists them by step.
 
@@ -129,7 +129,7 @@ It costs more than Autopilot — a lead session, a design session and an integra
 - **Independent verification** — a fresh session reviews and QAs each phase; Autopilot reviews in the session that wrote the code.
 - **Parallel work on disjoint parts** — separate services or repos joined by a frozen contract, when wall time matters.
 
-Without one of these, a single Autopilot run, even a day-long one, is faster and cheaper.
+Without one of these, a single Autopilot run is faster and cheaper.
 
 <details>
 <summary>CLI and configuration details</summary>

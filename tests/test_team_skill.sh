@@ -53,8 +53,8 @@ has_all "bounded-worker-pool" \
   'positive integer' 'one writer per child worktree'
 
 has_all "global-weighted-admission" \
-  'machine-global weighted' 'bbs team resource reserve' 'parallel_global_units' 'ADMISSION' \
-  'never expires' 'resource backpressure'
+  'machine-global weighted' '--profile <profile>' 'parallel_global_units' 'ADMISSION=queued' \
+  'the Task keeps the request' 'never release by age' 'That is backpressure'
 
 
 has_all "ticket-slice-sizing" \
@@ -63,7 +63,7 @@ has_all "ticket-slice-sizing" \
   'sub-ticket needing its own worktree' 'returns' \
   'one worker' 'up to `L`' 'split inside a worker' 'Phase 1 is a walking skeleton' \
   '## Split by context' 'Same context → one ticket' 'Disjoint contexts → separate tickets' \
-  'Order alone is not a seam' 'One ticket per phase by default' \
+  'Order alone is not a seam' 'two to four parallel tickets' \
   'Split by context, not by size' 'only where the invariant owns its own files'
 
 has_all "autopilot-worker-execution-envelope" \
@@ -88,8 +88,8 @@ has_all "ticket-session-ownership" \
   '### Ticket session ownership' 'fresh' 'session' \
   'foreman_keep_settled_workers' 'shut' \
   '`repair`' '`redirect`' \
-  '### Reuse a ticket session' '--terminal "$TICKET_TERMINAL"' '`transport-matched`' \
-  'Never reuse one ticket' 'holds no lease'
+  '## Follow-ups and resume' '--terminal <handle>' 'transport-matched' \
+  'Never reuse one ticket' 'A ticket has one route'
 
 has_all "plan-approval-self-by-worker" \
   '### Plan approval' 'Ticket plan checkpoints run inside the ticket session' \
@@ -100,11 +100,24 @@ has_all "plan-approval-self-by-worker" \
 has_all "ticket-session-cache-economics" \
   'Wake rarely, and warm' 'keep-warm' 'reply `ok`' 'chain commands' \
   'ticket|repair|redirect`' 'GATE=not-ready' 'none of them costs a follow-up' \
-  'A follow-up exists for only two cases' 'manifest rows it owns, by path and heading'
+  'A follow-up exists for only these cases, by cause' 'manifest rows it owns, by path and heading'
 
 has_all "team-priorities" \
-  'Fewest sessions and dependencies first, parallelism second' \
+  'Reach the goal, then stop' 'Small enough to finish' 'nobody waits' \
   'never ping-pong work' 'No control rule may strand a ticket'
+
+has_all "failure-by-cause" \
+  'nothing says the work is wrong' 'relaunch the same Task on the same model' \
+  'the part that stands alone' 'whose work came out wrong is' \
+  'after two such losses treat it as `BLOCKED`'
+
+has_all "learn-from-phase-one-and-stop-on-time" \
+  'Phase 1 also tests the briefs' 'becomes one line in every later Task spec' \
+  "it is the contract's \`deadline\`" 'From about 70% of it' 'bring the handover forward'
+
+has_all "before-picture-and-true-copy" \
+  'evidence/baseline/' 'the old build is not started again' \
+  'promises what the system does without the' 'without one owner, an architecture'
 
 has_all "whole-phase-one-wake" \
   'one wake per phase' 'ready tickets all launch at once' \

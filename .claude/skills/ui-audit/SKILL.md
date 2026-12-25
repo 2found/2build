@@ -92,7 +92,10 @@ are the UI bar's unless the design authority sets its own.
 | Data | D1–D3 | production-shaped cases | no crash, raw number or flooded list |
 | Truth | — | backend facts the UI never shows; statuses the data contradicts | 0 · 0 |
 | Access | WCAG 2.2 AA | contrast, target size, visible focus | 0 failures |
-| Agent | [agent-operable](../references/agent-operable.md) | recurring UI-only actions; shown facts with no read endpoint | 0 |
+| Agent | [agent-operable](../references/agent-operable.md) | recurring UI-only actions; shown facts with no read endpoint; where agents already act on the product, agent writes a person cannot see, undo or stop from the UI | 0 |
+
+Where agents act on the product, one walked journey is the supervisor's: find
+what an agent did today, undo one of it, stop the agent.
 
 Per journey:
 - **Verdict:** PASS (reaches its end on the ideal path) · FRICTION (reaches
@@ -108,7 +111,7 @@ Per journey:
 data or misleads into harm · 3 needs a workaround or causes real confusion ·
 2 hesitation or inconsistency · 1 cosmetic. A drift or overlap class counts
 once, at its worst instance, with its instance count. **Grade:** A = every
-lens passes, max severity ≤ 1 · B = max 2 · C = any 3 or a failed lens ·
+lens passes, max severity ≤ 1 · B = max 2, no lens `not measured` · C = any 3, or a lens failed or `not measured` ·
 F = any 4, a PURE red task or a `missing` high-frequency job.
 
 ## Evidence

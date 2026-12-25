@@ -9,7 +9,8 @@ spec. Require the worker to compare actual session metadata before ticket work;
 unknown or conflicting settings must be reported, never repaired by switching
 the live model. An omitted effort uses the selected role's native binding.
 
-Render an idle native command, create an Orca terminal in the assignment
+Take model and effort from `bbs team model --agent omp` with the assignment's
+complexity and phase class. Render an idle native command, create an Orca terminal in the assignment
 worktree, wait for the agent to come up, then launch the Task into that exact
 terminal:
 
@@ -22,7 +23,8 @@ orca terminal create --worktree <assignment-worktree> \
 orca terminal wait --terminal "$TERMINAL" --for tui-idle --json
 
 bbs team task launch "$TASK" --agent omp --worktree <assignment-worktree> \
-  --terminal "$TERMINAL" --created-terminal
+  --terminal "$TERMINAL" --created-terminal --profile <profile> \
+  --complexity <simple|normal|hard> --phase-class <normal|critical|design> [--hard-reason <reason>]
 ```
 
 `--startup-only` rejects `--prompt` and `--skill`. Do not type the assignment

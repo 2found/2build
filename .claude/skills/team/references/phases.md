@@ -36,10 +36,11 @@ reviewer checks:
   expand/contract across phases, never a destructive change in the phase that
   still needs the old shape; no rewrite of a large table in a deploy-time
   migration.
-- **One ticket per phase by default**, up to `L` on the size rubric: one long
-  session is cheaper and holds its context better than several cold ones. A
+- **A phase is what two to four parallel tickets build in about an hour
+  each**, one ticket where the code is one context. A
   phase splits only where [split by context](topology.md#split-by-context)
-  allows it, and the plan names each split's reason. Tickets in one phase have disjoint file
+  allows it. More disjoint parts than four go in the next phase, which opens
+  while this one is in QA. Tickets in one phase have disjoint file
   ownership and interface-first contracts named in the manifest, and prefer
   no dependency on each other. A `blocked_by` edge inside a phase is
   allowed: the dependent launches once its prerequisite's `task done`
@@ -56,6 +57,15 @@ reviewer checks:
   release profile uses `none` throughout and the project ends when its last
   phase lands.
 - **Merge a `none` phase into the next unless it earns its own boundary.** Every phase pays for its own integrate, land, review, QA and evidence (in measured runs a phase verification session cost about twice a ticket session), and a `none` phase ships nothing on its own. Keep a `none` phase separate only when the next phase's tickets build in parallel on its landed code, or when a migration needs a landed expand step before its contract step; the phase plan names which reason applies. Any other `none` phase joins the phase after it.
+
+**Order phases by value and give the project a deadline.** What the goal needs
+most is built first, so stopping early still leaves something worth having. When the human
+gave a date, or accepted the plan's estimate, it is the contract's `deadline`.
+From about 70% of it, open a phase only when it can be built and verified in
+what is left. Otherwise bring the handover forward: finish and verify what is
+landed, then revise the contract so the last verified phase is the last one,
+with the unbuilt phases and their cost named in the same review. Shipping now
+or going on with a new date is the human's choice.
 
 A one-release project is one phase. A new contract always declares `phases`;
 unphased contracts only resume.
@@ -107,6 +117,14 @@ ensure --mode=worktree` cuts from local base, which already holds phase `k-1`
 before its release pushes it. Bind each seed on the project: `bbs team bind "$PARENT"
 --seed <key> --child "$TICKET"`. Launch the phase's tickets as one batch
 (SKILL.md); end the turn.
+
+**Phase 1 also tests the briefs.** Before you write the specs of phase 2, read
+the `## Deviations` of phase 1's handoffs, its `task ask` questions and its
+repairs, once, in the wake that already names them. A gap two tickets met, or
+one that cost a repair, becomes one line in every later Task spec; the
+approved design stays as it is, so nothing goes back for approval. When more than
+a quarter of the `flash` tickets needed a repair, the briefs are the first
+suspect, not the model.
 
 ### 2. Integrate the phase
 

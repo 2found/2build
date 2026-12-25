@@ -57,6 +57,12 @@ Autopilot advances **one evidence-bounded ticket** through one workflow. It
 never recursively invokes itself or turns a follow-up it noticed into accepted
 scope: it names the follow-up and its evidence in the handoff, and the human
 or a Team lead decides whether to open a ticket for it.
+The ticket is done when its accepted criteria pass: end there. Extra findings go
+under `## Remaining` in the handoff, and a request that is not part of the ticket
+gets its own ticket in a **fresh session**: say so in one line, with the command
+to paste.
+Never run other sessions from here by messaging them, and never put
+several writers in one checkout: parallel work is `team`.
 ## Harness and terminal portability
 - Follow [the preamble](../references/preamble.md) and
   [Auto-Decision Framework](../references/auto-decision-framework.md) —
@@ -204,9 +210,11 @@ readiness.
   writes its report; it changes no code — a fix it ranks is `implement` work.
 - **`implement` runs in a subagent on the `flash` tier** for every `M`/`L`
   plan, UI/UX work included. An `XS`/`S` plan also goes to one, unless this
-  session has already read the files it touches or already runs on the
-  `flash` tier; then code it here, because the subagent's start-up reading
-  can cost more than it saves.
+  session has already read the files it touches; then code it here. A session
+  that itself runs on the `flash` tier codes **every** size here: the same model
+  would only pay to load the code again. Its one exception is a
+  [milestone pair](#milestone-pairs), where the second half goes to a
+  subagent while this session codes the first.
   An `M`/`L` plan with two or more milestones (a manifest's rows
   count) is dispatched one milestone at a time, in plan order, or two that
   form a [pair](#milestone-pairs); any other plan is one dispatch. Each dispatch gets its milestone, the earlier

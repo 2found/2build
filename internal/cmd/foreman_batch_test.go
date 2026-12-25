@@ -50,6 +50,7 @@ type batchFixture struct {
 	state    string
 	log      string
 	launched string
+	kind     string // of every Task; "" is a kind nothing times out
 	world    batchWorld
 }
 
@@ -119,7 +120,7 @@ func (f *batchFixture) ctx(task string) string {
 // writeTask replaces one task's record in the bbs store.
 func (f *batchFixture) writeTask(t *testing.T, id, dispatch, status, terminal string) {
 	t.Helper()
-	task := foreman.Task{ID: id, Foreman: f.record.ID, Ticket: "T-" + id, CreatedAt: f.launched}
+	task := foreman.Task{ID: id, Foreman: f.record.ID, Ticket: "T-" + id, Kind: f.kind, CreatedAt: f.launched}
 	if status != "" {
 		task.Dispatches = []foreman.Dispatch{{ID: dispatch, Status: status, Agent: "codex", Terminal: terminal, OwnsTerminal: true, LaunchedAt: f.launched}}
 	}
@@ -273,13 +274,13 @@ func TestBatchWakesForemanOnceWhenAllSettle(t *testing.T) {
 	// is still busy, so nobody is nudged.
 	f.world.Panes["term_w_task-b"] = "task-b: running tests"
 	f.save(t)
-	if line := f.tick(t, now.Add(3*time.Hour)); line != "" || len(f.sends(t)) != 0 {
+	if line := f.tick(t, now.Add(2*time.Hour)); line != "" || len(f.sends(t)) != 0 {
 		t.Fatalf("held Foreman was prompted: %q", line)
 	}
 
 	f.world.Dispatch["task-b"] = "failed"
 	f.save(t)
-	line := f.tick(t, now.Add(3*time.Hour+time.Minute))
+	line := f.tick(t, now.Add(2*time.Hour+time.Minute))
 	if !strings.Contains(line, "WOKE fm-batch") || !strings.Contains(line, "1 completed, 1 failed") {
 		t.Fatalf("settled wake = %q", line)
 	}
@@ -293,7 +294,7 @@ func TestBatchWakesForemanOnceWhenAllSettle(t *testing.T) {
 		t.Fatal("settled batch still open")
 	}
 	// Closed: later ticks fall back to the ordinary watcher, quietly.
-	if line := f.tick(t, now.Add(3*time.Hour+2*time.Minute)); strings.Contains(line, "WOKE") {
+	if line := f.tick(t, now.Add(2*time.Hour+2*time.Minute)); strings.Contains(line, "WOKE") {
 		t.Fatalf("closed batch woke again: %q", line)
 	}
 }

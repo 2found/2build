@@ -9,6 +9,9 @@ Default is read-only. Everything below overrides convenience.
   which screens could not load through it. A failure that exists only
   because of the harness (proxy origin, URLs an edge rewrites) is a limit in
   the report header, not a finding; confirm on the shipped origin when you can.
+- **Outbound analytics.** Before the first page load, block analytics, ads and
+  error-reporting hosts in the browser, on a local target too: a dev build often
+  carries the production id, and the walk lands in the owner's real numbers.
 - **Not your decisions.** Never answer cards, approve, raise budgets, or change
   settings, credentials or schedules for the owner. A confirm dialog may be
   opened and cancelled to prove it exists.

@@ -140,3 +140,25 @@ func TestSupervisedWatchStandsByOnlyWhileABatchIsOpen(t *testing.T) {
 		t.Fatalf("missing takeover outcome: %s", out)
 	}
 }
+
+// A rebuilt bbs replaces its file, so a long-lived watcher can tell it runs
+// yesterday's code; a file that is gone is no upgrade.
+func TestBinaryChangedSeesAReplacedFile(t *testing.T) {
+	bin := filepath.Join(t.TempDir(), "bbs")
+	mustWrite(t, bin, "old")
+	changed := binaryChanged(bin)
+	if changed() {
+		t.Fatal("an untouched binary reads as changed")
+	}
+	mustWrite(t, bin+".new", "new")
+	if err := os.Rename(bin+".new", bin); err != nil {
+		t.Fatal(err)
+	}
+	if !changed() {
+		t.Fatal("a replaced binary reads as unchanged")
+	}
+	_ = os.Remove(bin)
+	if changed() {
+		t.Fatal("a missing binary reads as an upgrade")
+	}
+}

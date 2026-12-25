@@ -111,3 +111,16 @@ func TestMigrateBackfillsHeaderAndMovesRole(t *testing.T) {
 		t.Fatalf("second migrate changed %d (%v)", rep.Changed, err)
 	}
 }
+
+// A dry run names no id for a ticket it would create: the real run draws
+// another one, so a printed id would point at nothing.
+func TestImportDryRunInventsNoID(t *testing.T) {
+	ph := t.TempDir()
+	res, err := importProject(ph, importPlan{Plan: "h1", Tickets: []importEntry{{Key: "a", Title: "A"}}}, true, "developer")
+	if err != nil || len(res) != 1 || res[0].Action != "create" || res[0].ID != "(new)" {
+		t.Fatalf("dry run: %+v %v", res, err)
+	}
+	if dirs, _ := os.ReadDir(filepath.Join(ph, "tickets")); len(dirs) != 0 {
+		t.Fatalf("dry run wrote %d tickets", len(dirs))
+	}
+}

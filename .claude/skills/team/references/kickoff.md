@@ -45,6 +45,18 @@ question with the Auto-Decision Framework: answer Mechanical and Taste
 questions as recorded assumptions; ask the human only what would change the
 architecture, the scope or the phase plan.
 
+**When the goal is about a product that already runs** ("rebuild", "improve",
+"make X manage Y"), audit it before the spec: one worker on the `design` route
+opens the product as its users, with up to four read-only `flash` subagents,
+one per area, each returning findings with a screenshot or `file:line`. It
+keeps only findings that stand between a user and the goal, ranked by how
+often and how badly they hurt ([findings to tickets](../references/findings-to-tickets.md));
+the same worker, still warm, then does the basic design. An audit is one pass:
+it ends in the spec's journeys and criteria, not in a second audit. It leaves
+the before picture in the parent's `evidence/baseline/`: per screen that will be
+rebuilt, a screenshot at each supported width, the jobs a user can finish there
+today, and any speed the spec promises to improve.
+
 Then write the **spec** back in `requirement.md`, in the human's terms: who
 it is for, the journeys they will be able to complete, numbered acceptance
 criteria a reviewer can check by using the product, non-goals, constraints,
