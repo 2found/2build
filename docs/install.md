@@ -47,7 +47,7 @@ bbs --version
 
 No Homebrew? Use a [release archive](#release-archives-macos-or-linux). Using Grok or another agent? See [below](#grok-and-other-compatible-agents).
 
-**Update** with `bbs update`: it updates the tool and the skills. **Remove** the tool with `brew uninstall bbs`; remove the skills from your agent's own plugin settings.
+**Update:** a Homebrew install [updates itself](operations.md#auto-update), tool and skills. `bbs update` does it now. **Remove** the tool with `brew uninstall bbs`; remove the skills from your agent's own plugin settings.
 
 ### Grok and other compatible agents
 

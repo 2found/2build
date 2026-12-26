@@ -101,6 +101,9 @@ func runUpdateCheck(args []string) error {
 		local = stripSpace(readFile(versionFile))
 	}
 	if local == "" {
+		local = version // a Homebrew keg has no VERSION file
+	}
+	if local == "" {
 		return nil
 	}
 

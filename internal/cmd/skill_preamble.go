@@ -26,9 +26,16 @@ func skillPreamble(rec skillRuntimeRecord) {
 		}
 	}
 
+	updating := startAutoUpdate()
 	check := exec.Command(selfBin(), "update", "check")
-	if out, err := check.Output(); err == nil && len(out) > 0 {
-		fmt.Fprint(os.Stderr, string(out))
+	if out, err := check.Output(); err == nil {
+		for _, line := range strings.SplitAfter(string(out), "\n") {
+			// Nothing to ask for while the update installs itself.
+			if updating && strings.HasPrefix(line, "UPGRADE_AVAILABLE") {
+				continue
+			}
+			fmt.Fprint(os.Stderr, line)
+		}
 	}
 	cwd, _ := os.Getwd()
 	if enabled, _ := config.Get("update_check"); enabled != "false" {

@@ -442,6 +442,7 @@ func runSessionWriter(payload []byte) {
 	// Same once-a-minute cadence: every working agent doubles as the
 	// watcher's check-in while a Foreman batch is open.
 	ensureWatcher()
+	startAutoUpdate()
 }
 
 // writeSessionRecord also serves skill bootstrap, which refreshes without throttling.

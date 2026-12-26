@@ -75,8 +75,9 @@ const configHeader = `# babysit configuration — edit freely, changes take effe
 #                           # roles, metadata, and harness version live here.
 #
 # ─── Updates ─────────────────────────────────────────────────────────
-# auto_upgrade: false       # true = silently run bbs-upgrade on session start
-# update_check: true        # false = suppress upgrade-available notifications
+# auto_upgrade: true        # a Homebrew install updates itself in the background;
+#                           # false = only say that a new version exists
+# update_check: true        # false = neither look for a new version nor install it
 #
 `
 

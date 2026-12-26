@@ -2,6 +2,14 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.152.0 — 2026-12-26
+
+- **bbs updates itself.** A Homebrew install looks for a new version when a coding session or a skill starts, at most every 6 hours, and installs the tool and the skills in the background. The next skill run says so; restart the coding agent to load the new skills. This is on by default. To only be told about new versions: `bbs config set auto_upgrade false`. [Auto-update](docs/operations.md#auto-update)
+- It waits while a Team batch is open and never runs with `CI` set. A source checkout is left alone. With the Codex plugin installed you still get the notice instead, because Codex deletes the skill files a running session uses.
+- **bbs: a Homebrew install hears about new versions.** Until now `bbs update check` said nothing on Homebrew, so those installs never saw an update notice.
+- docs: the READMEs and guides start with what you get and put technical detail after it.
+- **Upgrade: Homebrew users run `bbs update` once.** Older versions cannot update themselves and did not tell you about this one. If your `config.yaml` has `auto_upgrade: false`, it stays off.
+
 ## 1.151.0 — 2026-12-26
 
 - **autopilot: a new product stops at the prototype.** `/bbs:autopilot "<idea>"` in an empty folder asks at most three questions, shows a clickable prototype and stops, so you can show it to people before paying for the build. Choose "build it now" at the approval to go straight on; `--auto` still runs through to the project skeleton.

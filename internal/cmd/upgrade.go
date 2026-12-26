@@ -34,6 +34,10 @@ func newUpgradeCmd() *cobra.Command {
 				}
 				return runUpdateCheckCmd(args[1:])
 			}
+			// The background run that startAutoUpdate spawns.
+			if len(args) == 1 && args[0] == "--auto" {
+				return runAutoUpdate()
+			}
 			if len(args) > 0 && (args[0] != "--snooze" || len(args) > 2) {
 				return fmt.Errorf("unknown update arguments %q — run 'bbs update --help'", strings.Join(args, " "))
 			}

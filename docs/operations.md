@@ -4,7 +4,7 @@
 
 | You want to | Go to |
 |-------------|-------|
-| Turn off update notices or usage records | [Configuration](#configuration) |
+| Turn off automatic updates, update notices or usage records | [Auto-update](#auto-update), [Configuration](#configuration) |
 | Know what is recorded about you | [Telemetry](#telemetry): it stays on your computer |
 | Approve a team's plans yourself | [Hold and grant](#who-approves-hold-and-grant) |
 | See why a team is quiet | [Watching a team](#watching-a-team) |
@@ -16,8 +16,8 @@
 
 ```bash
 bbs config set telemetry local       # off | local
-bbs config set update_check true     # false silences upgrade notifications
-bbs config set auto_upgrade false    # true runs bbs update on session start
+bbs config set update_check true     # false neither looks for a new version nor installs it
+bbs config set auto_upgrade true     # false only tells you that a new version exists
 bbs config set proactive true        # false = only run skills typed explicitly
 bbs config set foreman_status_interval 3300  # seconds between team lead reconciliation ticks
 bbs config set foreman_cache_ttl auto  # prompt-cache lifetime (auto: claude 3600, others 300)
@@ -414,6 +414,22 @@ Nothing summarizes that file on demand — the reader is the `/bbs:telemetry-rev
 The companion file `~/.babysit/analytics/decisions.jsonl` is the audit trail for ticket-level events (size resizes, approval self-resolves) — one line per decision. Grep or `jq` it directly. It is machine-wide telemetry; a Team project's own record of the judgments it took is `<parent>/decisions.jsonl`, written by `bbs team log` and rendered in the recap.
 
 ## Auto-update
+
+A `bbs` installed with Homebrew updates itself and its skills in the background. When a coding session or a skill starts, at most every 6 hours, it looks for a new version and installs it with `brew upgrade bbs` and your agent's plugin command. The session you are in keeps its skills; the next skill run says that `bbs` was upgraded, and a restart of the coding agent loads the new skills.
+
+```bash
+bbs config set auto_upgrade false    # only tell me about a new version
+bbs config set auto_upgrade true     # the default
+```
+
+It does not update itself, and you see the notice instead, when:
+
+- `bbs` runs from a source checkout. Pull it yourself or run `bbs update`.
+- The Codex plugin is installed. Codex deletes the old skill files during an update, which would break a session that is using them. Close Codex, then run `bbs update`.
+- A Team batch is open. The update waits until it is closed.
+- You snoozed that version.
+
+It never runs with `CI` set. What the last run did is in `~/.babysit/auto-update.log`.
 
 `bbs update check` compares the local `VERSION` against `main` on GitHub, with cache-friendly TTLs (60 min when up-to-date, 12 h when an upgrade is pending). Typical preamble wiring:
 

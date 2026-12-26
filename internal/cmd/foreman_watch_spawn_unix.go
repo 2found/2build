@@ -75,7 +75,6 @@ func startWatcher() error {
 	if testing.Testing() {
 		return nil
 	}
-	exe := selfBin()
 	var out *os.File
 	var err error
 	if err := os.MkdirAll(watchDir(), 0o755); err == nil {
@@ -87,10 +86,15 @@ func startWatcher() error {
 		}
 	}
 	defer out.Close()
-	cmd := exec.Command(exe, "team", "watch")
-	// The watcher belongs to no terminal. Inheriting the starter's handle (a
-	// worker's `task ask` can start it) would protect that worker's terminal
-	// from the settle-time close for the watcher's whole life.
+	return spawnDetached(out, "team", "watch")
+}
+
+// spawnDetached starts this bbs in its own session with output to out.
+func spawnDetached(out *os.File, args ...string) error {
+	cmd := exec.Command(selfBin(), args...)
+	// The child belongs to no terminal. Inheriting the starter's handle (a
+	// worker's `task ask` can start a watcher) would protect that worker's
+	// terminal from the settle-time close for the child's whole life.
 	for _, kv := range os.Environ() {
 		if !strings.HasPrefix(kv, "ORCA_TERMINAL_HANDLE=") {
 			cmd.Env = append(cmd.Env, kv)
