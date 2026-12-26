@@ -1,4 +1,8 @@
-# Ticket identity & sessions
+# How bbs knows which ticket you are on
+
+Close the terminal, switch folders or come back tomorrow, and `bbs` still finds the right ticket. This page is the technical contract behind that, for people who write scripts or skills on top of `bbs`.
+
+## Why it works this way
 
 2build's ticket identity used to live entirely on the git branch:
 `bbs ticket env` regex-matched `feat/<ticket>_<slug>` at whatever cwd the

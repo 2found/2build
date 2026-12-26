@@ -1,4 +1,15 @@
-# Foreman token cost and the prompt cache
+# What a Team project costs in tokens
+
+Team spends more tokens than Autopilot, and most of the avoidable cost comes from a few habits. If you run Team often:
+
+- **Keep the lead session for leading.** In the November 2026 sample, the lead cost more than all its workers together, mostly from debugging, deploys and status chat done in that session. Use another session for those.
+- **Ask for status with `bbs team batch show <id>`** instead of a conversation.
+- **Make fewer phases.** Most phases add a session that reviews and tests them.
+- **For one change, use Autopilot.** It needs no lead, design or integration session.
+
+The rest of this page is the measurement log: what was measured, what was changed and how to check it again. Team was called Foreman when it began.
+
+## About these measurements
 
 What a Foreman project costs in tokens, where the cost comes from, what was
 changed on 2026-10-25 to cut it, and how to check whether those changes worked.

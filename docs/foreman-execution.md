@@ -1,6 +1,8 @@
-# Verified Team projects
+# How Team proves a project is finished
 
-Team now has a shared project evaluator behind its CLI and the dashboard's
+A Team project is finished when the evidence says so, not when an agent says so. This page is the technical reference for that check; to use Team, read [Team](team.md).
+
+Team has a shared project evaluator behind its CLI and the dashboard's
 **Project** tab. It checks the accepted scope, child verification, integrated
 product, delivery and cleanup before issuing a completion receipt. A heartbeat
 or a worker's `DONE` message cannot issue that receipt.

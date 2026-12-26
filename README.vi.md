@@ -2,45 +2,47 @@
 
 [English](README.md) | Tiếng Việt | [中文](README.zh.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-![2build — từ kế hoạch đến bàn giao đã kiểm chứng. Hình minh họa ý tưởng.](docs/assets/2build-banner.jpg)
+![2build: từ kế hoạch đến bàn giao đã kiểm chứng. Hình minh họa ý tưởng.](docs/assets/2build-banner.jpg)
 
 <img src="assets/2build-mascot-transparent.png" alt="Mascot 2build: nhân vật khối cam đội mũ bảo hộ, cầm khối đã kiểm chứng." width="128" height="128" align="right">
 
-**Xem prototype. Để Autopilot làm phần còn lại.**
+**Coding agent viết được code. 2build giúp nó làm cho xong việc.**
 
-**[Bắt đầu với Autopilot](#cài-đặt) · [Đọc tài liệu](https://2found.dev/vi/docs/2build/) · [Blog](https://2found.dev/vi/blog/)**
+Bạn nói mình muốn gì trong một câu rồi bấm thử prototype. Agent viết code, tự review, sửa lỗi và kiểm thử. Bạn nhận lại thứ dùng thử được ngay, kèm ghi chép đã kiểm tra những gì.
 
-2build giúp coding agent làm trọn một tính năng. Bạn đưa yêu cầu, xem prototype giao diện, rồi để **Autopilot** tự viết code, kiểm tra và sửa lỗi.
+**[Bắt đầu bằng một prompt](#cài-đặt) · [Tài liệu](https://2found.dev/vi/docs/2build/) · [Blog](https://2found.dev/vi/blog/)**
 
-Với giao diện nhỏ, mục tiêu là xem prototype sau **khoảng 5 phút**; thời gian thực tế tùy tác vụ, model và dự án.
+Mã nguồn mở (MIT). Dùng được với **Claude Code, Codex, Antigravity, OMP, Grok** và các coding agent hỗ trợ Claude Code skills.
 
-- **Chất lượng:** code được review, kiểm thử và sửa lỗi trước khi bàn giao.
-- **Năng suất:** agent tự làm các bước, bạn không cần nhắc từng việc.
-- **Hiệu quả:** chỉnh prototype sớm, giảm công sức làm lại khi chưa đúng ý.
+## Bạn đỡ được gì
 
-Dùng với **Claude Code, Codex, Antigravity, OMP và Grok**, cùng bất kỳ coding agent nào hỗ trợ Claude Code skills.
-
-Một sản phẩm của 2found. Tên cũ là babysit; CLI `bbs`, skill `bbs:` và trạng thái `.babysit` giữ tương thích. Xem [quy chuẩn tên gọi](BRANDING.md) (tiếng Anh).
+| Bây giờ | Khi có 2build |
+|---------|---------------|
+| Phải nhắc agent test, review, sửa lỗi hết lần này tới lần khác. | Agent tự đi hết các bước đó. |
+| Code viết xong mới biết agent hiểu sai ý. | Bấm thử prototype, sửa ý trước khi viết code. |
+| Agent bảo xong thì biết là xong. | Xong là có kèm các kiểm tra đã chạy. Cái nào không chạy được, agent nói rõ cái nào và vì sao. |
+| Tắt máy mở lại là mất mạch. | Kế hoạch và tiến độ đã lưu, agent làm tiếp từ chỗ dừng. |
 
 <a id="cài-đặt"></a>
 
-## Cài bằng một prompt
+## Bắt đầu bằng một prompt
 
-Dán prompt này vào coding agent có quyền chạy terminal:
+Dán đoạn này vào coding agent của bạn:
 
 ```text
-Cài 2build cho coding agent tôi đang dùng theo
-https://raw.githubusercontent.com/2found/2build/main/docs/install.md. Xác định hệ điều
-hành và agent hiện tại, dùng lại bbs nếu đã hoạt động hoặc cài CLI, rồi cài skill pack
-chỉ cho agent này. Kiểm tra bbs --version và các skill đã cài; nếu thiếu điều kiện cần thì
-báo rõ, không kết luận thành công. Cho tôi biết có cần khởi động lại không và đưa đúng
-lời gọi Autopilot cho agent của tôi để chạy tác vụ nhỏ đầu tiên.
+Cài 2build cho coding agent tôi đang dùng, làm theo
+https://raw.githubusercontent.com/2found/2build/main/docs/install.md.
+Kiểm tra cả lệnh bbs lẫn các skill đều chạy được. Thiếu gì thì nói rõ thiếu gì,
+đừng báo là đã xong. Sau đó cho tôi biết có cần khởi động lại không
+và gõ chính xác câu gì để làm việc đầu tiên.
 ```
 
-Bạn cần một coding agent nằm trong danh sách hỗ trợ và quyền dùng model của nó. Claude Code và Codex cần CLI trên PATH. 2build không đòi tài khoản model riêng, nhưng bạn vẫn trả phí dùng agent như thường. **Chỉ Team cần Orca.** Xem [cài đặt và xử lý lỗi](docs/install.md) (tiếng Anh).
+Bạn dùng luôn agent và gói đang có, 2build không đòi tài khoản riêng. Chi phí dùng agent vẫn tính như bình thường.
 
 <details>
-<summary>Muốn tự chạy lệnh? Homebrew trên macOS hoặc Linux</summary>
+<summary>Muốn tự gõ lệnh?</summary>
+
+Trên macOS hoặc Linux có Homebrew:
 
 ```bash
 brew tap 2found/2build https://github.com/2found/2build
@@ -48,141 +50,133 @@ brew install 2found/2build/bbs
 bbs install
 ```
 
-`bbs install` tự phát hiện Claude Code, Codex, Antigravity và OMP. Với Grok và agent tương thích khác, xem [hướng dẫn cài skill](docs/install.md#grok-and-other-compatible-agents). Chọn riêng bằng `bbs install claude`, `bbs install codex`, `bbs install antigravity` hoặc `bbs install omp`. Khởi động lại agent sau khi cài. Không có Homebrew thì dùng [archive từ release](docs/install.md#release-archives-macos-or-linux); trên Windows, dùng WSL.
+Cài xong thì khởi động lại agent. [Grok và các agent khác](docs/install.md#grok-and-other-compatible-agents), máy [không có Homebrew](docs/install.md#release-archives-macos-or-linux) và Windows (qua WSL) nằm trong [hướng dẫn cài đặt](docs/install.md) (tiếng Anh).
 
 </details>
 
-## Bắt đầu project mới
+<a id="autopilot-một-ticket"></a>
 
-Chưa có gì? Mở một thư mục trống trong agent và đưa ý tưởng của bạn (không có thì nó sẽ hỏi):
+## Việc đầu tiên
+
+Mở project trong agent rồi gõ điều bạn muốn, nói bình thường là được:
+
+```text
+/bbs:autopilot "Cho khách lưu lại một lần tìm kiếm để lần sau tìm lại"
+```
+
+1. **Bạn xem trước.** Agent đưa kế hoạch và, nếu việc có giao diện, một prototype bấm được. Với màn hình nhỏ, mục tiêu là khoảng năm phút; nhanh chậm còn tùy việc và model.
+2. **Bạn duyệt hoặc nói chỗ cần sửa.** Chưa duyệt thì chưa build.
+3. **Agent làm phần còn lại.** Viết code, review, sửa lỗi rồi kiểm thử.
+4. **Bạn dùng thử.** Thay đổi nằm trong project nhưng chưa commit, giữ hay bỏ là do bạn. Chưa có gì bị push hay đưa lên mạng.
+
+Lần đầu nên chọn một việc nhỏ, trong project đã có test hoặc có cách kiểm tra kết quả.
+
+<details>
+<summary>Dùng Codex, OMP hoặc agent khác</summary>
+
+| Agent | Gõ |
+|-------|-----|
+| Claude Code, Grok | `/bbs:autopilot "…"` |
+| Codex | `$bbs:autopilot "…"` |
+| OMP | `/autopilot "…"` |
+| Antigravity và agent khác | Nhờ nó dùng skill `autopilot` đã cài cho việc của bạn |
+
+Vài tùy chọn hay dùng: `--stop-after=plan` dừng khi có kế hoạch. `--auto` không hỏi gì: agent tự duyệt kế hoạch rồi làm tới khi xong hoặc bị chặn. Khởi động lại agent thì đưa ticket ID trong tin nhắn cuối để làm tiếp.
+
+</details>
+
+## Mới chỉ có ý tưởng?
+
+Mở một thư mục trống rồi gõ ý tưởng. Chưa có ý tưởng thì bỏ trống, agent hỏi về bạn rồi gợi ý ba cái.
 
 ```text
 /bbs:autopilot "Trang đặt lịch cho phòng tập yoga của tôi"
 ```
 
-Autopilot hỏi tối đa ba câu rồi đưa bạn một prototype bấm được. Từ đó, cứ gõ `/bbs:autopilot` không kèm gì là nó làm bước kế tiếp:
+Bạn trả lời nhiều nhất ba câu là có prototype để bấm thử. Từ đó, gõ `/bbs:autopilot` không kèm gì là agent làm bước kế tiếp:
 
-1. **Cho người thật xem.** Nó làm một trang giới thiệu tìm được trên Google có sẵn prototype, hai bài đăng và một lệnh `/bbs:marketing-video` điền sẵn. Trang chỉ lên mạng khi bạn đồng ý, còn bài thì bạn tự đăng.
-2. **Đọc phản ứng.** Bạn đưa số liệu và bình luận. Nó so với mốc đã đặt trước khi đăng rồi đề xuất build, sửa hay dừng.
-3. **Build sản phẩm.** Nó dựng các service từ starter bên dưới, chuẩn bị môi trường chạy trên máy và cấu hình deploy, chạy review và QA, tạo đúng một commit khung dự án rồi viết `docs/BACKLOG.md`. Mỗi lần gõ `/bbs:autopilot` tiếp theo là thêm một tính năng trong danh sách đó.
+1. **Cho người thật xem.** Agent làm một trang có sẵn prototype, hai bài đăng và một lệnh làm video ngắn. Trang chỉ lên mạng khi bạn đồng ý, còn bài thì bạn tự đăng.
+2. **Nghe họ nói gì.** Bạn đưa số liệu và bình luận. Agent so với mốc đã đặt trước khi đăng rồi khuyên build, sửa hay dừng.
+3. **Build thật.** Agent dựng sản phẩm từ [starter](docs/starters.md) đã kiểm thử, sau đó mỗi lần gõ là thêm một tính năng.
+4. **Đưa lên mạng.** Gõ `/bbs:release`. Agent nói trước sẽ tạo những gì và tốn bao nhiêu.
 
-Bạn có thể bỏ qua bước cho người thật xem và build luôn. Chạy `/bbs:release` khi muốn đưa lên chạy thật; server và tên miền chỉ được thiết lập ở lần release đầu, khi bạn đồng ý.
+Đang vội thì chọn build luôn sau khi xem prototype.
 
-[**2build starters**](https://github.com/2found/2build-starters) cung cấp template
-project có version, kèm harness cho agent, hướng dẫn kiến trúc, tests và QA cục bộ.
-Template đầu tiên là `hono-bun`: API Bun/Hono với TypeScript và Zod.
+## Hôm nay bạn cần gì?
 
-Quy trình trên tự chạy `bbs bootstrap` cho từng service. `bbs bootstrap` và `bbs starter check` có trong CLI 1.95.0+. Starter đã có stable
-release, tải trực tiếp từ GitHub. Xem [hướng dẫn bắt đầu](docs/starters.md) để biết
-các lệnh và điều kiện cần thiết.
+| Bạn muốn | Gõ |
+|----------|-----|
+| Thêm tính năng hoặc sửa lỗi | `/bbs:autopilot "<điều bạn muốn>"` |
+| Bấm thử một màn hình trước khi build | `/bbs:design-ui "<màn hình>"` |
+| Biết vì sao app chậm | `/bbs:perf-audit` |
+| Đưa lên mạng | `/bbs:release` |
+| Làm video marketing ngắn | `/bbs:marketing-video "<mục tiêu>"` |
+| Giao cả một dự án | `/bbs:team "<dự án>"` |
 
-<a id="autopilot-một-ticket"></a>
+[Tất cả các lệnh](docs/skills.md) (tiếng Anh)
 
-## Chạy ticket đầu tiên
-
-1. Khởi động lại agent, mở một Git repo có sẵn và chọn một bug hoặc tính năng nhỏ với tiêu chí kiểm tra rõ ràng. Autopilot làm việc trên checkout hiện tại và để thay đổi ở trạng thái chưa commit (chỉ commit khung của project mới là ngoại lệ); tạo branch bạn muốn trước nếu cần tách công việc.
-2. Gọi **skill trong chat của agent**, thay ví dụ bằng tác vụ của bạn:
-
-   | Agent | Ví dụ |
-   |-------|-------|
-   | Claude Code | `/bbs:autopilot "Thêm màn hình tìm kiếm đã lưu. Cho xem prototype trước, rồi triển khai, review và QA."` |
-   | Codex | `$bbs:autopilot "Thêm màn hình tìm kiếm đã lưu. Cho xem prototype trước, rồi triển khai, review và QA."` |
-   | OMP | `/autopilot "Thêm màn hình tìm kiếm đã lưu. Cho xem prototype trước, rồi triển khai, review và QA."` |
-   | Grok | `/bbs:autopilot "Thêm màn hình tìm kiếm đã lưu. Cho xem prototype trước, rồi triển khai, review và QA."` |
-   | Antigravity / agent tương thích khác | Yêu cầu dùng skill `autopilot` đã cài cho tác vụ của bạn. |
-
-3. Đọc kế hoạch và, với tác vụ UI, mở prototype. Autopilot sẽ hỏi có duyệt để bắt đầu làm không: duyệt, hoặc nói chỗ cần sửa về bố cục, luồng tương tác hay phạm vi, nó sửa rồi hỏi lại. Duyệt xong, nó làm tiếp ngay trong cùng session. Nếu chỉ muốn dừng ở bước duyệt này, thêm `--stop-after=plan` vào yêu cầu đầu tiên, rồi làm theo lời gọi tiếp tục trong handoff. Để chạy không cần giám sát, thêm `--auto` (ví dụ `/bbs:autopilot --auto "…"`): Autopilot tự duyệt kế hoạch của mình, không hỏi gì, tự đặt goal khi agent cho phép, và nếu không thì tiếp tục làm việc trong cùng session cho đến khi ticket hoàn tất hoặc bị chặn.
-4. Để Autopilot triển khai, review, sửa lỗi, kiểm thử và QA. Khi đạt các gate hoàn tất, nó để thay đổi đã xác minh ở trạng thái chưa commit trong checkout của bạn, kèm bằng chứng, để bạn commit hoặc chuyển cho `create-pr`; nếu bị chặn, báo cáo nêu phần còn thiếu. Sau khi khởi động lại, đưa ticket ID từ handoff để tiếp tục.
-
-Ticket đầu không cần Orca, session worker mới hay cấu hình dự án. Chọn model của session trước khi chạy. [Xem tiến độ và khôi phục session](docs/companion-cli.md).
-
-## Tiếp tục xây sản phẩm cùng 2found
-
-Khi sản phẩm cần thêm, chọn công cụ theo bước tiếp theo:
-
-| Bạn muốn | Khám phá |
-|----------|----------|
-| Giao việc lặp lại cho một đội agent nhỏ | [**Soot**](https://trysoot.com), powered by **2agent**: trả lời khách, theo dõi nguồn tin, viết bài, xử lý phản hồi theo lịch và chỉ hỏi bạn khi thật sự cần người. |
-| Deploy sản phẩm đã build | [**2server**](https://github.com/2found/2server): triển khai và vận hành ứng dụng trên hạ tầng bạn sở hữu. |
-| Giúp khách hàng tìm thấy sản phẩm | [**2market**](https://2found.dev/#2market): không gian marketing đang phát triển, kết nối bối cảnh sản phẩm, nội dung và các kênh trong một quy trình. |
-
-Bắt đầu với 2build cho công việc engineering; tìm hiểu các sản phẩm này khi nhu cầu xuất hiện.
-
-## Chọn theo công việc
-
-`/bbs:autopilot` đưa một phần việc (sửa bug, tính năng, hay một thay đổi dài cả ngày) qua plan, review và QA trong một session. Bắt đầu từ đây: một session dài giữ context nóng và tốn ít token nhất. Chỉ giao cả dự án cho `/bbs:team` khi một session không làm nổi việc bạn cần ([bên dưới](#team)). Việc nhỏ, chuyên biệt thì gọi skill trực tiếp.
-
-Bạn chỉ cần gõ vài lệnh, mỗi bước một lệnh: `setup-project`, `design-ui`, `autopilot` hoặc `team`, `release` và `marketing-video`. Autopilot và Team tự chạy các skill còn lại. [Danh mục skill](docs/skills.md) liệt kê chúng theo từng bước.
+Một chuyện có thật: 2novel, sản phẩm của chính 2found, từng đứng hình khoảng bốn phút sau một lần hủy lớn. `/bbs:perf-audit` lần ra lỗi nằm ở đoạn code hoàn tiền, còn bản thân app chỉ dùng khoảng 1% một nhân CPU. Sửa xong còn khoảng 15 giây, không phải nâng server, và lần đo lại chỉ ra luôn nguyên nhân tiếp theo. [Đọc chi tiết](docs/performance-and-architecture.md#a-real-case) (tiếng Anh)
 
 <a id="cấu-hình-foreman"></a>
 <a id="foreman-dự-án-nhiều-ticket"></a>
-
 <a id="team"></a>
 
-## Team: một team product cho cả dự án
+## Giao cả một dự án
 
-[Team](docs/team.md) làm việc như một team product bạn thuê. Bạn chỉ gặp team hai lần:
+`/bbs:team` giống như thuê một đội làm sản phẩm. Bạn gặp đội hai lần:
 
-1. **Giao việc**: bạn đưa yêu cầu, xác nhận spec team viết lại (một lượt câu hỏi, sau đó không hỏi nữa) và duyệt basic design: kiến trúc, prototype của cả sản phẩm và các phase release.
-2. **Bàn giao**: bạn review sản phẩm đã hoàn thành cùng bằng chứng, rồi chốt release hoặc gửi góp ý. Góp ý trong phạm vi spec thì team tự sửa rồi bàn giao lại, không cần họp thêm; yêu cầu vượt spec quay về thành thay đổi design.
+1. **Lúc đầu**, bạn xác nhận đội sẽ làm gì và duyệt thiết kế, có prototype của cả sản phẩm.
+2. **Lúc cuối**, bạn dùng thử sản phẩm rồi cho phát hành, hoặc nói chỗ cần sửa.
 
-Giữa hai lần đó, team tự design, build, review, QA và integrate (mỗi phase là một commit trên base local) và không hỏi bạn gì. Worker không bao giờ commit, và Team cần [Orca](https://www.onorca.dev). `/bbs:foreman` vẫn chạy như alias.
+Ở giữa, đội tự thiết kế, build, review và kiểm thử theo từng giai đoạn, gần như không cần hỏi bạn. Team tốn hơn Autopilot và cần [Orca](https://www.onorca.dev). Cứ bắt đầu với Autopilot, khi nào muốn giao hẳn một dự án lớn thì chuyển sang Team. [Team làm việc ra sao](docs/team.md) (tiếng Anh)
 
-Team tốn hơn Autopilot (thêm một session lead, một session design và một session integration cho mỗi phase) nên chỉ dùng khi có lý do:
+## Nên biết trước
 
-- **Bạn muốn rời bàn phím**: hai lần chạm thay vì lái một session, và cuối cùng nhận một sản phẩm đã review, release được.
-- **Release theo phase**: các bản production tăng dần mà bạn cho phép ngay lúc duyệt design, thay vì một thay đổi lớn ở cuối.
-- **Kiểm tra độc lập**: một session mới review và QA từng phase; Autopilot review ngay trong session đã viết code.
-- **Làm song song các phần tách rời**: các service hoặc repo riêng nối nhau bằng một contract đã chốt, khi bạn cần rút ngắn thời gian chờ.
+- **Bạn vẫn là người quyết.** Autopilot không tự commit tính năng, không push, không deploy. Commit duy nhất nó tạo là bộ khung của một project mới tinh.
+- **Bị kẹt thì agent nói.** Thiếu mật khẩu, trình duyệt hay test thì được báo là đang bị chặn, không tính là xong.
+- **Dữ liệu sử dụng ở lại máy bạn.** 2build chỉ ghi lịch sử chạy trên máy bạn, trong `~/.babysit/`. Code của bạn đi tới nhà cung cấp model mà agent vốn đang dùng.
+- **Hỏi nhanh hay sửa một dòng** thì cứ hỏi thẳng agent, không cần tới 2build.
 
-Không có lý do nào ở trên thì một lần chạy Autopilot, kể cả dài cả ngày, nhanh và rẻ hơn.
+## Công cụ khác của 2found
 
-<details>
-<summary>Chi tiết CLI và cấu hình</summary>
-
-## Skill và CLI
-
-Skill là các quy trình dành cho agent; `bbs` là CLI hỗ trợ chúng. `/bbs:team` chạy team product; `bbs team` (alias `bbs foreman`) quản lý tra cứu chính sách model, bản ghi lead bền vững, các phase (`seal`, `integrate`, `land`, `release`), gợi ý bước tiếp theo và báo cáo; `bbs contract` quản lý các quy ước giao diện mà các ticket song song dựa vào. `/bbs:autopilot` chạy quy trình một ticket; `bbs autopilot` cung cấp các công cụ checkpoint và trạng thái. `bbs ticket` quản lý danh tính ticket, quan hệ DAG, bằng chứng, khóa môi trường kiểm thử và nhận công việc đã seal.
-
-Một số lệnh CLI hữu ích:
-
-```bash
-bbs dashboard
-bbs team report <parent-ticket>
-bbs team next <parent-ticket>
-bbs ticket dag <parent-ticket>
-bbs autopilot snapshot --json
-bbs autopilot recover --json
-```
-
-`snapshot` đọc trạng thái chuẩn của ticket và bằng chứng của các gate; `recover` bổ sung các trích đoạn tài liệu có giới hạn để tiếp tục công việc.
-
-Chạy `bbs <subcommand> --help` để xem cách dùng. Chi tiết: [CLI hỗ trợ](docs/companion-cli.md), [git flow](.claude/skills/references/git-flow.md) và [vận hành](docs/operations.md).
-
-## Quyết định ngữ nghĩa
-
-`semantic-decision` đưa các phép đánh giá kích thước tác vụ, độ phức tạp, định tuyến, tác động lên kiểm thử và review vào một bước skill rõ ràng, dùng lại được. LLM hiện tại tự đánh giá trong phiên, rồi một lệnh `bbs semantic-decision --kind <kind> --input request.json --llm-answers answers.json` kiểm tra và ghi lại kết quả; không cần cấu hình hay tiến trình model bổ sung. Xem [skill](.claude/skills/semantic-decision/SKILL.md), [contract](.claude/skills/references/semantic-decision.md) và [các thiết lập không có điều khiển trên dashboard](docs/operations.md#settings-without-a-dashboard-control) về bước người duyệt.
-
-</details>
+| Tiếp theo | Công cụ |
+|-----------|---------|
+| Đưa app lên máy chủ của bạn | [**2server**](https://github.com/2found/2server) |
+| Giao việc hằng ngày cho một đội agent nhỏ | [**Soot**](https://trysoot.com) |
+| Giúp khách tìm thấy sản phẩm | [**2market**](https://2found.dev/#2market), đang phát triển |
 
 ## Tài liệu (tiếng Anh)
 
-[Cài đặt và xử lý lỗi](docs/install.md) · [Chọn skill](docs/skills.md) · [Xem tiến độ](docs/companion-cli.md) · [Điều phối dự án](docs/team.md) · [Đo hiệu năng](docs/performance-and-architecture.md) · [Tài liệu và blog trên 2found.dev](https://2found.dev/vi/tools/2build/)
+[Cài đặt và xử lý lỗi](docs/install.md) · [Tất cả các lệnh](docs/skills.md) · [Theo dõi tiến độ](docs/companion-cli.md) · [Team](docs/team.md) · [Tốc độ và kiến trúc](docs/performance-and-architecture.md) · [Cài đặt nâng cao](docs/operations.md) · [Toàn bộ tài liệu trên 2found.dev](https://2found.dev/vi/docs/2build/)
 
-Với coding agent, [llms.txt](llms.txt) dẫn thẳng đến hướng dẫn Markdown và các quy ước runtime.
+Coding agent có thể đọc từ [llms.txt](llms.txt).
 
-## Cấu trúc repo
+<details>
+<summary>Dành cho lập trình viên: 2build gồm những gì</summary>
 
-- `bbs`: binary đa lệnh (kết quả build bị gitignore; `go build -o bbs ./cmd/bbs`). Hook là lệnh con đã biên dịch, `bbs hooks <name>`.
-- `.claude/skills/`: skill cho agent và tài liệu quy trình.
-- `internal/`: CLI Go và các dịch vụ.
-- `web/`: dashboard SPA, nhúng trong bản phát hành.
-- `tests/`, `docs/`: bộ kiểm chứng và tài liệu người dùng.
+2build có hai phần: **skill** là các quy trình agent làm theo, còn **`bbs`** là công cụ dòng lệnh đi kèm, lưu kế hoạch, tiến độ và bằng chứng trên đĩa.
 
-## Telemetry
+```bash
+bbs dashboard                    # xem tiến độ trên trình duyệt
+bbs update                       # cập nhật công cụ và skill
+bbs autopilot snapshot --json    # ticket hiện tại: trạng thái, chế độ, bằng chứng
+bbs autopilot recover --json     # như trên, thêm trích đoạn để làm tiếp
+bbs team next <parent-ticket>    # dự án cần làm gì tiếp
+```
 
-Mỗi lần dùng skill đều được ghi cục bộ dạng JSONL trong `~/.babysit/analytics/`; telemetry là kênh phản hồi chính cho các lần chạy không có người giám sát.
+Chạy `bbs <lệnh> --help` để xem cách dùng, hoặc đọc [tài liệu bbs](docs/companion-cli.md) và [git flow](.claude/skills/references/git-flow.md).
+
+- `.claude/skills/`: skill và tài liệu quy trình.
+- `cmd/`, `internal/`: mã nguồn Go của `bbs`, gồm cả hook (`bbs hooks <name>`). Build bằng `go build -o bbs ./cmd/bbs`.
+- `web/`: dashboard, nhúng sẵn trong bản phát hành.
+- `tests/`, `docs/`: bộ test và tài liệu.
+
+Những đánh giá như việc to hay nhỏ, ảnh hưởng test nào đều là một bước rõ ràng, có ghi lại: xem [semantic-decision](.claude/skills/references/semantic-decision.md). Lịch sử chạy lưu dạng JSONL trong `~/.babysit/analytics/`.
+
+</details>
+
+2build trước đây tên là babysit. Lệnh `bbs`, các skill `bbs:` và thư mục `.babysit` giữ nguyên tên để bản cài cũ vẫn chạy. Xem [quy chuẩn tên gọi](BRANDING.md) (tiếng Anh).
 
 ## Giấy phép
 
-MIT.
+MIT. Xem [LICENSE](LICENSE).

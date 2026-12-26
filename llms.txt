@@ -1,12 +1,12 @@
 # 2build
 
-> Give Autopilot a task. Preview the interface, then let it write, review, test and fix the code. 2build provides open-source skills and a companion CLI for Claude Code, Codex, Antigravity, OMP, Grok and any coding agent that supports Claude Code skills. Only Team needs Orca.
+> Say what you want, check the prototype, and your coding agent writes, reviews, fixes and tests the work. 2build is an open-source set of skills and a companion CLI for Claude Code, Codex, Antigravity, OMP, Grok and any coding agent that supports Claude Code skills. Only Team needs Orca.
 
 ## Start here
 
 - [README and installation prompt](https://raw.githubusercontent.com/2found/2build/main/README.md): Value, one copyable install prompt, prerequisites and first-ticket handoff.
 - [Installation contract](https://raw.githubusercontent.com/2found/2build/main/docs/install.md): Detect the current harness, install CLI plus skills, verify both layers and troubleshoot missing prerequisites.
-- [Skill index](https://raw.githubusercontent.com/2found/2build/main/docs/skills.md): Choose a workflow or a directly invocable skill by task.
+- [Commands](https://raw.githubusercontent.com/2found/2build/main/docs/skills.md): Pick a command by what the person wants.
 
 ## Execute and verify
 
@@ -15,7 +15,8 @@
 - [Companion CLI](https://raw.githubusercontent.com/2found/2build/main/docs/companion-cli.md): CLI commands, durable snapshots and recovery helpers. Skill invocations are agent chat instructions, not CLI subcommands.
 - [Project starters](https://raw.githubusercontent.com/2found/2build/main/docs/starters.md): Generate a verified project with `bbs bootstrap`; inspect committed starter provenance and applicable updates with `bbs starter check`.
 - [Team](https://raw.githubusercontent.com/2found/2build/main/docs/team.md): An autonomous product team on Orca — you approve the design, then review the handover and give the release go.
-- [Operations](https://raw.githubusercontent.com/2found/2build/main/docs/operations.md): Configuration, progress, evidence, telemetry and health checks.
+- [Performance and architecture](https://raw.githubusercontent.com/2found/2build/main/docs/performance-and-architecture.md): Find why an app is slow and what to fix first; plan the next stage of a system.
+- [Settings and daily use](https://raw.githubusercontent.com/2found/2build/main/docs/operations.md): Configuration, progress, evidence, telemetry and health checks.
 
 ## Optional
 

@@ -1,6 +1,10 @@
-# 2build hooks
+# Safety checks that run by themselves
 
-2build keeps three runtime hooks: a release check, session tracking, and an
+2build watches a few risky moments, so work that was not reviewed or tested does not slip out. Before the agent pushes, opens a pull request or merges one for a ticket, it checks that the ticket's review and QA results exist. You do not need to set anything up.
+
+This page is the technical reference for those checks, called hooks.
+
+There are three runtime hooks: a release check, session tracking, and an
 Orca worker report check before stopping.
 The repository's Git pre-commit hook remains separate.
 

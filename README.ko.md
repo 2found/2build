@@ -2,44 +2,47 @@
 
 [English](README.md) | [Tiếng Việt](README.vi.md) | [中文](README.zh.md) | [日本語](README.ja.md) | 한국어
 
-![2build — 계획부터 검증된 인계까지. 콘셉트 일러스트.](docs/assets/2build-banner.jpg)
+![2build: 계획부터 검증된 인계까지. 콘셉트 일러스트.](docs/assets/2build-banner.jpg)
 
 <img src="assets/2build-mascot-transparent.png" alt="2build 마스코트: 안전모를 쓰고 체크 표시가 있는 블록을 든 주황색 빌더." width="128" height="128" align="right">
 
-**프로토타입을 확인하세요. 나머지는 Autopilot에 맡기세요.**
+**코드는 coding agent가 씁니다. 2build는 그 일을 끝까지 마치게 합니다.**
 
-**[Autopilot으로 시작](#설치) · [문서 읽기(영어)](https://2found.dev/docs/2build/) · [블로그](https://2found.dev/blog/)**
+원하는 것을 한 문장으로 말하고 프로토타입을 눌러 보세요. agent가 코드를 쓰고, 리뷰하고, 고치고, 테스트합니다. 바로 써 볼 수 있는 결과와 무엇을 확인했는지에 대한 기록을 받습니다.
 
-2build는 coding agent가 기능 하나를 완성하도록 돕습니다. 요구사항을 전달하고 화면 프로토타입을 확인한 뒤, **Autopilot**에 코드 작성, 검증, 수정을 맡기세요.
+**[prompt 하나로 시작](#설치) · [문서(영어)](https://2found.dev/docs/2build/) · [블로그](https://2found.dev/blog/)**
 
-작은 화면 작업은 **약 5분** 안에 프로토타입을 보는 것을 목표로 합니다. 실제 시간은 작업, 모델, 프로젝트에 따라 달라집니다.
+오픈 소스(MIT). **Claude Code, Codex, Antigravity, OMP, Grok**과 Claude Code skills를 지원하는 coding agent에서 쓸 수 있습니다.
 
-- **품질:** 전달 전에 코드를 리뷰하고 테스트하며 문제를 수정합니다.
-- **생산성:** Agent가 각 단계를 진행하므로 계속 지시할 필요가 없습니다.
-- **효율:** 프로토타입을 먼저 조정해 다시 만드는 일을 줄입니다.
+## 무엇이 달라지나요
 
-**Claude Code, Codex, Antigravity, OMP, Grok** 및 Claude Code skills를 지원하는 모든 coding agent에서 사용할 수 있습니다.
-
-2found의 제품입니다. 이전 이름은 babysit이며 `bbs` CLI, `bbs:` skill, `.babysit` 상태는 호환성을 유지합니다. [브랜드와 이름](BRANDING.md)(영어)을 참고하세요.
+| 지금 | 2build를 쓰면 |
+|------|---------------|
+| 테스트, 리뷰, 수정을 agent에게 계속 일러 줘야 합니다. | agent가 그 단계까지 스스로 진행합니다. |
+| 코드가 다 나온 뒤에야 잘못 이해했다는 걸 압니다. | 먼저 프로토타입을 눌러 보고, 코드를 쓰기 전에 바로잡습니다. |
+| "완료"는 agent의 말뿐입니다. | 실행한 검사가 함께 옵니다. 못 한 검사가 있으면 무엇을 왜 못 했는지 알려 줍니다. |
+| 다시 시작하면 흐름이 끊깁니다. | 계획과 진행 상황이 저장되어 멈춘 곳에서 이어 갑니다. |
 
 <a id="설치"></a>
 
-## 하나의 prompt로 설치
+## prompt 하나로 시작
 
-터미널을 실행할 수 있는 coding agent에 다음을 붙여 넣으세요:
+coding agent에 아래 내용을 붙여 넣으세요:
 
 ```text
-지금 사용 중인 coding agent에 2build을 설치해 주세요.
+지금 사용 중인 coding agent에 2build를 설치해 주세요.
 https://raw.githubusercontent.com/2found/2build/main/docs/install.md 를 따르세요.
-OS와 현재 agent를 확인하고, 작동하는 bbs가 있으면 재사용하거나 CLI를 설치한 뒤 이 agent에만 skill pack을 설치하세요.
-bbs --version과 설치된 skills를 검증하고, 필요한 조건이 빠졌다면 성공이라고 하지 말고 알려 주세요.
-재시작이 필요한지 설명하고, 첫 작은 작업을 실행할 수 있도록 이 agent에 맞는 정확한 Autopilot 호출을 알려 주세요.
+bbs 명령과 skills가 모두 작동하는지 확인하고, 빠진 것이 있으면
+성공했다고 하지 말고 무엇이 빠졌는지 알려 주세요.
+그다음 재시작이 필요한지, 첫 작업에 정확히 무엇을 입력해야 하는지 알려 주세요.
 ```
 
-지원되는 coding agent와 기존 model 이용 권한이 필요합니다. Claude Code와 Codex는 CLI가 PATH에 있어야 합니다. 2build용 별도 model 계정은 필요 없으며 agent의 일반 이용 요금은 적용됩니다. **Orca는 Team에만 필요합니다.** [설치 및 문제 해결](docs/install.md)(영어)을 참고하세요.
+지금 쓰는 agent와 요금제를 그대로 씁니다. 2build용 계정은 따로 필요 없습니다. agent의 일반 이용 요금은 그대로 적용됩니다.
 
 <details>
-<summary>직접 명령을 실행하려면: macOS / Linux의 Homebrew</summary>
+<summary>직접 명령을 실행하고 싶다면</summary>
+
+macOS 또는 Linux에서 Homebrew로:
 
 ```bash
 brew tap 2found/2build https://github.com/2found/2build
@@ -47,141 +50,133 @@ brew install 2found/2build/bbs
 bbs install
 ```
 
-`bbs install`은 Claude Code, Codex, Antigravity, OMP를 자동 감지합니다. Grok 및 다른 호환 agent는 [skill 설치 안내](docs/install.md#grok-and-other-compatible-agents)를 참고하세요. 하나만 선택하려면 `bbs install claude`, `bbs install codex`, `bbs install antigravity`, `bbs install omp`를 사용하세요. 설치 후 agent를 재시작하세요. Homebrew가 없으면 [release archive](docs/install.md#release-archives-macos-or-linux)를, Windows에서는 WSL을 사용하세요.
+설치한 뒤 agent를 재시작하세요. [Grok과 다른 agent](docs/install.md#grok-and-other-compatible-agents), [Homebrew가 없는 경우](docs/install.md#release-archives-macos-or-linux), Windows(WSL 사용)는 [설치 안내](docs/install.md)(영어)에 있습니다.
 
 </details>
 
-## 새 프로젝트 시작
+<a id="autopilot-하나의-ticket"></a>
 
-아직 아무것도 없나요? agent에서 빈 폴더를 열고 아이디어를 알려 주세요(없으면 질문합니다).
+## 첫 작업
+
+agent에서 프로젝트를 열고 원하는 것을 평소 말투로 입력하세요:
+
+```text
+/bbs:autopilot "고객이 검색을 저장해 두고 나중에 다시 쓸 수 있게 해 줘"
+```
+
+1. **먼저 봅니다.** agent가 계획을 보여 주고, 화면이 있는 작업이면 눌러 볼 수 있는 프로토타입도 보여 줍니다. 작은 화면은 5분 정도가 목표이며 작업과 model에 따라 달라집니다.
+2. **승인하거나 바꿀 점을 말합니다.** 승인 전에는 만들지 않습니다.
+3. **나머지는 agent가 합니다.** 코드를 쓰고, 리뷰하고, 고치고, 테스트합니다.
+4. **결과를 써 봅니다.** 변경 내용은 프로젝트 안에 있고 아직 commit되지 않았으니, 남길지는 당신이 정합니다. push하거나 공개하지 않습니다.
+
+처음에는 테스트처럼 결과를 확인할 방법이 있는 프로젝트에서 작은 일을 골라 보세요.
+
+<details>
+<summary>Codex, OMP와 다른 agent</summary>
+
+| Agent | 입력 |
+|-------|------|
+| Claude Code, Grok | `/bbs:autopilot "…"` |
+| Codex | `$bbs:autopilot "…"` |
+| OMP | `/autopilot "…"` |
+| Antigravity 등 | 설치된 `autopilot` skill을 작업에 쓰라고 요청 |
+
+자주 쓰는 옵션: `--stop-after=plan`은 계획이 나오면 멈춥니다. `--auto`는 묻지 않습니다. agent가 스스로 계획을 승인하고 끝나거나 막힐 때까지 진행합니다. 재시작한 뒤에는 마지막 메시지의 ticket ID를 주면 이어서 합니다.
+
+</details>
+
+## 아이디어만 있나요?
+
+빈 폴더를 열고 아이디어를 입력하세요. 없으면 비워 두세요. agent가 당신에 대해 물어본 뒤 세 가지를 제안합니다.
 
 ```text
 /bbs:autopilot "요가원 예약 페이지"
 ```
 
-Autopilot은 질문을 최대 세 개만 한 뒤 클릭해 볼 수 있는 프로토타입을 보여 줍니다. 그다음부터는 `/bbs:autopilot`만 입력하면 다음 단계를 진행합니다.
+많아야 세 가지 질문에 답하면 눌러 볼 수 있는 프로토타입이 나옵니다. 그다음부터는 `/bbs:autopilot`만 입력하면 늘 다음 단계를 진행합니다:
 
-1. **사람들에게 보여 주기.** 프로토타입을 담은 검색 친화적인 소개 페이지, 게시글 두 개, 내용이 채워진 `/bbs:marketing-video` 명령을 준비합니다. 페이지는 당신이 동의해야 공개되고, 게시는 당신이 직접 합니다.
-2. **반응 읽기.** 수치와 댓글을 주면 공개 전에 정한 기준과 비교해 만들기, 고치기, 멈추기 중 하나를 제안합니다.
-3. **제품 만들기.** 아래 starter로 서비스를 구성하고, 로컬 환경과 배포 설정을 준비하고, 리뷰와 QA를 실행하고, 뼈대 commit을 한 번만 만든 뒤 `docs/BACKLOG.md`를 씁니다. 이후 `/bbs:autopilot`을 입력할 때마다 목록의 다음 기능을 만듭니다.
+1. **사람들에게 보여 주기.** 프로토타입을 담은 페이지, 게시글 두 개, 짧은 영상용 명령을 준비합니다. 페이지는 당신이 동의해야 공개되고, 게시는 당신이 합니다.
+2. **반응에서 배우기.** 숫자와 댓글을 가져오면, 게시 전에 정한 목표와 비교해 만들기, 고치기, 멈추기 중 하나를 권합니다.
+3. **제대로 만들기.** 테스트를 거친 [starter](docs/starters.md)로 제품을 세우고, 이후 실행할 때마다 기능을 하나씩 더합니다.
+4. **공개하기.** `/bbs:release`를 실행하세요. 무엇을 만들고 비용이 얼마인지 먼저 알려 줍니다.
 
-사람들에게 보여 주는 단계를 건너뛰고 바로 만들 수도 있습니다. 공개할 준비가 되면 `/bbs:release`를 실행하세요. 서버와 도메인 설정은 첫 release에서 당신의 동의를 받아 진행합니다.
+급하다면 프로토타입을 본 뒤 바로 만들기를 골라도 됩니다.
 
-[**2build starters**](https://github.com/2found/2build-starters)는 agent 작업 환경,
-아키텍처 가이드, 테스트와 로컬 QA를 포함하는 버전 관리 프로젝트 템플릿입니다.
-첫 템플릿은 `hono-bun`으로, TypeScript와 Zod를 사용하는 Bun/Hono API입니다.
+## 오늘은 무엇이 필요한가요?
 
-위 흐름은 서비스마다 `bbs bootstrap`을 실행합니다. `bbs bootstrap`과 `bbs starter check`는 CLI 1.95.0 이상에서 사용할 수 있습니다. Starter
-안정 릴리스를 GitHub에서 직접 다운로드할 수 있습니다. 명령어와 요구 사항은
-[빠른 시작 안내](docs/starters.md)를 참고하세요.
+| 하고 싶은 일 | 입력 |
+|--------------|------|
+| 기능 추가, 버그 수정 | `/bbs:autopilot "<원하는 것>"` |
+| 만들기 전에 화면 먼저 써 보기 | `/bbs:design-ui "<화면>"` |
+| 앱이 느린 이유 찾기 | `/bbs:perf-audit` |
+| 공개하기 | `/bbs:release` |
+| 짧은 마케팅 영상 만들기 | `/bbs:marketing-video "<목표>"` |
+| 프로젝트 전체 맡기기 | `/bbs:team "<프로젝트>"` |
 
-<a id="autopilot-하나의-ticket"></a>
+[모든 명령](docs/skills.md)(영어)
 
-## 첫 ticket 실행
-
-1. Agent를 재시작하고 기존 Git repo를 열어 성공 조건이 명확한 작은 bug나 기능을 고르세요. Autopilot은 현재 checkout에서 작업하고 변경 사항을 commit하지 않은 채로 남겨 둡니다(새 프로젝트의 뼈대 commit만 예외입니다). 작업을 분리하려면 먼저 원하는 branch를 만드세요.
-2. **Agent chat에서 skill을 호출**하고 예제를 자신의 작업으로 바꾸세요:
-
-   | Agent | 예제 |
-   |-------|------|
-   | Claude Code | `/bbs:autopilot "저장된 검색 화면을 추가해 주세요. 프로토타입을 먼저 보여 준 뒤 구현, 리뷰, QA를 진행하세요."` |
-   | Codex | `$bbs:autopilot "저장된 검색 화면을 추가해 주세요. 프로토타입을 먼저 보여 준 뒤 구현, 리뷰, QA를 진행하세요."` |
-   | OMP | `/autopilot "저장된 검색 화면을 추가해 주세요. 프로토타입을 먼저 보여 준 뒤 구현, 리뷰, QA를 진행하세요."` |
-   | Grok | `/bbs:autopilot "저장된 검색 화면을 추가해 주세요. 프로토타입을 먼저 보여 준 뒤 구현, 리뷰, QA를 진행하세요."` |
-   | Antigravity / 다른 호환 agent | 설치된 `autopilot` skill로 작업하도록 요청하세요. |
-
-3. 계획을 검토하고 UI 작업은 프로토타입을 여세요. Autopilot이 구현을 시작해도 되는지 묻습니다. 승인하거나, 배치, 상호작용, 범위에서 바꿀 점을 알려 주면 수정한 뒤 다시 묻습니다. 승인하면 같은 session에서 바로 구현을 시작합니다. 이 검토 단계에서 멈추려면 첫 요청에 `--stop-after=plan`을 추가한 뒤 handoff의 재개 지시를 따르세요. 무인으로 실행하려면 `--auto`를 추가하세요(예: `/bbs:autopilot --auto "…"`). Autopilot이 스스로 계획을 검토하고 아무것도 묻지 않으며, agent가 허용하면 직접 goal을 설정하고, 그렇지 않으면 ticket이 완료되거나 막힐 때까지 같은 session에서 계속 작업합니다.
-4. Autopilot이 구현, 리뷰, 수정, 테스트, QA를 수행하게 두세요. 완료 gate를 통과하면 검증된 변경을 commit하지 않은 채 checkout에 남기고 근거를 함께 제공합니다(직접 commit하거나 `create-pr`에 넘기세요). 진행이 막히면 부족한 입력을 명시합니다. 재시작 후 handoff의 ticket ID로 재개할 수 있습니다.
-
-첫 ticket에는 Orca, 새 worker session, 프로젝트 설정이 필요 없습니다. 시작 전에 session model을 선택하세요. [진행 확인과 session 복구](docs/companion-cli.md).
-
-## 2found와 다음 단계로
-
-제품에 더 필요한 것이 생기면 다음 작업에 맞는 도구를 선택하세요:
-
-| 다음 단계 | 살펴보기 |
-|-----------|----------|
-| 반복 업무를 작은 에이전트 팀에 맡기기 | [**Soot**](https://trysoot.com), powered by **2agent** — 방문자 응대, 정보 출처 모니터링, 글쓰기, 후속 연락을 일정에 맞춰 처리하고, 사람이 필요할 때만 묻습니다. |
-| 만든 제품 배포 | [**2server**](https://github.com/2found/2server) — 직접 소유한 인프라에서 앱을 배포하고 운영하세요. |
-| 고객이 제품을 발견하게 하기 | [**2market**](https://2found.dev/#2market) — 제품 맥락, 콘텐츠, 채널을 하나의 흐름으로 연결하는 개발 중인 마케팅 작업 공간. |
-
-제품 개발은 2build로 시작하고, 필요할 때 이 제품들을 살펴보세요.
-
-## 작업 내용으로 선택
-
-`/bbs:autopilot`은 하나의 작업(bug 수정, 기능, 하루 종일 걸리는 긴 변경)을 하나의 session에서 plan, review, QA까지 진행합니다. 여기서 시작하세요. 긴 session 하나가 context를 따뜻하게 유지하고 token을 가장 적게 씁니다. 프로젝트 전체를 `/bbs:team`에 맡기는 것은 session 하나로는 얻을 수 없는 것이 필요할 때만입니다([아래](#team)). 특정 작업에는 skill을 직접 호출하세요.
-
-직접 입력하는 명령은 단계마다 하나입니다: `setup-project`, `design-ui`, `autopilot` 또는 `team`, `release`, `marketing-video`. 나머지 skill은 Autopilot과 Team이 실행합니다. [skill 목록](docs/skills.md)에 단계별로 정리되어 있습니다.
+실제 사례: 2found의 제품 2novel은 대량 취소가 한 번 있은 뒤 약 4분 동안 멈췄습니다. `/bbs:perf-audit`가 찾은 원인은 환불 코드였고, 앱 자체는 CPU 코어 하나의 약 1%만 쓰고 있었습니다. 고친 뒤 멈춤은 약 15초로 줄었고 서버를 키우지 않았습니다. 다시 측정하면서 다음 원인도 찾았습니다. [사례 읽기](docs/performance-and-architecture.md#a-real-case)(영어)
 
 <a id="foreman-설정"></a>
 <a id="foreman-여러-ticket으로-구성된-프로젝트"></a>
-
 <a id="team"></a>
 
-## Team: 프로젝트 전체를 맡는 프로덕트 팀
+## 프로젝트 전체 맡기기
 
-[Team](docs/team.md)은 고용한 프로덕트 팀처럼 일합니다. 여러분은 두 번만 만납니다:
+`/bbs:team`은 고용한 제품 팀처럼 일합니다. 두 번만 만나면 됩니다:
 
-1. **의뢰** — 요구사항을 전달하고, 팀이 다시 써 온 spec을 확인하고(질문은 한 번에 모아서, 그 뒤로는 없음), basic design을 승인합니다: 아키텍처, 제품 전체의 prototype, release phase.
-2. **인도** — 완성된 제품을 증거와 함께 검토한 뒤 release go를 주거나 피드백을 보냅니다. spec 범위 안의 피드백은 팀이 스스로 고쳐 다시 인도하며 추가 미팅은 없습니다. spec을 넘는 요청은 design 변경으로 돌아옵니다.
+1. **처음에** 무엇을 만들지 확인하고, 제품 전체의 프로토타입이 포함된 디자인을 승인합니다.
+2. **마지막에** 완성된 제품을 써 보고 공개를 승인하거나 바꿀 점을 말합니다.
 
-그 사이에 팀은 스스로 design, build, review, QA, integrate를 하고(phase마다 로컬 base에 커밋 하나) 여러분에게 아무것도 묻지 않습니다. worker는 커밋하지 않으며, Team에는 [Orca](https://www.onorca.dev)가 필요합니다. `/bbs:foreman`도 alias로 동작합니다.
+그 사이에는 팀이 단계별로 디자인, 개발, 리뷰, 테스트를 하며 당신을 거의 찾지 않습니다. Autopilot보다 비용이 더 들고 [Orca](https://www.onorca.dev)가 필요합니다. Autopilot으로 시작하고, 큰 프로젝트에서 손을 떼고 싶을 때 Team으로 옮기세요. [Team이 일하는 방식](docs/team.md)(영어)
 
-Autopilot보다 비용이 큽니다(lead session, design session, phase마다 integration session). 이유가 있을 때 쓰세요:
+## 알아 두면 좋은 점
 
-- **손을 떼고 싶을 때** — session을 조종하는 대신 두 번만 관여하고, 마지막에 review를 마친 release 가능한 제품을 받습니다.
-- **phase별 release** — design 승인 때 허용한 단계적 프로덕션 release. 마지막에 큰 변경 하나를 내는 대신.
-- **독립 검증** — 새 session이 각 phase를 review하고 QA합니다. Autopilot은 코드를 쓴 session이 직접 review합니다.
-- **분리된 부분의 병렬 작업** — 고정된 contract로 이어진 별도 service나 repo를, 대기 시간이 중요할 때 병렬로 진행합니다.
+- **결정은 당신이 합니다.** Autopilot은 기능을 commit하거나 push하거나 배포하지 않습니다. 유일한 commit은 새 프로젝트의 첫 뼈대입니다.
+- **막히면 알려 줍니다.** 비밀번호, 브라우저, 테스트가 없으면 완료가 아니라 막힘으로 보고합니다.
+- **사용 기록은 당신 컴퓨터에 남습니다.** 2build의 실행 기록은 `~/.babysit/`에만 저장됩니다. 코드는 agent가 원래 쓰는 model 제공사로 전송됩니다.
+- **간단한 질문이나 한 줄 수정**은 agent에게 바로 물어보세요. 2build가 필요 없습니다.
 
-어느 것도 해당하지 않으면 하루 종일 걸리는 작업이라도 Autopilot 한 번이 더 빠르고 저렴합니다.
+## 2found의 다른 도구
 
-<details>
-<summary>CLI 및 설정 세부 정보</summary>
-
-## Skill과 CLI
-
-Skill은 agent용 workflow이고 `bbs`는 이를 지원하는 CLI입니다. `/bbs:team`은 프로덕트 팀을 실행하며, `bbs team`(alias `bbs foreman`)은 model 정책 조회, 영구 lead 기록, phase(`seal`, `integrate`, `land`, `release`), 다음 단계 제안, 보고서를 관리하고, `bbs contract`는 병렬 ticket이 의존하는 인터페이스 계약을 관리합니다. `/bbs:autopilot`은 단일 ticket workflow를 실행하며, `bbs autopilot`은 checkpoint와 상태 관리 도구를 제공합니다. `bbs ticket`은 ticket 식별, DAG 관계, 증거, 테스트 환경 lease, seal된 작업 가져오기를 관리합니다.
-
-자주 쓰는 CLI 명령:
-
-```bash
-bbs dashboard
-bbs team report <parent-ticket>
-bbs team next <parent-ticket>
-bbs ticket dag <parent-ticket>
-bbs autopilot snapshot --json
-bbs autopilot recover --json
-```
-
-`snapshot`은 ticket의 기준 상태와 gate 증거를 읽습니다. `recover`는 작업을 재개할 수 있도록 분량이 제한된 산출물 발췌를 추가합니다.
-
-사용법은 `bbs <subcommand> --help`로 확인하세요. 자세한 내용은 [지원 CLI](docs/companion-cli.md), [git flow](.claude/skills/references/git-flow.md), [운영](docs/operations.md)을 참고하세요.
-
-## 시맨틱 결정
-
-`semantic-decision`은 작업 규모, 복잡도, 라우팅, 테스트 영향, 리뷰 판단을 명시적이고 재사용 가능한 skill 단계로 만듭니다. 현재 LLM이 세션 안에서 판단하고, 명령 하나 `bbs semantic-decision --kind <kind> --input request.json --llm-answers answers.json`이 검증해 기록합니다. 별도 설정이나 추가 model 프로세스가 필요 없습니다. [skill](.claude/skills/semantic-decision/SKILL.md)과 [계약](.claude/skills/references/semantic-decision.md)을 참고하세요. 사람 검토 동작은 [dashboard 컨트롤이 없는 설정](docs/operations.md#settings-without-a-dashboard-control)을 참고하세요.
-
-</details>
+| 다음 할 일 | 도구 |
+|------------|------|
+| 내 서버에 앱 올리기 | [**2server**](https://github.com/2found/2server) |
+| 매일 하는 일을 작은 agent 팀에 맡기기 | [**Soot**](https://trysoot.com) |
+| 고객이 제품을 찾게 하기 | [**2market**](https://2found.dev/#2market), 개발 중 |
 
 ## 문서(영어)
 
-[설치 및 문제 해결](docs/install.md) · [Skill 선택](docs/skills.md) · [진행 확인](docs/companion-cli.md) · [프로젝트 조정](docs/team.md) · [성능 측정](docs/performance-and-architecture.md) · [2found.dev 문서와 블로그](https://2found.dev/tools/2build/)
+[설치와 문제 해결](docs/install.md) · [모든 명령](docs/skills.md) · [진행 상황 보기](docs/companion-cli.md) · [Team](docs/team.md) · [속도와 구조](docs/performance-and-architecture.md) · [설정](docs/operations.md) · [2found.dev의 전체 문서](https://2found.dev/docs/2build/)
 
-Coding agent는 [llms.txt](llms.txt)에서 Markdown 안내와 runtime 규약을 바로 참조할 수 있습니다.
+coding agent는 [llms.txt](llms.txt)부터 읽으면 됩니다.
 
-## 저장소 구조
+<details>
+<summary>개발자용: 2build의 구성</summary>
 
-- `bbs` — 여러 명령을 처리하는 바이너리입니다. Build 결과는 gitignore 대상이며, `go build -o bbs ./cmd/bbs`로 만듭니다. Hook은 컴파일된 하위 명령인 `bbs hooks <name>`입니다.
-- `.claude/skills/` — agent skill과 workflow 참고 자료.
-- `internal/` — Go CLI와 서비스.
-- `web/` — dashboard SPA. 릴리스 build에 포함됩니다.
-- `tests/`, `docs/` — 검증 모음과 사용자 문서.
+2build는 두 부분입니다. **skills**는 agent가 따르는 작업 흐름이고, **`bbs`**는 계획, 진행 상황, 증거를 디스크에 저장하는 명령줄 도구입니다.
 
-## 텔레메트리
+```bash
+bbs dashboard                    # 브라우저에서 진행 상황 보기
+bbs update                       # 도구와 skills 업데이트
+bbs autopilot snapshot --json    # 현재 ticket: 상태, 모드, 증거
+bbs autopilot recover --json     # 위 내용에 재개용 발췌 추가
+bbs team next <parent-ticket>    # 프로젝트에 다음으로 필요한 일
+```
 
-Skill 사용 기록은 로컬 `~/.babysit/analytics/` 아래에 JSONL 형식으로 저장됩니다. 텔레메트리는 무인 실행의 주요 피드백 채널입니다.
+사용법은 `bbs <command> --help`, [bbs 참고 문서](docs/companion-cli.md), [git flow](.claude/skills/references/git-flow.md)를 보세요.
+
+- `.claude/skills/`: skills와 작업 흐름 자료.
+- `cmd/`, `internal/`: `bbs`의 Go 소스. hook(`bbs hooks <name>`)도 포함합니다. 빌드는 `go build -o bbs ./cmd/bbs`.
+- `web/`: dashboard. 릴리스 빌드에 포함됩니다.
+- `tests/`, `docs/`: 테스트와 문서.
+
+작업 크기나 테스트 영향 같은 판단은 기록이 남는 명시적 단계입니다: [semantic-decision](.claude/skills/references/semantic-decision.md). 실행 기록은 `~/.babysit/analytics/`에 JSONL로 남습니다.
+
+</details>
+
+2build의 예전 이름은 babysit입니다. `bbs` 명령, `bbs:` skills, `.babysit` 폴더는 이름을 그대로 두어 이전 설치도 계속 작동합니다. [브랜드와 이름](BRANDING.md)(영어)을 참고하세요.
 
 ## 라이선스
 
-MIT.
+MIT. [LICENSE](LICENSE)를 참고하세요.

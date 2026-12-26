@@ -2,45 +2,48 @@
 
 English | [Tiếng Việt](README.vi.md) | [中文](README.zh.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-![2build — product engineering, from a plan to a verified handoff. Concept illustration.](docs/assets/2build-banner.jpg)
+![2build: product engineering, from a plan to a verified handoff. Concept illustration.](docs/assets/2build-banner.jpg)
 
 <img src="assets/2build-mascot-transparent.png" alt="2build mascot: an orange builder with a hardhat and a checked building block." width="128" height="128" align="right">
 
-**Review the prototype. Let Autopilot do the rest.**
+**Your coding agent can write the code. 2build has it finish the job.**
 
-**[Start with Autopilot](#install) · [Read the docs](https://2found.dev/docs/2build/) · [Blog](https://2found.dev/blog/)**
+Say what you want in one sentence and check the prototype. Your agent writes the code, reviews it, fixes what it finds and tests the result. You get back something you can try, with a record of what was checked.
 
-2build helps your coding agent finish a feature. Give it a requirement, review the UI prototype, then let **Autopilot** write code, check it and fix issues.
+**[Start with one prompt](#install) · [Docs](https://2found.dev/docs/2build/) · [Blog](https://2found.dev/blog/)**
 
-For a small UI task, aim to see a prototype in **~5 minutes**; timing depends on the task, model and project.
+Open source (MIT). Works with **Claude Code, Codex, Antigravity, OMP, Grok** and any coding agent that supports Claude Code skills.
 
-- **Quality:** code is reviewed, tested and fixed before handoff.
-- **Productivity:** the agent handles each step without constant reminders.
-- **Efficiency:** adjust the prototype early to reduce rework.
+## What changes for you
 
-Works with **Claude Code, Codex, Antigravity, OMP and Grok**, and any coding agent that supports Claude Code skills.
-
-A 2found product. Previously named babysit; the `bbs` CLI, `bbs:` skills and existing `.babysit` state remain compatible. See [branding and naming](BRANDING.md).
+| Today | With 2build |
+|-------|-------------|
+| You keep reminding the agent to test, review and fix. | It goes through those steps on its own. |
+| You find out it misunderstood after the code is written. | You click a prototype and correct it first. |
+| "Done" means the agent says so. | Done comes with the checks that ran. If one could not run, you are told which and why. |
+| A restart loses the thread. | The plan and progress are saved. It picks up where it stopped. |
 
 <a id="install"></a>
+<a id="install-with-one-prompt"></a>
 
-## Install with one prompt
+## Start with one prompt
 
-Paste this into your coding agent with terminal access:
+Paste this into your coding agent:
 
 ```text
-Install 2build for the coding agent I am using. Follow
-https://raw.githubusercontent.com/2found/2build/main/docs/install.md. Detect my OS and
-current agent, reuse a working bbs installation or install the CLI, then install the
-skill pack for this agent only. Verify bbs --version and the installed skills; report
-any missing prerequisite instead of claiming success. Tell me whether I need to restart
-and give me the exact Autopilot invocation for my agent to run my first small task.
+Install 2build for the coding agent I am using, following
+https://raw.githubusercontent.com/2found/2build/main/docs/install.md.
+Check that both the bbs command and the skills work. If something is missing,
+tell me what it is instead of saying it worked. Then tell me whether to restart
+and exactly what to type for my first task.
 ```
 
-You need a supported coding agent and its existing model access. Claude Code and Codex also need their CLI on PATH. 2build has no separate model account to configure; your agent's normal usage charges apply. **Orca is only required for Team.** See [installation and troubleshooting](docs/install.md).
+You keep the agent and the plan you already have; 2build needs no account of its own. Your agent's normal usage charges still apply.
 
 <details>
-<summary>Prefer terminal commands? Homebrew on macOS or Linux</summary>
+<summary>Prefer to run the commands yourself?</summary>
+
+On macOS or Linux with Homebrew:
 
 ```bash
 brew tap 2found/2build https://github.com/2found/2build
@@ -48,148 +51,136 @@ brew install 2found/2build/bbs
 bbs install
 ```
 
-`bbs install` auto-detects Claude Code, Codex, Antigravity and OMP. For Grok and other compatible agents, follow the [skill installation guide](docs/install.md#grok-and-other-compatible-agents). Use `bbs install claude`, `bbs install codex`, `bbs install antigravity`, or `bbs install omp` to select one. Restart that agent after installation. Without Homebrew, use a [release archive](docs/install.md#release-archives-macos-or-linux); on Windows, use WSL.
+Restart your agent afterwards. [Grok and other agents](docs/install.md#grok-and-other-compatible-agents), [no Homebrew](docs/install.md#release-archives-macos-or-linux) and Windows (through WSL) are in the [install guide](docs/install.md).
 
 </details>
 
-## Start a new project
+<a id="autopilot-one-ticket"></a>
+<a id="try-your-first-ticket"></a>
 
-Nothing built yet? Open an empty folder in your agent and give it the idea (or none, and it asks):
+## Your first task
+
+Open your project in the agent and type what you want, in your own words:
+
+```text
+/bbs:autopilot "Let customers save a search and run it again later"
+```
+
+1. **You see it first.** The agent shows its plan and, for anything with a screen, a prototype you can click. For a small screen the aim is about five minutes; it depends on the task and the model.
+2. **You say yes, or what to change.** Nothing is built until you approve.
+3. **It does the rest.** It writes the code, reviews it, fixes it and tests it.
+4. **You try the result.** The change is in your project, not yet committed, so you decide whether to keep it. Nothing is pushed or put online.
+
+Pick something small for the first run, in a project that has tests or another way to check the result.
+
+<details>
+<summary>In Codex, OMP and other agents</summary>
+
+| Agent | Type |
+|-------|------|
+| Claude Code, Grok | `/bbs:autopilot "…"` |
+| Codex | `$bbs:autopilot "…"` |
+| OMP | `/autopilot "…"` |
+| Antigravity and others | Ask it to use the installed `autopilot` skill for your task |
+
+Useful options: `--stop-after=plan` stops once the plan is ready. `--auto` asks nothing: the agent approves its own plan and works until the task is done or blocked. After a restart, give it the ticket ID from its last message to continue.
+
+</details>
+
+<a id="start-a-new-project"></a>
+
+## Only have an idea?
+
+Open an empty folder and type the idea. Leave it out and the agent asks about you, then offers three.
 
 ```text
 /bbs:autopilot "A booking page for my yoga studio"
 ```
 
-Autopilot asks at most three questions and shows a clickable prototype. After that, type `/bbs:autopilot` with nothing after it and it does the next step:
+You answer three questions at most and get a prototype you can click. After that, `/bbs:autopilot` with nothing after it always does the next step:
 
-1. **Show it to people.** It makes a page search engines can read with the prototype on it, two posts and a ready `/bbs:marketing-video` command. The page goes online only with your yes, and you do the posting.
-2. **Read the reactions.** Give it the numbers and comments. It compares them with the rule set before you published and recommends build, change or stop.
-3. **Build the product.** It scaffolds the services from the starters below, prepares the local setup and the deploy configuration, runs review and QA, makes one skeleton commit and writes `docs/BACKLOG.md`. Each further `/bbs:autopilot` builds the next feature on that list.
+1. **Show it to people.** The agent makes a page with the prototype on it, two posts and a ready command for a short video. The page goes online only when you say yes, and you do the posting.
+2. **Learn from them.** Bring back the numbers and comments. The agent compares them with the target set before you posted and recommends build, change or stop.
+3. **Build it.** The agent sets up the real product from tested [starters](docs/starters.md), then adds one feature each time you run it.
+4. **Go live.** `/bbs:release` puts it online. It tells you what it will create and what that costs first.
 
-You can skip the market round and build at once. Run `/bbs:release` when you are ready to go live; the first release is where a server and a domain are set up, with your yes.
+In a hurry? Choose to build right after the prototype.
 
-[**2build starters**](https://github.com/2found/2build-starters) provides versioned
-project templates with an agent harness, architecture guidance, tests and local QA.
-The first template is `hono-bun`: a Bun/Hono API with TypeScript and Zod.
+## What do you need today?
 
-The workflow above runs `bbs bootstrap` for each service. `bbs bootstrap` and `bbs starter check` are available in CLI 1.95.0+. The stable
-starter is ready to download directly from GitHub. Follow the
-[starter quick start](docs/starters.md) for commands and prerequisites.
+| You want to | Type |
+|-------------|------|
+| Add a feature or fix a bug | `/bbs:autopilot "<what you want>"` |
+| Try out a screen before building it | `/bbs:design-ui "<the screen>"` |
+| Find out why the app is slow | `/bbs:perf-audit` |
+| Put it online | `/bbs:release` |
+| Make a short marketing video | `/bbs:marketing-video "<the goal>"` |
+| Hand over a whole project | `/bbs:team "<the project>"` |
 
-<a id="autopilot-one-ticket"></a>
+[All commands](docs/skills.md)
 
-## Try your first ticket
-
-1. Restart your agent, open an existing Git repo and choose a small bug or feature with a clear success check. Autopilot works on your current checkout and leaves its changes uncommitted (a new project's skeleton commit is the one exception); create your preferred branch first if you want isolation.
-2. Invoke the **skill in agent chat**, replacing the example with your task:
-
-   | Agent | Example |
-   |-------|---------|
-   | Claude Code | `/bbs:autopilot "Add a saved-search screen. Show a prototype first, then implement, review and QA."` |
-   | Codex | `$bbs:autopilot "Add a saved-search screen. Show a prototype first, then implement, review and QA."` |
-   | OMP | `/autopilot "Add a saved-search screen. Show a prototype first, then implement, review and QA."` |
-   | Grok | `/bbs:autopilot "Add a saved-search screen. Show a prototype first, then implement, review and QA."` |
-   | Antigravity / other compatible agents | Ask it to use the installed `autopilot` skill for your task. |
-
-3. Review the plan and, for UI work, open the prototype. Autopilot then asks whether to build: approve, or say what to change in the layout, flow or scope, and it revises and asks again. Once approved it builds in the same session. To stop at this checkpoint instead, include `--stop-after=plan` in your first request, then follow the resume instruction in its handoff. To run unattended, add `--auto` (for example `/bbs:autopilot --auto "…"`): Autopilot reviews its own plan, asks nothing, sets its own goal when the agent lets it, and otherwise keeps working in the same session until the ticket is done or blocked.
-4. Let Autopilot implement, review, fix, test and run QA. When the ticket passes its completion gates it leaves the verified change uncommitted in your checkout, with evidence, for you to commit or hand to `create-pr`; a blocked run names the missing input. After a restart, give it the ticket ID from the handoff to resume.
-
-No Orca, new worker session or project configuration is needed for this first ticket. You choose the session's model before starting. [Inspect progress and recover a session](docs/companion-cli.md).
-
-## Keep building with 2found
-
-When your product needs more, choose the tool for the next job:
-
-| Your next step | Explore |
-|----------------|---------|
-| Give recurring work to a small team of agents | [**Soot**](https://trysoot.com), powered by **2agent** — Soots answer visitors, watch sources, write and follow up on schedule, and ask you only when a person is needed. |
-| Deploy what you built | [**2server**](https://github.com/2found/2server) — deploy and operate apps on infrastructure you own. |
-| Help customers discover your product | [**2market**](https://2found.dev/#2market) — a marketing workspace in development, bringing product context, content and channels into one flow. |
-
-Start with 2build for the engineering work; explore these products when the need comes up.
-
-## Pick the work
-
-`/bbs:autopilot` carries one piece of work — a bug fix, a feature, or a large change — through plan, review and QA in one session. Start there: one session keeps its context warm and spends the fewest tokens. Hand a whole project to `/bbs:team` only when you want what a single session cannot give ([below](#team)). For a focused job, invoke a skill directly.
-
-You type a handful of commands, one per step: `setup-project`, `design-ui`, `autopilot` or `team`, `release`, and `marketing-video`. Autopilot and Team run the other skills for you. The [skill index](docs/skills.md) lists them by step.
+One real case: 2novel, one of our own products, froze for about four minutes after one large cancellation. `/bbs:perf-audit` traced it to the refund code; the app itself was using about 1% of one CPU core. The fix brought the freeze down to about 15 seconds without a bigger server, and the re-check found the next cause. [Read the case](docs/performance-and-architecture.md#a-real-case).
 
 <a id="configure-foreman"></a>
 <a id="foreman-multi-ticket-projects"></a>
-
 <a id="team"></a>
 
-## Team: a product team for a whole project
+## Hand over a whole project
 
-[Team](docs/team.md) works like a product team you hire. You meet it twice:
+`/bbs:team` works like a product team you hire. You meet it twice:
 
-1. **Brief** — you give the requirement, confirm the spec it writes back (one batch of questions, then none), and approve its basic design: architecture, a prototype of the whole product, and the release phases.
-2. **Handover** — you review the finished product with its evidence, then give the release go or send feedback. In-scope feedback is fixed and handed over again without another meeting; a request beyond the spec comes back as a design change.
+1. **At the start** you confirm what it will build and approve the design, with a prototype of the whole product.
+2. **At the end** you try the finished product and say release, or say what to change.
 
-Between those, the team designs, builds, reviews, QAs and integrates on its own, one commit per phase on your local base, and asks you nothing. Workers never commit, and Team needs [Orca](https://www.onorca.dev). `/bbs:foreman` still works as an alias.
+In between it designs, builds, reviews and tests in phases, and almost never needs you. It costs more than Autopilot and needs [Orca](https://www.onorca.dev), so start with Autopilot and move up when you want to step away from a large project. [How Team works](docs/team.md)
 
-It costs more than Autopilot — a lead session, a design session and an integration session per phase — so use it for a reason:
+## Good to know
 
-- **You want to step away** — two touchpoints instead of steering a session, and a reviewed, releasable product at the end.
-- **Phased releases** — production increments you allow at design time, instead of one large change at the end.
-- **Independent verification** — a fresh session reviews and QAs each phase; Autopilot reviews in the session that wrote the code.
-- **Parallel work on disjoint parts** — separate services or repos joined by a frozen contract, when wall time matters.
+- **You stay in charge.** Autopilot does not commit your features, push or deploy. The one commit it makes is the first skeleton of a brand-new project.
+- **It tells you when it is stuck.** A missing password, browser or test is reported as a blocker, not counted as done.
+- **Your usage data stays with you.** 2build records its runs on your computer only, under `~/.babysit/`. Your code goes to the model provider your agent already uses.
+- **For a quick question or a one-line edit,** just ask your agent. You do not need 2build for that.
 
-Without one of these, a single Autopilot run is faster and cheaper.
+## More from 2found
 
-<details>
-<summary>CLI and configuration details</summary>
-
-## Skills and CLI
-
-Skills are the agent-facing workflows; `bbs` is the companion CLI they use. `/bbs:team` runs the product team; `bbs team` (alias `bbs foreman`) manages model policy lookups, durable lead records, phases (`integrate`, `land`, `release`), suggested next steps, and reports; `bbs contract` manages the interface contracts parallel tickets build against. `/bbs:autopilot` runs the one-ticket workflow; `bbs autopilot` exposes its checkpoint and state helpers. `bbs ticket` owns ticket identity, DAG relations, evidence, test-surface leases, and adopting finished tickets' work.
-
-Useful CLI entry points:
-
-```bash
-bbs dashboard
-bbs team report <parent-ticket>
-bbs team next <parent-ticket>
-bbs ticket dag <parent-ticket>
-bbs autopilot snapshot --json
-bbs autopilot recover --json
-```
-
-`snapshot` reads canonical ticket state and gate evidence; `recover` adds bounded artifact excerpts for resuming work.
-
-Run `bbs <subcommand> --help` for usage. More detail: [companion CLI](docs/companion-cli.md), [git flow](.claude/skills/references/git-flow.md), and [operations](docs/operations.md).
-
-## Semantic decisions
-
-`semantic-decision` makes task sizing, complexity, routing, test impact and review
-judgments an explicit reusable skill step. The current LLM judges in-session and
-one call, `bbs semantic-decision --kind <kind> --input request.json --llm-answers answers.json`,
-validates and records it; no configuration or extra model process is needed. See
-the [skill](.claude/skills/semantic-decision/SKILL.md), the
-[contract](.claude/skills/references/semantic-decision.md) and
-[settings without a dashboard control](docs/operations.md#settings-without-a-dashboard-control)
-for human-review behavior.
-
-</details>
+| Next | Tool |
+|------|------|
+| Put your app on a server you own | [**2server**](https://github.com/2found/2server) |
+| Give the daily work to a small team of agents | [**Soot**](https://trysoot.com) |
+| Help customers find your product | [**2market**](https://2found.dev/#2market), in development |
 
 ## Documentation
 
-[Install and troubleshoot](docs/install.md) · [Choose a skill](docs/skills.md) · [Inspect progress](docs/companion-cli.md) · [Coordinate a project](docs/team.md) · [Check performance](docs/performance-and-architecture.md) · [Docs and blog on 2found.dev](https://2found.dev/tools/2build/)
+[Install and fix problems](docs/install.md) · [All commands](docs/skills.md) · [Follow progress](docs/companion-cli.md) · [Team](docs/team.md) · [Speed and architecture](docs/performance-and-architecture.md) · [Settings](docs/operations.md) · [Everything on 2found.dev](https://2found.dev/docs/2build/)
 
-For coding agents, [llms.txt](llms.txt) links directly to the Markdown guides and runtime contracts.
+Coding agents can start from [llms.txt](llms.txt).
 
-## Repository layout
+<details>
+<summary>For developers: how it is put together</summary>
 
-- `bbs` — the multicall binary (gitignored build output; `go build -o bbs ./cmd/bbs`). Hooks are compiled subcommands, `bbs hooks <name>`.
-- `.claude/skills/` — agent skills and workflow references.
-- `internal/` — Go CLI and services.
-- `web/` — dashboard SPA, embedded in release builds.
-- `tests/`, `docs/` — verification suites and user documentation.
+2build has two parts: **skills**, the workflows your agent follows, and **`bbs`**, a companion command-line tool that keeps plans, progress and evidence on disk.
 
-## Telemetry
+```bash
+bbs dashboard                    # see progress in the browser
+bbs update                       # update the tool and the skills
+bbs autopilot snapshot --json    # the current ticket: state, mode and evidence
+bbs autopilot recover --json     # the same, plus excerpts for resuming work
+bbs team next <parent-ticket>    # what a project needs next
+```
 
-Skill usage is recorded locally as JSONL under `~/.babysit/analytics/`; telemetry is the primary feedback channel for unattended runs.
+Run `bbs <command> --help` for usage, or read the [bbs reference](docs/companion-cli.md) and the [git flow](.claude/skills/references/git-flow.md).
+
+- `.claude/skills/`: skills and workflow references.
+- `cmd/`, `internal/`: the Go source of `bbs`, including the hooks (`bbs hooks <name>`). Build with `go build -o bbs ./cmd/bbs`.
+- `web/`: the dashboard, embedded in release builds.
+- `tests/`, `docs/`: test suites and documentation.
+
+Judgments such as task size or test impact are explicit, recorded steps: see [semantic-decision](.claude/skills/references/semantic-decision.md). Runs are logged as JSONL in `~/.babysit/analytics/`.
+
+</details>
+
+2build was called babysit. The `bbs` command, the `bbs:` skills and `.babysit` folders keep their names, so older installs keep working. See [names and branding](BRANDING.md).
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

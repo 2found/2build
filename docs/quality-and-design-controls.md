@@ -1,4 +1,6 @@
-# Quality and design controls
+# How reviews and designs are kept honest
+
+A design record for people who maintain 2build: four ideas for making reviews, tests and design decisions harder to fool, and which of them were adopted. To use 2build you do not need this page.
 
 Status: decided 2026-10-29; partly implemented in 1.115.0.
 

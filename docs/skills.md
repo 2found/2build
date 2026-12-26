@@ -1,147 +1,91 @@
-# Skill index
+# Commands
 
-You type a handful of commands, one per step of the 2found loop. Autopilot and
-Team run the other skills for you as steps of their work.
+Say what you want and pick the line that matches. You only need the first table; the agent runs the rest by itself.
+
+Typed as `/bbs:<name>` in Claude Code and Grok, `$bbs:<name>` in Codex and `/<name>` in OMP.
 
 ## Commands you type
 
-| Step | Command | Stops at |
-|------|---------|----------|
-| Prototype an idea | `/bbs:autopilot "<idea>"` in an empty folder (or no idea: it asks, then offers three) | A clickable prototype you approve, after at most three questions. Nothing is installed or committed |
-| Show it to people | `/bbs:autopilot` (or `/bbs:autopilot market`) | A page search engines can read with the prototype on it, two posts and a filled-in video command. It goes online only on your yes; you post |
-| Read the reactions | `/bbs:autopilot market "<numbers and comments>"` | One recommendation against the rule set beforehand: build, change or stop. You decide |
-| Set up the real product | `/bbs:autopilot` | A runnable repository: services scaffolded from [starters](starters.md), local setup, release documents, the 2build harness and `docs/BACKLOG.md` of paste-ready `/bbs:autopilot` lines. One skeleton commit; nothing is provisioned or deployed |
-| Do the next step | `/bbs:autopilot` with nothing after it | Whatever the project's files say comes next, down to the next backlog item ([order](../.claude/skills/autopilot/references/next-step.md)) |
-| Connect a project | `/bbs:setup-project`, then `/bbs:harness-audit` | 2build config, QA target and project docs; AGENTS.md checked against the code |
-| Prototype a screen of an existing product | `/bbs:design-ui "<screens>"` | A clickable prototype for you to approve |
-| Build one ticket | `/bbs:autopilot "<requirement>"` — feature or bug fix (auto-selects build/implement/child/verify) | QA-verified change, left uncommitted |
-| Build a whole project | `/bbs:team "<project>"` — an autonomous product team on Orca: you confirm the spec and approve the basic design, then review the handover | A reviewed product, one commit per phase with cumulative QA, released on your go at handover; in-scope feedback fixed by the team |
-| Check performance | `/bbs:perf-audit "<feature>"`, or no target for the whole system | A report in two parts: the owner part first (what people feel in seconds, why, numbered recommendations with cost, risk and the command to paste), technical detail below a divider ([guide](performance-and-architecture.md)) |
-| Release | `/bbs:release` (`--local`, `--dry-run`, `--prepare`, `--resume <tag>`) | Verified distribution, deploy and hypercare |
-| Market video | `/bbs:marketing-video "<goal>"` | Per-platform video files (TikTok, YouTube, Reels, X, LinkedIn) from a script a simulated panel could retell; you read the script, then post them yourself |
+### Build something
 
-Autopilot has three built-in workflows: `builder` for one ticket, `new`, which
-autopilot picks in a folder with no project (or `/bbs:autopilot new "<idea>"`),
-and `market`, which shows an approved prototype to people before the build.
-There is no separate command for them. A project may add its own under
-`.claude/workflows/`. Every stop a person reads follows
-[owner language](../.claude/skills/references/owner-language.md): what happened,
-where to look, the command to paste.
+| You want to | Type | You get |
+|-------------|------|---------|
+| Add a feature or fix a bug | `/bbs:autopilot "<what you want>"` | A plan or prototype to approve, then a tested change in your project, not yet committed |
+| Turn an idea into something you can click | `/bbs:autopilot "<idea>"` in an empty folder | A prototype, after three questions at most. No idea? Leave it out and it offers three |
+| Do whatever comes next | `/bbs:autopilot` | The project's next step, worked out from its files ([order](../.claude/skills/autopilot/references/next-step.md)) |
+| Try a screen before building it | `/bbs:design-ui "<screens>"` | A prototype you can click and approve |
+| Hand over a whole project | `/bbs:team "<project>"` | A finished product to review, released when you say so ([how it works](team.md)) |
 
-`humanizer-vi` edits Vietnamese prose (scripts, captions, docs, EN → VI
-translations) for AI and translationese tells; it is the Vietnamese edition of
-[blader/humanizer](https://github.com/blader/humanizer) and needs no `bbs`.
-The agent picks it up when it writes or reviews Vietnamese, or type
-`/bbs:humanizer-vi`.
+### Show it to people
 
-`marketing-video`, `agent-first-docs` and `niche-audit` belong to the market
-step of the loop, not to product engineering. When 2market ships they move to
-its namespace and keep a `bbs:` alias.
+| You want to | Type | You get |
+|-------------|------|---------|
+| Test the idea before building it | `/bbs:autopilot market` | A page with the prototype on it, two posts and a ready video command. It goes online only when you say yes; you do the posting |
+| Decide from the reactions | `/bbs:autopilot market "<numbers and comments>"` | One recommendation: build, change or stop |
+| Make a short video | `/bbs:marketing-video "<goal>"` | Video files for TikTok, YouTube, Reels, X or LinkedIn. You read the script first and post them yourself |
+| Find something worth selling | `/bbs:niche-audit find` or `audit <niche>` | A GO, WATCH or DROP answer with sources, and the cheapest test to run first |
 
-### From an audit to a release
+### Make it better and put it online
 
-Each step leaves files the next one reads, so any of them can start in a fresh
-session.
+| You want to | Type | You get |
+|-------------|------|---------|
+| Know why it is slow | `/bbs:perf-audit "<feature>"`, or nothing after it for the whole system | What people feel, why, and fixes from the cheapest up ([guide](performance-and-architecture.md)) |
+| Find broken or confusing screens | `/bbs:ui-audit` | A ranked list of what to fix in the running app |
+| Plan for growth | `/bbs:architect` | How the system is built today, and what to change next and when |
+| Put it online | `/bbs:release` | A checked release, watched after it goes live |
+| Set up 2build in a project you already have | `/bbs:setup-project`, then `/bbs:harness-audit` | The project's settings and docs, checked against the code |
+
+For Vietnamese text, `/bbs:humanizer-vi` removes the machine-translated feel. The agent also uses it on its own when it writes Vietnamese. It is the Vietnamese edition of [blader/humanizer](https://github.com/blader/humanizer).
+
+## From a list of problems to a release
+
+An audit gives you a list. These steps turn it into fixes. Each one leaves files the next one reads, so you can stop and come back in a new session.
 
 | Step | Command | Leaves |
 |------|---------|--------|
 | Find work | `/bbs:ui-audit`, `/bbs:perf-audit`, `/bbs:harness-audit`, `/bbs:architect`, `/bbs:telemetry-review` | A ranked report and, for three fixes or more, `tickets.yaml` ([format](../.claude/skills/references/findings-to-tickets.md)) |
-| File it | `bbs ticket import tickets.yaml` (the audit runs it) | Backlog tickets with acceptance criteria; importing again adds nothing |
-| Build one | `/bbs:autopilot <id>` | A reviewed, QA-verified change, uncommitted |
-| Build many | `/bbs:team "backlog: <id> <id> …"` | You approve the list once; one worktree per ticket, one commit per phase on local base, reviewed and QA'd |
-| Release | your go at Team's handover, or `/bbs:release` | Deploy and hypercare |
+| File it | `bbs ticket import tickets.yaml` (the audit runs it) | Tickets with acceptance criteria; importing again adds nothing |
+| Fix one | `/bbs:autopilot <id>` | A reviewed, tested change, not yet committed |
+| Fix many | `/bbs:team "backlog: <id> <id> …"` | You approve the list once; the team works on the tickets side by side and commits once per phase |
+| Release | your go when Team hands over, or `/bbs:release` | The release, and a check after it is live |
 
-Several autopilot sessions editing one checkout have to coordinate by hand, and
-every message between them re-reads both contexts. For parallel work use Team,
-or give each session its own worktree
-(`bbs ticket ensure --ticket <id> --mode=worktree`).
+Use Team for parallel work. Several Autopilot sessions in one folder get in each other's way; if you do want that, give each its own copy with `bbs ticket ensure --ticket <id> --mode=worktree`.
 
-### Roles → commands
+## Steps the agent runs for you
 
-The start guide names five kinds of work. They are roles you play, not
-commands; each maps to a command you already have.
+Autopilot and Team call these by themselves. Type one only when you want that single step.
 
-| Role | Work | Command |
-|------|------|---------|
-| Prototyper | Try a risky idea before building it | `/bbs:design-ui`; a throwaway code spike is a direct agent task |
-| Builder | A feature or bug fix through review and QA | `/bbs:autopilot` (`/bbs:team` for a phased project) |
-| Sweeper | Simplify without changing behaviour | Claude Code `/simplify`, or `/bbs:review-pr` |
-| Grower | Copy, conversion, a growth experiment | `/bbs:marketing-video`, `/bbs:agent-first-docs`; a copy or flow change goes through `/bbs:autopilot` |
-| Maintainer | Failures, security, dependencies | `/bbs:autopilot` (it investigates first); `/bbs:investigate` for root cause only; Claude Code `/security-review` |
+| You want only | Type |
+|---------------|------|
+| A plan, no code | `/bbs:plan-draft` |
+| The code for a small, clear change | `/bbs:implement` |
+| The cause of a bug | `/bbs:investigate` |
+| A code review | `/bbs:review-pr` |
+| A quick look in the browser | `/bbs:browse` |
+| A full test in the browser, with fixes | `/bbs:qa` |
+| Missing tests, weak tests or slow tests | `/bbs:test create`, `audit` or `optimize` |
+| A new measurement after a performance fix | `/bbs:perf-audit verify <report>` |
 
-## Steps the workflows run
+## Now and then
 
-Autopilot and Team call these on their own. Type one only for a focused job
-outside a workflow.
+The agent never starts these by itself, so type the command.
 
-| Need | Skill |
-|------|-------|
-| Plan without coding | `/bbs:plan-draft` |
-| Implement a scoped change | `/bbs:implement` |
-| Add missing behavioral coverage | `/bbs:test create` |
-| Audit weak, redundant or unrun tests | `/bbs:test audit` |
-| Measure and optimize test lanes | `/bbs:test optimize` |
-| Root-cause a bug | `/bbs:investigate` |
-| Baseline and verify a performance change | `/bbs:perf-audit` (`verify <report>`) |
-| Focused browser check | `/bbs:browse` |
-| Full test/fix browser loop | `/bbs:qa` |
-| Pre-landing code review | `/bbs:review-pr` |
+| You want to | Type |
+|-------------|------|
+| Open a pull request after you have looked at the change | `/bbs:create-pr` |
+| Get a stuck run moving | `/bbs:triage` |
+| See where your tokens go | `/bbs:token-audit` |
+| Learn from 2build's own run history | `/bbs:telemetry-review` |
+| Decide whether to use someone else's code | `/bbs:recon` |
+| Write docs or a page built around one prompt | `/bbs:agent-first-docs` |
+| Draw an image or cut one out on your computer | `/bbs:image-gen` |
 
-`semantic-decision` makes bounded judgments inside the workflows (judged by the
-current LLM). It sets `user-invocable: false`,
-so it is not in the `/` menu.
+## Notes for advanced use
 
-## Occasional commands
-
-These set `disable-model-invocation: true`: they are not in the model's skill
-listing, so the agent never picks them up on its own — type the command.
-
-| Need | Skill |
-|------|-------|
-| Create a pull request after human review | `/bbs:create-pr` |
-| Classify and unblock a stalled/BLOCKED run | `/bbs:triage` |
-| Turn 2build's own telemetry into ticket-ready findings | `/bbs:telemetry-review` |
-| Find where session tokens and background context go, rank savings | `/bbs:token-audit` |
-| Audit a running app's UI against the UI bar: broken or duplicated flows, complexity, text, component and loading drift, UI speed; inventory work flows | `/bbs:ui-audit` |
-| Map the current architecture and design the next generation: diagrams, headroom, a scaling roadmap with measured triggers; `new` designs the smallest system for a product with no code yet ([guide](performance-and-architecture.md)) | `/bbs:architect` |
-| Evaluate external code | `/bbs:recon` |
-| Docs, quick start or marketing page built around one agent prompt; agent-readable Markdown | `/bbs:agent-first-docs` |
-| Find or audit a small-business niche for a one-person company or a product owner: growing market, customer words, trend check, brand gap; GO/WATCH/DROP with every claim sourced and the cheapest test first | `/bbs:niche-audit` (`find [<seed>]`, `audit <niche>`) |
-| Draw an image or cut one out locally (Qwen Image, RMBG-1.4; no account); marketing-video's `mvf art` uses it | `/bbs:image-gen` |
-
-Renamed, old commands still work: `release-prd` → `release`,
-`analytics-review` → `telemetry-review`, `foreman` → `team`.
-
-## Skill boundary
-
-`release` reads the target repo's release profile (`RELEASE.md`,
-`.babysit/release.md`, or the linked inline instructions). Use
-`/bbs:release --local` when CI quota is exhausted: checks and builds run
-locally, required artifacts are published manually, and affected automatic
-workflows are guarded/restored. `/bbs:release --local --dry-run` reports
-the plan without mutations; `--prepare` stops before remote delivery and
-`--resume <tag>` recovers a partial release. Options are skill instructions,
-not a new CLI subcommand. Codex uses `$bbs:release` with the same options.
-Autopilot's existing QA checkpoint does not grant release authority.
-
-A standalone skill earns its place by owning a 2build contract, evidence format,
-repo convention or workflow boundary. Ordinary reasoning, brainstorming, copy
-and script writing are direct agent tasks.
-
-Removed shortcuts: `conversion-fix`, `copy-rewrite`, `growth-experiment`,
-`office-hours`, `reason`, `social-content`. Ask the agent directly for those
-jobs, and use `agent-first-docs` for the product activation/docs standard.
-
-Removed with the archetype model: the `prototype`, `sweep` and
-`maintain` skills and the `prototyper`, `sweeper`, `grower` and `maintainer`
-workflows (telemetry: `builder` ran 396 times, the four others 7 in total). A
-spike is an ordinary agent task; simplify with Claude Code's `/simplify` or
-`review-pr`; audit security with `/security-review`; fix a bug with
-`autopilot` (`investigate` inside it). `fix-pr` is gone too — ask the agent to
-address the PR's review comments; `product-marketing-page` merged into
-`agent-first-docs`. The reasoning benchmark remains archived
-under `tests/reason-bench`; it is not an installed skill.
-
-`create-pr` retains PR and ticket-state protocols; `telemetry-review`
-retains telemetry interpretation; `triage` retains bounded checkpoint recovery.
-Low personal usage alone is not a reason to remove these contracts.
+- **Workflows.** Autopilot has three: `builder` for one ticket, `new` for a folder with no project, and `market`. It picks one for you. A project can add its own in `.claude/workflows/`.
+- **Release options.** `--dry-run` shows the plan and changes nothing. `--prepare` stops before anything leaves your computer. `--local` runs checks and builds on your computer when CI quota is used up. `--resume <tag>` continues a release that stopped halfway. The project's `RELEASE.md` or `.babysit/release.md` says how it is released. Finishing a ticket never gives permission to release it.
+- **Judgment steps.** `semantic-decision` records bounded judgments inside the workflows and is not in the `/` menu.
+- **Simplifying and security.** Claude Code's own `/simplify` and `/security-review` cover these.
+- **Renamed.** `release-prd` is now `release`, `analytics-review` is `telemetry-review` and `foreman` is `team`. The old commands still work.
+- **Removed.** `conversion-fix`, `copy-rewrite`, `growth-experiment`, `office-hours`, `reason`, `social-content`, `prototype`, `sweep`, `maintain` and `fix-pr`: ask the agent directly. `product-marketing-page` is part of `agent-first-docs`.
+- **What earns a skill.** A skill exists when it owns a 2build contract, an evidence format or a workflow boundary. Ordinary reasoning, brainstorming and writing are direct requests to the agent.

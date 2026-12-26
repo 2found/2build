@@ -1,16 +1,31 @@
-# Performance and architecture
+# Speed and architecture
 
-Two skills answer "is the system fast enough, and what should it become?"
-before anyone buys capacity:
+Is the app slow? Find out why before you pay for a bigger server.
 
-| Skill | Answers | Writes |
+- **`/bbs:perf-audit`** tells you what people feel, what causes it and what to fix first, starting with the cheapest fix.
+- **`/bbs:architect`** tells you how the system is built today, what will break first as you grow, and what to change when that day comes.
+
+Both only look. They never change your code, your servers or your data. Each fix comes as a ready `/bbs:autopilot` command for you to run.
+
+```text
+/bbs:perf-audit
+```
+
+You get a report whose first page is written for the owner: seconds, plain reasons, and numbered recommendations with cost and risk. The technical detail comes after it.
+
+## A real case
+
+2novel, one of 2found's own products, froze for about four minutes after one large cancellation (2026-11-09). The natural reaction is to buy a bigger server. The audit found that the app used about 1% of one CPU core, and that the cancellation refunded every job at the same moment and blocked everyone else.
+
+Two hours after the fix went live, `/bbs:perf-audit verify` measured again:
+
+| Finding | Before → after | Result |
 |---|---|---|
-| `/bbs:perf-audit` | What do users feel, which proven cause is behind it, what to fix first? | a report in `.babysit/perf-audit/<date>-<scope>/` (or the ticket's `evidence/`), and `docs/PERFORMANCE.md` |
-| `/bbs:architect` | What does the system really look like today, and what is the next generation, in which order? | the current architecture docs with diagrams, and `docs/architecture-next.md` |
+| A large cancellation blocks everyone | freeze about 4 min → about 15 s; failed cancels 2 of 25 → 3 of 5 | `still`: the root cause is gone, but the live check did not pass yet |
+| Logs do not say which page or error | now they do, without any SQL values | `fixed` |
+| The library page adds up every chapter each time | customers about 20 ms, our internal workspace 0.89 s | `still`, left on purpose |
 
-Neither skill edits product code, configuration, infrastructure or data.
-Fixes ship through `/bbs:autopilot` with the audit's numbers as acceptance;
-staged architecture work goes to `/bbs:autopilot` or `/bbs:team`.
+The better logs then showed what the freeze had been hiding: two database updates in the cancel itself blocking each other (a `40P01` deadlock). That became the next small fix, with its own check.
 
 ## Run a performance audit
 
@@ -67,7 +82,7 @@ resource, and `unmeasured` without a live or lab number.
 
 ### Reading the report
 
-The report is two parts. Part 1, "for the owner", opens the file and is all an
+The report has two parts. Part 1, "for the owner", opens the file and is all an
 owner needs to read: the short answer, a "What people feel today" table in
 seconds, why in plain words, numbered recommendations each with cost, risk and
 the command to paste, what is not worth doing, decisions only you can make,
@@ -101,22 +116,10 @@ method and comparable traffic and marks each finding `fixed`, `still` or
 range and differs by at least 10 %. A lab verify of undeployed code says so;
 production confirmation is a later `verify`.
 
-A verify judges each finding by its own acceptance criteria, not by whether
-the patch merged. On 2novel (2026-11-09) the audit found that a bulk cancel
-refunded every job at once on the request pool and froze the API for about
-four minutes. Two hours after the fix shipped, `verify` returned
-`VERIFIED(fixed=1 still=2 regressed=0)`:
-
-| Finding | Before → after | Verdict |
-|---|---|---|
-| F1 bulk cancel drains the request pool | freeze ~4 min → ~15 s; cancel errors 2/25 → 3/5 | `still`: the root cause is gone (lab tests pass), but live acceptance failed |
-| F2 logs lack route, workspace and SQLSTATE | all three present, no SQL params | `fixed` |
-| F3 library aggregates every chapter per poll | customers ~20 ms, internal workspace 0.89 s | `still`, deferred by design |
-
-The F2 logs also exposed what the freeze had hidden: each failed cancel was a
-`40P01` deadlock between two updates fired by the cancel itself. That became
-a new rung-1 finding with its own acceptance. A one-window verify says that
-its numbers are provisional until a second comparable window is measured.
+A verify judges each finding by its own acceptance criteria, not by whether the
+patch was merged; [the 2novel case](#a-real-case) shows one that was only partly
+fixed. A one-window verify says that its numbers are provisional until a second
+comparable window is measured.
 
 ### The performance profile
 

@@ -1,4 +1,16 @@
-# Token cost inside a session: skills, subagents and background context
+# What a session costs in tokens
+
+Want to know where your own tokens go? Type `/bbs:token-audit`. It reads the logs on your computer and ranks what would save the most.
+
+What we learned from our own sessions:
+
+- **Long conversations cost the most,** because the agent reads the whole conversation again on every turn. Fewer turns save more than shorter instructions.
+- **Unused skills are not free.** Their descriptions are loaded in every session, so turn off the ones you never use.
+- **More effort did not solve more** in our small test of six real bugs: Opus at `high`, `xhigh` and `max` solved all six, at $5.37, $9.14 and $15.67. The bugs were small, so this says little about hard work.
+
+The rest of this page is the measurement log for people who maintain 2build.
+
+## About these measurements
 
 Where the tokens of an autopilot or review-pr run go once a session is running,
 what every session pays before it starts work, what was changed on 2026-10-25,

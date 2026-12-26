@@ -1,25 +1,27 @@
-# Companion CLI
+# The bbs command
 
-There is **one binary**: `bbs`. `bbs setup` builds it and symlinks it onto
-your `PATH` at `~/.local/bin/bbs` (`brew install bbs` gets you the same binary
-with no checkout). Every command below is a subcommand of it — call them as
-`bbs <sub>`. Run `bbs <sub> --help` for full usage.
+`bbs` is the small tool behind the skills. It remembers plans, progress and proof on your computer, which is why your agent can stop, restart and carry on. Your agent runs it for you; these are the few commands worth typing yourself:
 
-`bbs` is a multicall binary: it also dispatches on `argv[0]`, so a `bbs-<name>`
-argv0 alias still works (`bbs-config` → `bbs config`). Those are **legacy
-aliases only** — a checkout install ships none, and a Homebrew install ships
-just one (`bbs-config`) — which is why skills and docs always use
-the space form.
+```bash
+bbs dashboard          # see every task and its progress in the browser
+bbs update             # update the tool and the skills
+bbs team next <id>     # for a Team project: what happens next, and who it waits for
+bbs --version          # which version you have
+```
 
-Every subcommand is now native Go, with retained behavior guarded by
-the differential harnesses in `tests/`. `ticket` was the
-last strangler: identity/verdict/session/board, the index.json state-accessors
-(`get`/`set-*`/`add-child`/`add-relation`/`remove-relation`/`ensure-size`/
-`append-history`/`env`), `init`, the git-mutating
-base-ops (`surface` lease),
-`ensure`, and `path`/`list`/`reconcile`. No bash remains in
-production; a frozen byte-identical copy of the old script lives at
-`tests/fixtures/bbs-ticket.reference` purely as the differential oracle.
+## Pick up where you stopped
+
+Closed the agent halfway? Open it in the same project and give it the ticket ID from its last message:
+
+```text
+/bbs:autopilot <ticket-id>
+```
+
+It reads the saved plan and progress and continues. Lost the ID? `bbs dashboard` lists your tickets.
+
+## All commands
+
+This is the reference, mostly for agents and scripts. Run `bbs <command> --help` for the full usage. Skills such as `/bbs:autopilot` are typed in your agent; the commands below are typed in a terminal.
 
 | Command | Purpose |
 |---------|---------|
@@ -43,7 +45,9 @@ production; a frozen byte-identical copy of the old script lives at
 | `bbs secrets` | Everything a skill reads to reach a running app. `load` (emit `export KEY='…'` for `.babysit/.env` keys not already in shell env) / `seed` — project-local credential auto-loader; `qa <probe\|list\|default-env\|check\|leak-check>` — named-environment fields (`url`, `start`, `check`, `flows`, `prepare`/`revert`) from `.babysit/qa.yaml` |
 | `bbs dashboard` | Serves the dashboard + JSON API on `127.0.0.1` and opens it. The SPA is embedded in released binaries, so a brew-only install needs no checkout and no npm; a checkout's own `web/dist` wins when it exists. `--snapshot` writes `web/dist/data.js` and opens the `file://` build instead, `build` rebuilds `web/`, `--no-open` for CI, `--dev` for vite + HMR |
 
-CLI simplification removes these redundant entry points:
+## Removed commands
+
+These now fail as unknown commands. Use the replacement:
 
 | Removed | Replacement | Reason |
 |---------|-------------|--------|
@@ -61,7 +65,7 @@ CLI simplification removes these redundant entry points:
 | `bbs workspace` | `bbs config workspace` | Hidden duplicate. |
 | `bbs agent resolve` | Orca settings; `bbs agent detect` for the current harness | The resolver was already a failure-only retirement stub. |
 
-The removed commands fail as unknown commands. Snapshot and recovery do not
+Snapshot and recovery do not
 choose a workflow for the model: workflow selection remains in the autopilot
 skill. Existing checkpoint/attempt formats and QA/release gates are unchanged.
 Legacy root aliases (`slug`, `qa-config`, `update-check`) remain for older

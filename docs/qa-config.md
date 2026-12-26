@@ -1,7 +1,8 @@
-# QA config
+# Let the agent test your app
 
-Keep QA config small. The goal is to let `/goal` run `/bbs:autopilot`, and let
-autopilot run `/bbs:qa` without asking how to start or test the project.
+One small file tells the agent how to open your app, how to sign in and what to try. With it, Autopilot tests the real thing in a browser before it says a task is done, and never has to ask you how.
+
+`/bbs:setup-project` writes this file for you. Read on to check or change it.
 
 ## Minimal `.babysit/qa.yaml`
 
@@ -16,13 +17,7 @@ credentials:            # optional — omit if the app needs no login
   password_env: QA_PASS
 ```
 
-That is enough for the default path:
-
-```text
-/goal "STATUS: DONE or STATUS: BLOCKED appears" /bbs:autopilot "<task>"
-```
-
-`url` is the only required field. The other fields make QA meaningful:
+Only `url` is required. The rest makes the test worth running:
 
 | Field | Purpose |
 |-------|---------|
@@ -32,12 +27,11 @@ That is enough for the default path:
 | `flows` | Critical cases, including at least one non-happy-path case. |
 | `credentials` | Standard login env-var **names** — `QA_USER` / `QA_PASS` — whose values live in `.babysit/.env`. Never the secrets. |
 
-QA must not return `PASS` if it only tests a happy path, or if it never proves
-a local target is running and does not name a local-run blocker.
+A test passes only if the app was really running and at least one thing that can go wrong was tried, such as a wrong password or an empty list. If the app could not be started, the result names the reason.
 
-## Secrets
+## Passwords
 
-Do not put secrets in `qa.yaml` — it names env vars, never their values. The
+Passwords never go in `qa.yaml`; it only names the variables that hold them. The
 committed `credentials:` block above points at two **standard** login env vars,
 `QA_USER` (account) and `QA_PASS` (password). Put the real values in the
 gitignored `.babysit/.env`:
@@ -52,10 +46,9 @@ QA_PASS='...'
 the names via `bbs secrets qa probe`. Shell-exported vars win over the file, so
 CI can inject `QA_USER` / `QA_PASS` without touching `.babysit/.env`.
 
-## Advanced Named Envs
+## More than one address
 
-The older named-env shape still works when a project needs staging or multiple
-targets:
+To test staging as well as your own computer, name each one:
 
 ```yaml
 version: 1
@@ -71,9 +64,9 @@ environments:
       password_env: QA_PASS
 ```
 
-Use the simple top-level shape unless the project truly has multiple QA targets.
+Keep the short form above unless you really have more than one.
 
-## Checks
+## Check the file
 
 ```bash
 bbs secrets qa default-env

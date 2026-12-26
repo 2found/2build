@@ -1,9 +1,110 @@
 # Install 2build
 
-For agent-assisted installation, copy the [one installation prompt in the README](../README.md#install-with-one-prompt).
-2build needs **both** the `bbs` CLI and the skill pack in your coding agent.
-The skill pack works with Claude Code, Codex, Antigravity, OMP, Grok and any coding
-agent that supports Claude Code skills. Orca is not needed for Autopilot.
+One prompt, and your agent sets itself up. You need a coding agent that can run commands on your computer, and nothing else to sign up for.
+
+```text
+Install 2build for the coding agent I am using, following
+https://raw.githubusercontent.com/2found/2build/main/docs/install.md.
+Check that both the bbs command and the skills work. If something is missing,
+tell me what it is instead of saying it worked. Then tell me whether to restart
+and exactly what to type for my first task.
+```
+
+Restart the agent when it asks you to, then [give it a first task](../README.md#try-your-first-ticket).
+
+**What gets installed:** the skills your agent follows, and `bbs`, a small command-line tool that remembers plans and progress. The prompt changes only the agent you are using.
+
+**Which computers:** macOS and Linux. On Windows, run your agent and 2build inside WSL.
+
+**Which agents:** Claude Code, Codex, Antigravity, OMP, Grok, and others that support Claude Code skills. Claude Code, Codex and OMP need their command-line version; the desktop app alone is not enough.
+
+Coding agents installing 2build for someone: follow the [installation contract](#installation-contract-for-agents).
+
+## Install it yourself
+
+With Homebrew, on macOS or Linux:
+
+```bash
+brew tap 2found/2build https://github.com/2found/2build
+brew install 2found/2build/bbs
+bbs install
+```
+
+`bbs install` finds the agents on your computer. To choose one:
+
+```bash
+bbs install claude          # Claude Code
+bbs install codex           # Codex
+bbs install antigravity     # Antigravity
+bbs install omp             # OMP
+```
+
+Restart the agent, then check:
+
+```bash
+bbs --version
+```
+
+No Homebrew? Use a [release archive](#release-archives-macos-or-linux). Using Grok or another agent? See [below](#grok-and-other-compatible-agents).
+
+**Update** with `bbs update`: it updates the tool and the skills. **Remove** the tool with `brew uninstall bbs`; remove the skills from your agent's own plugin settings.
+
+### Grok and other compatible agents
+
+Install the `bbs` CLI using [Homebrew](#install-it-yourself) or a
+[release archive](#release-archives-macos-or-linux), then load the skills through
+your agent's own mechanism. `bbs install` automates Claude Code, Codex,
+Antigravity and OMP; it does not install Grok.
+
+- **Grok:** run `grok plugin install https://github.com/2found/2build`, restart,
+  then invoke `/bbs:autopilot`.
+- **Other agents supporting Claude Code skills:** make the complete
+  `.claude/skills` tree available using the agent's skill-directory configuration
+  or native installer. Keep sibling `references/`, workflows, scripts and data
+  together; copying only individual `SKILL.md` files loses required resources.
+  Use the agent's native invocation or ask it to run the installed `autopilot` skill.
+
+Confirm the agent discovers Autopilot and can read its shared references before
+starting a task. Skill compatibility does not install runtime hooks or add Team
+worker support; see [hook adapters](artifact-gated-approval.md#installation-and-agent-contracts)
+and [Team](team.md) for those capabilities.
+
+## Release archives (macOS or Linux)
+
+Download the archive for your OS and architecture plus `checksums.txt` from the **same**
+[release](https://github.com/2found/2build/releases/latest).
+Use the [platform matrix](#platform-matrix) to choose the archive. Verify its SHA-256 with
+`sha256sum` on Linux or `shasum -a 256` on macOS against the matching row in
+`checksums.txt` before extracting. Keep the published filename so it matches
+that row. Do not install an archive with a missing or mismatched checksum.
+
+After verification, extract `bbs` and install it:
+
+```bash
+mkdir -p ~/.local/bin
+install -m 0755 bbs ~/.local/bin/bbs
+export PATH="$HOME/.local/bin:$PATH"
+bbs --version
+bbs install
+```
+
+Add the PATH entry to your shell's startup file if it is missing, then verify
+`bbs --version` in a new shell. The `bbs-config` compatibility alias
+is optional; current skills call `bbs <subcommand>` directly.
+
+## If something goes wrong
+
+| Symptom | Next step |
+|---------|-----------|
+| `brew` is missing | Use the release archive path above; Homebrew is optional. |
+| `bbs: command not found` after extracting | Check `~/.local/bin/bbs --version`, add `~/.local/bin` to PATH and restart the shell/agent. |
+| No supported agent (harness) detected | Run `bbs install <agent>` for the one you use. Claude Code/Codex still require their CLI on PATH. |
+| The agent has no `plugin` command | Update its command-line version by following its own instructions, then retry. |
+| Installation exits nonzero | Read the error for the agent it names; another agent succeeding does not mean this one did. Retry `bbs install <agent>`. |
+| Skill is missing after installation | Restart the agent, check the plugin is enabled, and verify installation in the same user/environment where the agent runs. |
+
+For a source/development install, use `go run ./cmd/bbs setup --full` in a
+checkout, then run the local marketplace registration commands it prints.
 
 ## Installation contract for agents
 
@@ -14,7 +115,7 @@ agent that supports Claude Code skills. Orca is not needed for Autopilot.
    working released CLI that supports installation. If an older CLI lacks
    `install`, use `bbs update` for a supported install shape or replace it with
    a current release archive, then recheck.
-   For a missing CLI, use Homebrew below if available, otherwise a verified
+   For a missing CLI, use [Homebrew](#install-it-yourself) if available, otherwise a verified
    release archive. Do not require Go, Node, a source checkout or Orca for a
    release install. Windows users should run the CLI and coding agent in WSL.
 3. For Claude Code/Codex/OMP, check the harness CLI is on PATH and supports
@@ -59,15 +160,11 @@ agent. A restart still pending means **installed, restart required**, not a
 verified first run. The user's existing agent/model account supplies inference;
 2build adds no separate model service requirement. Normal agent usage costs apply.
 
-## Install into your harness
+## Technical details
 
-```bash
-bbs install                 # auto-detect Claude Code, Codex, Antigravity and OMP
-bbs install claude          # Claude Code only
-bbs install codex           # Codex only
-bbs install antigravity     # Antigravity only
-bbs install omp             # OMP only
-```
+The rest of this page is for people who maintain an installation or 2build itself.
+
+### What `bbs install` does
 
 Detection checks CLI executables, Antigravity's `.gemini/antigravity*`
 directories, and Codex / Antigravity macOS apps. Leftover `~/.claude` or
@@ -99,138 +196,30 @@ plugin. Skills load from the plugin's `skills/` directory (a symlink to
 For 2build development, `go run ./cmd/bbs setup --full` builds the CLI and
 prints the commands for registering the checkout as a local marketplace.
 
-### Grok and other compatible agents
+### How `bbs update` works
 
-Install the `bbs` CLI using [Homebrew](#macos--homebrew-primary) or a
-[release archive](#release-archives-macos-or-linux), then load the skills through
-your agent's own mechanism. `bbs install` automates Claude Code, Codex,
-Antigravity and OMP; it does not install Grok.
+`bbs update` follows the running binary: a checkout is pulled and rebuilt; a
+Homebrew installation is upgraded with `brew upgrade bbs`. When running from a
+checkout, it also checks `brew list --versions bbs` and upgrades that copy if
+present. A failed Homebrew upgrade returns a failure instead of claiming the
+entire update succeeded. Replace other standalone copies by hand. `type -a bbs`
+shows every copy on PATH and which one wins.
 
-- **Grok:** run `grok plugin install https://github.com/2found/2build`, restart,
-  then invoke `/bbs:autopilot`.
-- **Other agents supporting Claude Code skills:** make the complete
-  `.claude/skills` tree available using the agent's skill-directory configuration
-  or native installer. Keep sibling `references/`, workflows, scripts and data
-  together; copying only individual `SKILL.md` files loses required resources.
-  Use the agent's native invocation or ask it to run the installed `autopilot` skill.
+### What is in the binary
 
-Confirm the agent discovers Autopilot and can read its shared references before
-starting a task. Skill compatibility does not install runtime hooks or add Team
-worker support; see [hook adapters](artifact-gated-approval.md#installation-and-agent-contracts)
-and [Team](team.md) for those capabilities.
+The release binary contains the whole CLI and the dashboard, so a
+Homebrew-only install needs no checkout and no npm; `bbs install` supplies the
+skills through each agent's plugin system. The commands are listed in the
+[bbs reference](companion-cli.md).
 
-## What `bbs` gives you today
+`bbs --version` prints the release tag the binary was built from. A build from a
+checkout reads the `VERSION` file instead; `unknown` means neither was available.
+`bbs-config` is a symlink kept for older installs and runs `bbs config`.
 
-`bbs` is a [multicall binary](#how-the-aliases-work): one executable that
-behaves differently depending on the name it's invoked as. Most of babysit's
-core bins are now Go and ship inside this one binary, reachable as `bbs <sub>`:
+The tap needs its full URL because the repository is `2found/2build` and not the
+conventional `homebrew-2build`. See [Homebrew's tap documentation](https://docs.brew.sh/Taps).
 
-| You run | Runs | What it does |
-|---------|------|--------------|
-| `bbs install [claude\|codex\|antigravity\|omp]` | `install` | install the skill pack for one harness or all detected harnesses |
-| `bbs config …` (alias `bbs-config`) | `config` | read/write `~/.babysit/config.yaml` |
-| `bbs ticket …` | `ticket` | ticket identity core (`env`, `resolve`, `set-verdict`, `verdict-status`, `session`, `board`) — see the strangler note below |
-| `bbs update` | `update` | update the active CLI installation, an additional Homebrew copy when one is installed, and installed harness plugins; `update check` probes for a newer release |
-| `bbs secrets …` | `secrets` | project-local `.babysit/.env` credential loader (`load` / `seed`) and `.babysit/qa.yaml` fields (`qa probe` / `qa list` / …) |
-
-**Strangler note on `ticket`:** the Go `ticket` command owns the identity core
-(resolve, verdicts, session, board), the index.json state-accessors
-(`env`, `get`, `set-status`, `set-phase`, `set-parent`, `set-sibling`,
-`set-pointer`, `ensure-size`, `append-history`), the file-only
-`init` op, the base-ops
-(`surface` lease, `adopt`), `ensure`, and
-`path`/`list`/`reconcile`. `bbs ticket` is now entirely
-self-contained in the binary — a brew-only install runs every subcommand
-without the skill pack.
-
-**Note on `dashboard`:** released binaries carry the built SPA inside them
-(`internal/webui`, staged by `scripts/build-webui.sh` in goreleaser's
-before-hooks), so `bbs dashboard` on a brew-only install serves the real
-dashboard with no checkout and no npm. A checkout's own `web/dist` takes
-precedence when it exists, so `bbs dashboard build` still does what it always
-did. `--snapshot` needs real files next to `index.html`, so it unpacks the
-embedded copy into `~/.babysit/cache/dashboard` and writes `data.js` there.
-
-The release binary contains the CLI. `bbs install` supplies the skill pack
-(skills and workflows) through each harness's plugin system.
-
-`bbs --version` (or `-v`) prints the version. A release binary reports the tag
-it was built from, injected at build time; a clone install has no injected value
-and reads `VERSION` from the checkout instead, so it stays accurate after a
-`git pull` without a rebuild. `unknown` means neither source was available.
-
-## macOS — Homebrew (primary)
-
-```bash
-brew tap 2found/2build https://github.com/2found/2build
-brew install 2found/2build/bbs
-bbs install
-```
-
-The explicit tap URL is required because the repository is `2found/2build`
-rather than the conventional `homebrew-2build` name. The fully qualified formula
-selects this tap's package. See [Homebrew's tap documentation](https://docs.brew.sh/Taps).
-
-Verify:
-
-```bash
-bbs --help          # babysit CLI
-bbs --version       # installed CLI version
-```
-
-Upgrade / uninstall:
-
-```bash
-bbs update
-brew uninstall bbs
-```
-
-`bbs update` follows the running binary: a checkout is pulled and rebuilt;
-a Homebrew installation is upgraded with `brew upgrade bbs`. When running
-from a checkout, it also checks `brew list --versions bbs` and upgrades that
-copy if present. A failed Homebrew upgrade returns a failure instead of
-claiming the entire update succeeded. Other standalone binary copies must
-be replaced manually. Use `type -a bbs` to inspect PATH precedence.
-
-## Release archives (macOS or Linux)
-
-Homebrew works on macOS and Linux. Without it, download the archive for your OS
-and architecture plus `checksums.txt` from the **same**
-[release](https://github.com/2found/2build/releases/latest).
-Use the platform matrix below to choose the archive. Verify its SHA-256 with
-`sha256sum` on Linux or `shasum -a 256` on macOS against the matching row in
-`checksums.txt` before extracting. Keep the published filename so it matches
-that row. Do not install an archive with a missing or mismatched checksum.
-
-After verification, extract `bbs` and install it:
-
-```bash
-mkdir -p ~/.local/bin
-install -m 0755 bbs ~/.local/bin/bbs
-export PATH="$HOME/.local/bin:$PATH"
-bbs --version
-bbs install
-```
-
-Add the PATH entry to your shell's startup file if it is missing, then verify
-`bbs --version` in a new shell. The `bbs-config` compatibility alias
-is optional; current skills call `bbs <subcommand>` directly.
-
-## Troubleshooting the first install
-
-| Symptom | Next step |
-|---------|-----------|
-| `brew` is missing | Use the release archive path above; Homebrew is optional. |
-| `bbs: command not found` after extracting | Check `~/.local/bin/bbs --version`, add `~/.local/bin` to PATH and restart the shell/agent. |
-| No supported harness detected | Run `bbs install <harness>` for the current supported agent. Claude Code/Codex still require their CLI on PATH. |
-| Harness has no `plugin` subcommand | Update/enable its CLI using that harness's own installation instructions, then retry the selected target. |
-| Installation exits nonzero | Read the named harness's error; another harness succeeding does not mean this one installed. Retry `bbs install <harness>`. |
-| Skill is missing after installation | Restart the agent, check the plugin is enabled, and verify installation in the same user/environment where the agent runs. |
-
-For a source/development install, use `go run ./cmd/bbs setup --full` in a
-checkout, then run the local marketplace registration commands it prints.
-
-## Platform matrix
+### Platform matrix
 
 Released artifacts (no Windows — see below):
 
@@ -250,16 +239,6 @@ ships `.claude/skills/references/preamble.ps1` (the shared preamble — same
 state-echo contract as the bash block) and `bbs setup` (the installer — `go
 run ./cmd/bbs setup` from a checkout); skill bodies still assume a POSIX
 commands, so Git-Bash/WSL remains the fully supported path.
-
-## How the aliases work
-
-`bbs` inspects `argv[0]`: the alias `bbs-config` runs the `config` subcommand.
-The Homebrew formula installs the real binary once and adds `bbs-config` as a
-symlink to it.
-
-`qa-config` is still reachable as a top-level command, but hidden from
-`bbs --help`: it moved under `secrets`, and the old spelling stays only so a
-brew-updated binary keeps working for a skill pack that hasn't upgraded yet. New callers should use `bbs secrets …`.
 
 ## For maintainers: cutting a release
 

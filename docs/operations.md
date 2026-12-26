@@ -1,6 +1,16 @@
-# Operations
+# Settings and daily use
 
-Day-2 configuration, telemetry, and upgrade handling.
+2build works without any setup. Come here when you want to change something, see what it recorded, or find out why it is waiting.
+
+| You want to | Go to |
+|-------------|-------|
+| Turn off update notices or usage records | [Configuration](#configuration) |
+| Know what is recorded about you | [Telemetry](#telemetry): it stays on your computer |
+| Approve a team's plans yourself | [Hold and grant](#who-approves-hold-and-grant) |
+| See why a team is quiet | [Watching a team](#watching-a-team) |
+| Keep your computer from overloading | [Workers](#machine-global-worker-admission) and [checks](#one-queue-for-checks) |
+| Choose which agent and model does the work | [Agents](#which-coding-agent-runs-the-work) and [models](#provider-model-and-effort) |
+| Check that the installation is healthy | [Health checks](#health-checks) |
 
 ## Configuration
 
@@ -395,7 +405,7 @@ See [model routing](../.claude/skills/team/references/model-routing.md) and the
 
 ## Telemetry
 
-Skill runs append JSON Lines to `~/.babysit/analytics/skill-usage.jsonl`. Because babysit runs unattended, telemetry is the *primary* feedback channel — treat it as load-bearing, not decoration. Local-only by default; nothing leaves the machine.
+Each skill run is recorded in a file on your computer, `~/.babysit/analytics/skill-usage.jsonl`, so you can see afterwards what an unattended run did. Nothing leaves the machine. Turn it off with `bbs config set telemetry off`.
 
 Each run writes a `start` and an `end` row with the model, the effort and the agent session. Under Claude Code, `bbs skill exit` also reads that session's own log and stores token counts (never text) in the `end` row: `provider_usage.by_model`, split by main thread and subagents, model and effort. It covers the whole session from start to end, so a skill that ran inside another is counted in both rows; do not add rows up. Other harnesses record `available: false` unless the caller passes `--input-tokens` and `--output-tokens`. `bbs skill exit --name <skill>` closes the latest open run when its ID was lost, and `bbs team complete` closes the `team` run itself.
 

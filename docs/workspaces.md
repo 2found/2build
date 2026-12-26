@@ -1,7 +1,8 @@
-# Workspaces — the multi-repo registry
+# One product, several repositories
 
-A **workspace** is a named list of repos that make up one product. It answers
-which repos a team lead owns and where those repos live on this machine.
+Is your website in one repository and your API in another? Register them together and the agent knows they are one product, and where each one is on your computer. With a single repository you can skip this page.
+
+2build calls such a named group a **workspace**.
 
 ```bash
 bbs config workspace add-repo acme --git-url git@github.com:acme/web.git --path ~/src/web --role fe --repo-type polyrepo
