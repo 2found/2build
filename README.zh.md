@@ -59,7 +59,13 @@ bbs install
 /bbs:autopilot "我的瑜伽馆预约页面"
 ```
 
-Autopilot 会写出需求，给你一个可点击的原型并只请你批准一次，用下面的 starter 搭建各个服务，准备本地环境和部署配置，运行审查与 QA，并写出 `docs/BACKLOG.md`：每个功能都是一行可直接粘贴的 `/bbs:autopilot "…"`。它只做一次骨架 commit，不创建任何云资源，也不部署。之后按顺序粘贴 backlog 中的行，逐个构建功能；准备上线时运行 `/bbs:release`。首次 release 才会在你同意后设置账号、服务器和域名。
+Autopilot 最多问三个问题，然后给你一个可点击的原型。之后只需输入 `/bbs:autopilot`，它就会做下一步：
+
+1. **给真实的人看。** 它会准备一个带原型、便于搜索引擎收录的介绍页，两篇帖子，以及一条填好的 `/bbs:marketing-video` 命令。页面在你同意后才会上线，帖子由你自己发布。
+2. **看反馈。** 把数据和评论交给它，它会对照发布前定好的标准，建议继续做、修改或停止。
+3. **构建产品。** 它用下面的 starter 搭建各个服务，准备本地环境和部署配置，运行审查与 QA，只做一次骨架 commit，并写出 `docs/BACKLOG.md`。之后每输入一次 `/bbs:autopilot`，就构建列表中的下一个功能。
+
+你也可以跳过给人看的步骤，直接构建。准备上线时运行 `/bbs:release`；服务器和域名在首次 release 时才设置，并且需要你同意。
 
 [**2build starters**](https://github.com/2found/2build-starters) 提供版本化的项目模板，
 包含 agent 工作环境、架构指南、测试和本地 QA。首个模板是 `hono-bun`：

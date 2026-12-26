@@ -1,7 +1,7 @@
 ---
 workflow: new
 version: 1
-description: Turn an idea, or none yet, into a runnable repository autopilot can build features in — requirement, approved prototype, minimal architecture, services scaffolded from starters, local infrastructure, deploy and release documents, the 2build harness and a feature backlog. Ends with one skeleton commit; creates no cloud resource and deploys nothing.
+description: Turn an idea, or none yet, into an approved prototype and stop there so it can be shown to people; when the owner says build, turn it into a runnable repository — minimal architecture, services scaffolded from starters, local infrastructure, deploy and release documents, the 2build harness and a feature backlog, ending with one skeleton commit. Creates no cloud resource and deploys nothing.
 needs-state:
   requirement_md: optional
 ---
@@ -12,12 +12,19 @@ project (SKILL.md init step 3) or the invocation names it
 used a terminal: every question and stop follows
 [owner language](../references/owner-language.md).
 
-The whole run is one ticket. It needs no `plan.md` (init step 4 does not
-apply: the steps below are the plan) and its design approval is the product
-checkpoint in § prototype. After the interview that shapes the idea, the
-human decides at exactly two points: that checkpoint, and before anything
-that costs money or creates an account — which this workflow never does, so
-the second belongs to the first `release`. Taste decisions are reported in
+It runs in two halves, each its own ticket:
+- **Prototype**: § idea and § prototype. It ends at the product checkpoint,
+  with nothing installed and no code to maintain, so a person who has just
+  started has something to click as soon as possible.
+- **Build**: § architecture to § backlog. It starts when the owner chooses to
+  build: at the checkpoint, after a [market round](market.md), or by asking.
+  `--auto` runs both halves in one go.
+
+Neither half needs a `plan.md` (init step 4 does not apply: the steps below
+are the plan). After the questions that shape the idea, the human decides at
+exactly two points: the product checkpoint, and before anything that costs
+money or creates an account — which this workflow never does, so the second
+belongs to `market` or the first `release`. Taste decisions are reported in
 the handoff, never asked.
 
 `architect`, `setup-project` and `harness-audit` are commands a human types;
@@ -41,7 +48,7 @@ is missing. Never scaffold over an existing service directory.
 | Product on disk | Step it satisfies |
 |---|---|
 | `docs/REQUIREMENT.md` with requirement IDs | idea |
-| `prototype/` and `design_approved` on the ticket | prototype |
+| `prototype/` and a `Prototype approved: <date>` line in `docs/REQUIREMENT.md` | prototype |
 | `docs/architecture.md` | architecture |
 | a service directory with `.babysit/starter.lock.yaml` or its own manifest | scaffold, for that service |
 | a start command in `AGENTS.md` and a deploy config | infrastructure |
@@ -60,15 +67,14 @@ is missing. Never scaffold over an existing service directory.
    worth using and why this person can build and sell it. They pick or edit
    one. With no channel that can answer (`--auto`, an orchestrator) and no
    idea, stop with `NEEDS_CONTEXT`.
-2. **Interview** until these are settled: who uses it, the one problem, where
-   they use it (phone browser, desktop browser), the smallest set of things
-   it must do, what it will not do yet, the main screens, whether people sign
-   in, whether it takes money, what it must remember. Ask one question at a
-   time with choices; point out what is vague or contradicts an earlier
-   answer; stop asking when the fields are settled or the person says
-   enough, and decide the rest as recorded defaults. With no channel that can
-   answer, skip the interview and record every open field as an open decision
-   with its default ([finding-unknowns](../references/finding-unknowns.md)).
+2. **Ask at most three questions**, one at a time with choices, and only the
+   ones whose answer changes the screens: usually who it is for, the one thing
+   they must be able to finish, and phone or desktop. An answer already in the
+   idea is not asked for. Decide the rest yourself (what it will not do yet,
+   sign-in, money, what it must remember) and record each as an open decision
+   with its default ([finding-unknowns](../references/finding-unknowns.md)):
+   the owner corrects them faster on the prototype than in an interview. With
+   no channel that can answer, ask nothing and record every field that way.
    A product the starters cannot carry (a native mobile or desktop app) is
    said here, with the web-first version offered as the default.
 3. Write `docs/REQUIREMENT.md`: user, problem, platform, requirements with
@@ -83,16 +89,29 @@ is missing. Never scaffold over an existing service directory.
 > produces: prototype/ + design spec + design_approved
 1. Run `design-ui` (SKILL.md § Subagent steps) for the first-release screens
    in `docs/REQUIREMENT.md`, into `prototype/`, with one empty or error
-   state. A product with no screen (an API only) skips this step's design
-   and keeps its checkpoint.
-2. **Product checkpoint**, one question through the invocation's channel:
-   the product in three lines (who, the problem, what the first release
-   does), what is left out, then "Is this the product you want?" with
-   approve or say what to change. Open the prototype for the person first
-   (the system's open command, or a local address they can click); never
-   hand them a path to find. Changes → revise the requirement and the prototype, ask
-   again. Approved → `bbs ticket set-pointer design_approved true`. Under
-   `--auto` it is judged in session (SKILL.md § Autonomous entry step 4).
+   state. It is plain files with relative links: it opens with no install and
+   can be hosted as it is. A product with no screen (an API only) skips this
+   step's design and keeps its checkpoint.
+2. **Product checkpoint**, one question through the invocation's channel. Open
+   the prototype for the person first (the system's open command on the file, so
+   it still opens after this run ends); never hand them a path to find. Then the product
+   in three lines (who, the problem, what the first release does), the
+   defaults you chose for them, and "Is this the product you want?":
+   - **Yes, show it to people first** (recommended): find out who wants it
+     before paying for the build.
+   - **Yes, build it now**: record `Market round: skipped, <date>` in
+     `docs/REQUIREMENT.md` and go on to § architecture in this run.
+   - **Change something** → revise the requirement and the prototype, ask
+     again.
+   Either yes → write `Prototype approved: <date>` into `docs/REQUIREMENT.md`
+   (the next run is another ticket, so the ticket alone cannot carry it) and
+   `bbs ticket set-pointer design_approved true`. Under `--auto` the prototype
+   is judged in session (SKILL.md § Autonomous entry step 4) and the run goes
+   on to § architecture.
+3. **Show it first ends the run here**: `STATUS: DONE`,
+   `VERDICT: PROTOTYPE_READY`, no commit, and no `review-pr` or `qa`, since
+   there is no product code; `design-ui`'s own checks are the evidence. The
+   next command is `/bbs:autopilot`, which runs the market round.
 
 ## architecture
 > produces: docs/architecture.md
@@ -100,7 +119,9 @@ Run `architect new` on `docs/REQUIREMENT.md`. This is not a checkpoint: the
 owner cannot review an architecture, so its owner summary goes into the final
 handoff and only a decision that is the owner's (a paid third-party service
 the first release cannot work without, where data must live) is raised, as
-one question with a default.
+one question with a default. After a market round it also reads
+`docs/MARKET.md`: the published pages move into the web service at the same
+paths, and the old address redirects once the product has its own.
 
 ## scaffold
 > produces: service directories with verified starter locks
@@ -126,7 +147,9 @@ one question with a default.
    file, and put the product's name on the starter's home page, so the first
    thing the owner opens is recognisably theirs. Screens are not ported
    here: `prototype/` stays as the reference and each screen is built by its
-   backlog item.
+   backlog item. Pages from `marketing/site/` are carried over now, with their
+   titles, descriptions and paths, because people and search engines may
+   already have them.
 
 ## infrastructure
 > produces: one local start command + deploy config with placeholders
@@ -171,7 +194,7 @@ one question with a default.
    in the preamble's `SKILL_REF` form.
 2. **Skeleton commit**, the one commit autopilot ever makes (SKILL.md
    § Rules): only when this run started from a repository with no project
-   files, after readiness reports ready and `git status` shows no secret or
+   code (its history holds nothing but autopilot's empty first commit), after readiness reports ready and `git status` shows no secret or
    ignored local file staged — `git add -A && git commit -m "chore: project
    skeleton"`. Never push, add a remote or tag. A repository that already
    held a project keeps the work uncommitted like any other ticket.
@@ -182,7 +205,8 @@ one question with a default.
    exists and the one command and address that open it; the architect's
    owner summary (what it is made of, what it will cost per month once
    live, what was left out); decisions taken on the owner's behalf with
-   their defaults; then the first backlog item's line as the next command.
+   their defaults; then `/bbs:autopilot` as the next command, naming the
+   backlog item it will build.
 
 **Stop conditions**
 
@@ -194,8 +218,8 @@ one question with a default.
 **Final status**
 ```text
 STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED
-VERDICT: PROJECT_READY
+VERDICT: PROTOTYPE_READY | PROJECT_READY
 SUMMARY: <services, local address, checks run, TODO(2build) count, backlog items>
 CLEANUP: <owned processes stopped and verified; pre-existing/shared resources retained>
-NEXT: <the first docs/BACKLOG.md Paste line>
+NEXT: /bbs:autopilot — <what it will do: the market round, or the first backlog item>
 ```

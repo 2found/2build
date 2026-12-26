@@ -60,7 +60,13 @@ Chưa có gì? Mở một thư mục trống trong agent và đưa ý tưởng c
 /bbs:autopilot "Trang đặt lịch cho phòng tập yoga của tôi"
 ```
 
-Autopilot viết yêu cầu, đưa bạn một prototype bấm được và chỉ xin duyệt một lần. Sau đó nó dựng các service từ starter bên dưới, chuẩn bị môi trường chạy trên máy và cấu hình deploy, chạy review và QA, rồi viết `docs/BACKLOG.md`, trong đó mỗi tính năng là một dòng `/bbs:autopilot "…"` dán vào là chạy. Nó chỉ tạo đúng một commit khung dự án, không tạo hạ tầng nào và không deploy. Bạn dán từng dòng trong backlog để làm từng tính năng, và chạy `/bbs:release` khi muốn đưa lên chạy thật. Tài khoản, server và tên miền chỉ được thiết lập ở lần release đầu, khi bạn đồng ý.
+Autopilot hỏi tối đa ba câu rồi đưa bạn một prototype bấm được. Từ đó, cứ gõ `/bbs:autopilot` không kèm gì là nó làm bước kế tiếp:
+
+1. **Cho người thật xem.** Nó làm một trang giới thiệu tìm được trên Google có sẵn prototype, hai bài đăng và một lệnh `/bbs:marketing-video` điền sẵn. Trang chỉ lên mạng khi bạn đồng ý, còn bài thì bạn tự đăng.
+2. **Đọc phản ứng.** Bạn đưa số liệu và bình luận. Nó so với mốc đã đặt trước khi đăng rồi đề xuất build, sửa hay dừng.
+3. **Build sản phẩm.** Nó dựng các service từ starter bên dưới, chuẩn bị môi trường chạy trên máy và cấu hình deploy, chạy review và QA, tạo đúng một commit khung dự án rồi viết `docs/BACKLOG.md`. Mỗi lần gõ `/bbs:autopilot` tiếp theo là thêm một tính năng trong danh sách đó.
+
+Bạn có thể bỏ qua bước cho người thật xem và build luôn. Chạy `/bbs:release` khi muốn đưa lên chạy thật; server và tên miền chỉ được thiết lập ở lần release đầu, khi bạn đồng ý.
 
 [**2build starters**](https://github.com/2found/2build-starters) cung cấp template
 project có version, kèm harness cho agent, hướng dẫn kiến trúc, tests và QA cục bộ.

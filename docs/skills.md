@@ -7,18 +7,23 @@ Team run the other skills for you as steps of their work.
 
 | Step | Command | Stops at |
 |------|---------|----------|
-| Start a project from an idea | `/bbs:autopilot "<idea>"` in an empty folder (or no idea: it asks, then offers three) | A runnable repository: requirement, a prototype you approve, services scaffolded from [starters](starters.md), local setup, release documents, the 2build harness and `docs/BACKLOG.md` of paste-ready `/bbs:autopilot` lines. One skeleton commit; nothing is provisioned or deployed |
+| Prototype an idea | `/bbs:autopilot "<idea>"` in an empty folder (or no idea: it asks, then offers three) | A clickable prototype you approve, after at most three questions. Nothing is installed or committed |
+| Show it to people | `/bbs:autopilot` (or `/bbs:autopilot market`) | A page search engines can read with the prototype on it, two posts and a filled-in video command. It goes online only on your yes; you post |
+| Read the reactions | `/bbs:autopilot market "<numbers and comments>"` | One recommendation against the rule set beforehand: build, change or stop. You decide |
+| Set up the real product | `/bbs:autopilot` | A runnable repository: services scaffolded from [starters](starters.md), local setup, release documents, the 2build harness and `docs/BACKLOG.md` of paste-ready `/bbs:autopilot` lines. One skeleton commit; nothing is provisioned or deployed |
+| Do the next step | `/bbs:autopilot` with nothing after it | Whatever the project's files say comes next, down to the next backlog item ([order](../.claude/skills/autopilot/references/next-step.md)) |
 | Connect a project | `/bbs:setup-project`, then `/bbs:harness-audit` | 2build config, QA target and project docs; AGENTS.md checked against the code |
-| Prototype | `/bbs:design-ui "<screens>"` | A clickable prototype for you to approve |
+| Prototype a screen of an existing product | `/bbs:design-ui "<screens>"` | A clickable prototype for you to approve |
 | Build one ticket | `/bbs:autopilot "<requirement>"` — feature or bug fix (auto-selects build/implement/child/verify) | QA-verified change, left uncommitted |
 | Build a whole project | `/bbs:team "<project>"` — an autonomous product team on Orca: you confirm the spec and approve the basic design, then review the handover | A reviewed product, one commit per phase with cumulative QA, released on your go at handover; in-scope feedback fixed by the team |
 | Check performance | `/bbs:perf-audit "<feature>"`, or no target for the whole system | A report in two parts: the owner part first (what people feel in seconds, why, numbered recommendations with cost, risk and the command to paste), technical detail below a divider ([guide](performance-and-architecture.md)) |
 | Release | `/bbs:release` (`--local`, `--dry-run`, `--prepare`, `--resume <tag>`) | Verified distribution, deploy and hypercare |
-| Market test and launch | `/bbs:marketing-video "<goal>"` | Per-platform video files (TikTok, YouTube, Reels, X, LinkedIn) from a script a simulated panel could retell; you read the script, then post them yourself |
+| Market video | `/bbs:marketing-video "<goal>"` | Per-platform video files (TikTok, YouTube, Reels, X, LinkedIn) from a script a simulated panel could retell; you read the script, then post them yourself |
 
-Autopilot has two built-in workflows: `builder` for one ticket and `new`, which
-autopilot picks in a folder with no project (or `/bbs:autopilot new "<idea>"`;
-there is no separate command). A project may add its own under
+Autopilot has three built-in workflows: `builder` for one ticket, `new`, which
+autopilot picks in a folder with no project (or `/bbs:autopilot new "<idea>"`),
+and `market`, which shows an approved prototype to people before the build.
+There is no separate command for them. A project may add its own under
 `.claude/workflows/`. Every stop a person reads follows
 [owner language](../.claude/skills/references/owner-language.md): what happened,
 where to look, the command to paste.

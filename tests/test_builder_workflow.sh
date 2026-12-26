@@ -56,7 +56,8 @@ check_workflow() {  # $1=name $2=verdict-vocab regex (matched on the VERDICT lin
 }
 
 check_workflow builder 'BUILT'
-check_workflow new 'PROJECT_READY'
+check_workflow new 'PROTOTYPE_READY | PROJECT_READY'
+check_workflow market 'MARKET_READY | MARKET_LIVE | MARKET_DECIDED'
 
 # ── new: project start ──────────────────────────────────────────────
 # The promises a first-time, non-technical user relies on: an empty checkout
@@ -94,6 +95,37 @@ if grep -q 'docs/BACKLOG.md' "$N" && grep -q 'docs/BACKLOG.md' "$WF_DIR/builder.
   ok "backlog-links-new-to-builder"
 else
   fail "backlog-links-new-to-builder"
+fi
+
+# ── market: show the prototype before building ──────────────────────
+# The prototype half ends the run, approval survives the ticket, and nothing
+# reaches the public or a platform without the owner.
+M="$WF_DIR/market.md"
+NEXT_STEP="$(dirname "$AUTOPILOT_SKILL")/references/next-step.md"
+if grep -q 'Ask at most three questions' "$N" \
+   && grep -q 'Show it first ends the run here' "$N" \
+   && grep -q 'write `Prototype approved: <date>` into `docs/REQUIREMENT.md`' "$N" \
+   && grep -q 'Prototype approved:' "$NEXT_STEP"; then
+  ok "new-stops-at-the-approved-prototype"
+else
+  fail "new-stops-at-the-approved-prototype"
+fi
+
+if grep -q 'never publishes: leave the round ready' "$M" \
+   && grep -q 'The owner posts' "$M" \
+   && grep -q 'written before anything is public' "$M" \
+   && grep -q 'Never move the rule to fit the numbers' "$M"; then
+  ok "market-publishes-only-on-a-yes-and-judges-by-the-rule"
+else
+  fail "market-publishes-only-on-a-yes-and-judges-by-the-rule"
+fi
+
+if grep -q 'references/next-step.md' "$AUTOPILOT_SKILL" \
+   && grep -q '| `market`' "$NEXT_STEP" \
+   && grep -q 'docs/BACKLOG.md` with an unticked item | `builder`' "$NEXT_STEP"; then
+  ok "bare-autopilot-does-the-next-step"
+else
+  fail "bare-autopilot-does-the-next-step"
 fi
 
 # ── builder mode table + verbatim branch constructions ──────────────

@@ -45,6 +45,14 @@ agent that supports Claude Code skills. Orca is not needed for Autopilot.
    or ask it to use the installed `autopilot` skill. After restart, confirm that the agent
    can discover the skill before claiming it is loaded. Explain the
    [first-ticket plan/prototype review → build handoff](../README.md#try-your-first-ticket).
+7. **The same request also starts a product or a ticket?** Once both layers are
+   verified, start it now instead of waiting for the restart: read the installed
+   pack's `autopilot/SKILL.md` in full by filesystem path and follow it, with the
+   person's idea or task as its inline text. On Claude Code the pack is under
+   `installPath` in `claude plugin list --json`, at
+   `.claude/skills/autopilot/SKILL.md`; elsewhere use the location verified in
+   step 5. Say that the restart is only needed for typing the command later. If the
+   pack cannot be read that way, stop at step 6.
 
 Completion means the CLI is runnable and the pack is installed for the intended
 agent. A restart still pending means **installed, restart required**, not a

@@ -1,6 +1,6 @@
 ---
 name: autopilot
-description: "Deliver one ticket end-to-end from a requirement or accepted plan to a verified, releasable change left uncommitted in its checkout. Own implementation, review fixes, QA, and evidence across resumes; the default for any size of change, including a day-long one. In a folder with no project yet, start one from an idea (or none): requirement, prototype, scaffolded services, harness and a feature backlog. Use team only for phased releases, independent phase verification or parallel work on disjoint parts."
+description: "Deliver one ticket end-to-end from a requirement or accepted plan to a verified, releasable change left uncommitted in its checkout. Own implementation, review fixes, QA, and evidence across resumes; the default for any size of change, including a day-long one. In a folder with no project yet, start one from an idea (or none): a prototype, a market round to show it to people, then scaffolded services and a feature backlog; with nothing after the command, do the project's next step. Use team only for phased releases, independent phase verification or parallel work on disjoint parts."
 ---
 
 > **Prerequisite — the `bbs` CLI.** Every command below shells out to `bbs`.
@@ -96,7 +96,11 @@ several writers in one checkout: parallel work is `team`.
 1. Resolve the invocation: inline requirement, ticket id, named workflow, or
    resume. A checkpoint with work in flight means loop re-entry (below), not
    init.
-2. Not a git repo yet → `git init -b main` plus an empty initial commit
+2. A new product never starts in a folder that is not its own: when the
+   current one is the home folder, Desktop, Documents, Downloads or holds
+   unrelated files, make a folder named after the idea inside it, work there,
+   and tell the person to open the agent in it next time.
+   Not a git repo yet → `git init -b main` plus an empty initial commit
    (`git commit --allow-empty -m init`), so the ticket has a base.
    Then ensure a ticket dir with `requirement.md` and `checkpoint.json`:
    ```bash
@@ -134,10 +138,13 @@ several writers in one checkout: parallel work is `team`.
    on disjoint parts would genuinely help, add at most one `Alternative:`
    line to the final handoff naming `team` — information, not a
    recommendation to stop. Run `builder`, unless the invocation names a
-   workflow (`new`, or a project's `.claude/workflows/<name>.md`) or the
+   workflow (`new`, `market`, or a project's
+   `.claude/workflows/<name>.md`), the invocation carries nothing at all and
+   the [next step](references/next-step.md) names one, or the
    checkout holds no project: no service code and no package manifest, at
    most notes, documents or a prototype. That checkout runs
-   [`new`](workflows/new.md), the inline text as its idea, or none; a
+   [`new`](workflows/new.md), the inline text as its idea, or none, until its
+   prototype is approved; from then the next step decides. A
    checkout that already holds a project never routes there on its own.
    `NEEDS_CONTEXT` only when a project exists and there is no ticket,
    requirement, plan, manifest, or branch work at all. A ticket whose `bbs ticket get assigned_to.role` is set and is not
@@ -627,7 +634,7 @@ does not replace normal cleanup.
 ## Output
 ```text
 STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED
-VERDICT: PLANNED | BUILT | FIXED | HANDOFF | PROJECT_READY
+VERDICT: PLANNED | BUILT | FIXED | HANDOFF | PROTOTYPE_READY | MARKET_READY | MARKET_LIVE | MARKET_DECIDED | PROJECT_READY
 SUMMARY: <acceptance results, final revision, review/QA evidence, release readiness>
 CLEANUP: <owned processes stopped and verified; pre-existing/shared resources retained>
 NEXT: commit it, or /bbs:create-pr for the verified change — under a team lead,

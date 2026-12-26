@@ -60,7 +60,13 @@ Nothing built yet? Open an empty folder in your agent and give it the idea (or n
 /bbs:autopilot "A booking page for my yoga studio"
 ```
 
-Autopilot writes the requirement, shows a clickable prototype for your one approval, scaffolds the services from the starters below, prepares the local setup and the deploy configuration, runs review and QA, and writes `docs/BACKLOG.md`: every feature as a ready `/bbs:autopilot "…"` line. It makes one skeleton commit and provisions and deploys nothing. Then paste the backlog lines one at a time to build each feature, and run `/bbs:release` when you are ready to go live; the first release is where accounts, a server and a domain are set up, with your yes.
+Autopilot asks at most three questions and shows a clickable prototype. After that, type `/bbs:autopilot` with nothing after it and it does the next step:
+
+1. **Show it to people.** It makes a page search engines can read with the prototype on it, two posts and a ready `/bbs:marketing-video` command. The page goes online only with your yes, and you do the posting.
+2. **Read the reactions.** Give it the numbers and comments. It compares them with the rule set before you published and recommends build, change or stop.
+3. **Build the product.** It scaffolds the services from the starters below, prepares the local setup and the deploy configuration, runs review and QA, makes one skeleton commit and writes `docs/BACKLOG.md`. Each further `/bbs:autopilot` builds the next feature on that list.
+
+You can skip the market round and build at once. Run `/bbs:release` when you are ready to go live; the first release is where a server and a domain are set up, with your yes.
 
 [**2build starters**](https://github.com/2found/2build-starters) provides versioned
 project templates with an agent harness, architecture guidance, tests and local QA.

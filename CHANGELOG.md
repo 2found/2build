@@ -2,6 +2,17 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.151.0 — 2026-12-26
+
+- **autopilot: a new product stops at the prototype.** `/bbs:autopilot "<idea>"` in an empty folder asks at most three questions, shows a clickable prototype and stops, so you can show it to people before paying for the build. Choose "build it now" at the approval to go straight on; `--auto` still runs through to the project skeleton.
+- **autopilot: a market round before the build.** `/bbs:autopilot market` makes a page search engines can read with the prototype on it, two posts and a filled-in `/bbs:marketing-video` command. The page goes online only on your yes, and you do the posting. Bring the numbers and comments back with `/bbs:autopilot market "<results>"`: it compares them with the rule set before anything was public and recommends build, change or stop.
+- **autopilot: nothing after the command means "do the next step".** `/bbs:autopilot` reads the project's files and continues with the prototype, the market round, the project setup or the next `docs/BACKLOG.md` item.
+- autopilot: a new product started from the home folder, Desktop, Documents or Downloads gets its own folder.
+- **install: one prompt can install and start.** An agent asked to install 2build and start a product reads the installed Autopilot by path and begins at once; the restart is only needed for typing the command later.
+- marketing-video: before the product exists, its running prototype is what the video shows, and the video says it is being built.
+- docs: the READMEs, skill index and install guide describe the new order.
+- Upgrade: restart the coding agent to load the new skills. A project already past its prototype continues as before.
+
 ## 1.150.1 — 2026-12-25
 
 - **bbs: phase QA no longer loses its session when it passes.** `bbs` removed the phase worktree as soon as passing evidence was recorded, which ended the session standing in it before it wrote its reports. The worktree now stays until the phase's last session has reported `task done` or was abandoned.

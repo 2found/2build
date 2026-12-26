@@ -255,6 +255,9 @@ stopped.
   before every export (re-check any older than 30 days).
 - **Real product on screen.** UI is a captured screenshot or recording, never a
   drawn mock-up. A missing screen is a labelled placeholder and a report line.
+  Before the product is built, its approved prototype, running, is the
+  product: the video says it is being built, and a cold viewer who comes away
+  thinking they can use it today fails the claim.
 - **The first seconds earn the rest.** Most viewers decide within 3 s. The
   spoken hook ends near the platform's limit (2.5 s on TikTok and Shorts,
   2.0 s on X; more than 1 s over fails), X needs on-screen text because it
