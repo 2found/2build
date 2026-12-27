@@ -12,8 +12,17 @@ renders. Do not turn this into a product review unless asked.
   area. Fix only if the user asked or the calling workflow owns the code
   change.
 ## Engine
-Browsing runs on [`agent-browser`](https://github.com/vercel-labs/agent-browser) — `agent-browser open <url>`, then `snapshot -i` for refs, `click @e<n>` / `type @e<n> <text>` / `fill` / `select` to interact (the `@ref` is an argument to a verb, never a bare command), plus `eval`, `screenshot`, `errors`, `vitals`. One-time: `npm install -g agent-browser && agent-browser install` (downloads Chrome for Testing). CloakBrowser is opt-in, see below: `npm install -g cloakbrowser` only when you need it.
-Run `agent-browser --version` before the first call. If it fails (not found, or the link on `PATH` points into a deleted worktree), run that install once, which rewrites the link, and check again; don't hunt the disk for a binary or wrap one by hand.
+Browsing runs on [`agent-browser`](https://github.com/vercel-labs/agent-browser) — `agent-browser open <url>`, then `snapshot -i` for refs, `click @e<n>` / `type @e<n> <text>` / `fill` / `select` to interact (the `@ref` is an argument to a verb, never a bare command), plus `eval`, `screenshot`, `errors`, `vitals`. One-time: `npm install -g agent-browser && agent-browser install` (downloads Chrome for Testing). Stealth is opt-in, see below.
+Run `agent-browser --version` before the first call; this skill needs 0.45.1 or later (`npm install -g agent-browser@latest && agent-browser install`). If it fails (not found, or the link on `PATH` points into a deleted worktree), run that install once, which rewrites the link, and check again; don't hunt the disk for a binary or wrap one by hand.
+Read the least that answers the question; every result is re-read on every later turn:
+- After an action, `--observe` on it (`click @e2 --observe`, `batch --observe …`)
+  returns what changed, failed requests and page errors, in place of the next
+  snapshot. `snapshot -i --delta` does it on its own, against the last `--delta` one.
+- For what a page says, `read` (its text; `--outline` for the headings,
+  `--filter "<words>"` for the sections about them). It can include hidden text.
+  A plain `snapshot` of a content page is several times longer; keep
+  `snapshot -i` for finding controls, `-s "<css>"` for one part of a page.
+
 Verbs worth knowing before reaching for `--help`:
 `batch "<cmd>" "<cmd>" …` runs a whole sequence in one call (`--bail` stops at
 the first error, otherwise it continues; `--json` returns an array) — prefer it
@@ -58,28 +67,19 @@ agent-browser type @e<n> "$(printenv "${QA_ENV_PASSWORD_ENV:-QA_PASS}")"
 ```
 If a flow needs a login and the value resolves empty, it's missing from `.babysit/.env` — report `BLOCKED` naming that file; never hardcode or guess a credential.
 **Default: plain Chromium (Chrome for Testing).** `agent-browser install` fetches it; `open` launches it with no extra setup beyond the session exports above. Use headed (`export AGENT_BROWSER_HEADED=1`) when a human is watching, plain headless when there is no display (CI, a remote box) or the caller asks.
-**CloakBrowser on request.** [`cloakbrowser`](https://github.com/CloakHQ/cloakbrowser) is a Chromium with a stealth fingerprint (survives Cloudflare Turnstile / FingerprintJS / DataDome). Use it only when the caller asks for it, or a site blocks the plain browser and the caller agrees; never to evade authorization. Switching engine means a different browser: `agent-browser --session "$AGENT_BROWSER_SESSION" close` first, then reopen with the stealth vars set (and unset them to go back). Don't reuse a CloakBrowser profile or `--restore` bundle from plain Chromium or the other way round. agent-browser spawns the binary itself (it can't attach over CDP), so set these once per shell before any `agent-browser` call:
+**Stealth on request.** The same Chrome for Testing, started without the two signs that say "automated": `navigator.webdriver` and the word Headless in the user agent. Everything else stays what the browser really is, so nothing contradicts itself. Use it only when the caller asks for it, or a site blocks the plain browser and the caller agrees; never to evade authorization or to solve a CAPTCHA. It does not get past every check: when a site still refuses, say so, or reopen with `AGENT_BROWSER_HEADED=1` and let the person pass it. Close the session first (`agent-browser --session "$AGENT_BROWSER_SESSION" close`), then set this once per shell before any `agent-browser` call; unset it to go back. Cookies and `--restore` bundles carry over.
 ```bash
-export CB="$(npm root -g)/cloakbrowser/dist/index.js"   # cloakbrowser is ESM-only; import by abs path (NODE_PATH won't resolve it)
-# pathToFileURL is required: on Windows `npm root -g` returns a backslash path
-# (C:\…), which is neither a valid ESM specifier nor survives JS string
-# escaping — import() needs a file:// URL. CB travels via env, never embedded
-# in the JS source (audit bs-b3m7rnkw #10).
-export AGENT_BROWSER_HEADED=1
-export AGENT_BROWSER_EXECUTABLE_PATH="$(node --input-type=module -e "import('node:url').then(u=>import(u.pathToFileURL(process.env.CB).href)).then(m=>m.ensureBinary()).then(p=>process.stdout.write(p))" 2>/dev/null)"
-# Deterministic --fingerprint seeded from the session name (NOT cwd — a cd between Bash
-# calls would change a cwd seed). getDefaultStealthArgs() randomizes --fingerprint on every
-# call; that flag feeds agent-browser's per-session launchHash, so a changed value makes it
-# tear down and relaunch the browser — a new window, tabs and logins gone.
-export AGENT_BROWSER_ARGS="$(node --input-type=module -e "import('node:url').then(u=>import(u.pathToFileURL(process.env.CB).href)).then(m=>{const s=process.env.AGENT_BROWSER_SESSION||'bbs';let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;const fp=10000+(h%90000);process.stdout.write(m.getDefaultStealthArgs().map(a=>a.startsWith('--fingerprint=')?'--fingerprint='+fp:a).join(','))})" 2>/dev/null)"
+# A launch flag, not AGENT_BROWSER_USER_AGENT: that one empties the client hints, which gives the browser away.
+# One flag per line, because the user agent holds a comma.
+export AGENT_BROWSER_ARGS="$(node -e "const fs=require('fs'),p=require('path');const v=fs.readdirSync(p.join(require('os').homedir(),'.agent-browser','browsers')).map(n=>(/^chrome-(\d+)\./.exec(n)||[])[1]).filter(Boolean).sort((a,b)=>b-a)[0];if(!v)throw Error('run: agent-browser install');const s={darwin:'Macintosh; Intel Mac OS X 10_15_7',linux:'X11; Linux x86_64',win32:'Windows NT 10.0; Win64; x64'}[process.platform];process.stdout.write(['--disable-blink-features=AutomationControlled','--user-agent=Mozilla/5.0 ('+s+') AppleWebKit/537.36 (KHTML, like Gecko) Chrome/'+v+'.0.0.0 Safari/537.36'].join('\n'))")"
 ```
-`ensureBinary()` auto-downloads the ~140MB Chromium on first run (cached at `~/.cloakbrowser/`); `2>/dev/null` keeps the download banner out of the captured path. All `agent-browser` commands then work unchanged. Verify with `agent-browser eval "navigator.webdriver"` → `false`. CloakBrowser hides page exceptions and console calls from the DevTools protocol, so `errors` and `console` can stay empty on it: to check a page you built, use plain Chromium.
+Verify with `agent-browser eval "navigator.webdriver"` → `false`.
 Each Bash call is a fresh shell — these exports don't survive to the next
-call. Re-running the blocks per call is safe (session name and fingerprint are
+call. Re-running the blocks per call is safe (session name and launch flags are
 deterministic, so the launchHash stays constant and the daemon is reused), but
 to skip the repeated `node` startup cost, write the exports
-(`AGENT_BROWSER_SESSION`, `AGENT_BROWSER_IDLE_TIMEOUT_MS`, the three stealth
-vars when CloakBrowser is on, plus `AGENT_BROWSER_NAMESPACE` when set) once to `env.sh` in the
+(`AGENT_BROWSER_SESSION`, `AGENT_BROWSER_IDLE_TIMEOUT_MS`,
+`AGENT_BROWSER_ARGS` when stealth is on, plus `AGENT_BROWSER_NAMESPACE` when set) once to `env.sh` in the
 scratchpad and source it at the top of every later call. Parallel subagents
 share one scratchpad, so each writes its file under a folder named after its
 namespace (`<scratchpad>/<namespace>/env.sh`); a shared `env.sh` lets one
@@ -111,8 +111,8 @@ expands it: zsh doesn't split unquoted vars, so `$CMD click @e1` fails — call
 ## Browser hygiene
 A leaked browser keeps burning CPU and RAM long after the run (130+ orphaned
 Chrome trees have been found this way), so the lifecycle is part of the check.
-- **Own browser for automation:** Chrome for Testing, cloakbrowser's Chromium or
-  a Playwright-managed browser, never the human's installed Chrome or its
+- **Own browser for automation:** Chrome for Testing or a Playwright-managed
+  browser, never the human's installed Chrome or its
   profile. If the installed Chrome is unavoidable, launch it on a cloned
   `--user-data-dir` this run owns.
 - **Quit, don't kill:** end with the browser's own close (`agent-browser close`,
@@ -135,7 +135,7 @@ Cleanup is a mandatory finalizer, including on failed checks, tool errors, and
 1. Close the exact session with the same session and namespace environment:
    `agent-browser --session "$AGENT_BROWSER_SESSION" close`. Then confirm that
    exact name is absent from `agent-browser session list --json`. This closes
-   its cloakbrowser/Chrome-for-Testing children and daemon; the idle timeout is
+   its Chrome for Testing children and daemon; the idle timeout is
    only protection for a process that outlives a crashed agent.
 2. If the run used the iOS provider, record booted simulator UDIDs before the
    first browser command, shut down only the devices this run booted, and quit

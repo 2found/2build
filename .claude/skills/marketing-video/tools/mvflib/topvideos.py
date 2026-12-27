@@ -50,14 +50,14 @@ def search(query: str, n: int, max_min: float) -> list[dict]:
 BROWSE = SKILL.parent / "browse" / "SKILL.md"
 
 
-def cloak_setup(browse: Path = BROWSE) -> list[str]:
-    """One paste that writes the CloakBrowser env file. Every gathering agent used to rediscover this setup (--help,
-    ls ~/.cloakbrowser, reading browse) for 5-8 calls. The exports are read from the browse skill, their one owner."""
+def stealth_setup(browse: Path = BROWSE) -> list[str]:
+    """One paste that writes the stealth env file. Every gathering agent used to rediscover this setup (--help,
+    reading browse) for 5-8 calls. The exports are read from the browse skill, their one owner."""
     text = browse.read_text(encoding="utf-8") if browse.is_file() else ""
-    block = re.search(r"\*\*CloakBrowser on request\.\*\*.*?```bash\n(.*?)```", text, re.S)
+    block = re.search(r"\*\*Stealth on request\.\*\*.*?```bash\n(.*?)```", text, re.S)
     exports = [ln for ln in (block.group(1) if block else "").splitlines() if ln.startswith("export ")]
     if not exports:
-        return ["AGENT:   browser: write the CloakBrowser exports from the browse skill (§ CloakBrowser on request) "
+        return ["AGENT:   browser: write the stealth export from the browse skill (§ Stealth on request) "
                 "once to an env.sh, with one AGENT_BROWSER_SESSION per parallel agent, and source it in every call"]
     names = ["AGENT_BROWSER_SESSION"] + [re.match(r"export (\w+)=", ln).group(1) for ln in exports]
     return [
@@ -82,9 +82,9 @@ def tiktok_search(query: str, scope: str) -> str:
           ".map(x=>x.href)).size<2)c=c.parentElement;return [a.href,a.href+\" \"+c.innerText.replace(/\\s+/g,\" \")"
           ".slice(0,200)]})).values()])")
     return "\n".join([
-        "AGENT: mvf cannot search TikTok (it needs a real browser). With the browse skill on its "
-        "CloakBrowser engine, logged out:",
-        *cloak_setup(),
+        "AGENT: mvf cannot search TikTok (it needs a real browser). With the browse skill and its "
+        "stealth setup, logged out:",
+        *stealth_setup(),
         "AGENT:   open --restore mvf-research https://www.tiktok.com/ (the home page; never load a /search or "
         "/tag URL, TikTok blocks it), "
          f"snapshot -i, click the Search box, keyboard type {query!r}, press Enter",

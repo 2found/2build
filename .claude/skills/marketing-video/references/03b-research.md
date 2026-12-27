@@ -122,7 +122,7 @@ insider words in `lore_terms`; the lint flags them in hooks and early beats.
   It does what it can and prints the rest as `AGENT:` lines, which are also
   kept in the row's `agent` list. Do them before `mvf check research`:
   - `--platform tiktok "QUERY"` prints the `browse` steps. First comes a
-    paste that writes the CloakBrowser `env.sh` once per agent, taken from
+    paste that writes the stealth `env.sh` once per agent, taken from
     the browse skill; put it in a gathering agent's brief as printed. Then:
     from the home page, search through the search box and click into the hashtag, never a
     search URL ([03-trends.md](03-trends.md)), and collect each post's link
