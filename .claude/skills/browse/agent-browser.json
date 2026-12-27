@@ -1,4 +1,32 @@
 {
   "version": "0.45.1-1",
-  "platforms": {}
+  "base_url": "https://github.com/2found/2build/releases/download/agent-browser-v0.45.1-1/",
+  "patch": "49f22cb38be698444cab09cfe085c751017fdedc5bdf2b8f1301e0a107355ba3",
+  "platforms": {
+    "darwin_arm64": {
+      "file": "agent-browser_0.45.1-1_darwin_arm64.gz",
+      "sha256": "2b6cf315b903fc1fc04292689e06186419aaaaac6dd94d410d25f40a9bf24ee9",
+      "size": 9558376
+    },
+    "windows_amd64": {
+      "file": "agent-browser_0.45.1-1_windows_amd64.gz",
+      "sha256": "3df34677459d72ddee6917eb8dd3a41d7703a6694bad5401578b0219eaf40083",
+      "size": 11135158
+    },
+    "linux_amd64": {
+      "file": "agent-browser_0.45.1-1_linux_amd64.gz",
+      "sha256": "64945cd9441484ca82788a9ea5ce4c1937b99522d78d4b9b300ef03b97232451",
+      "size": 10483162
+    },
+    "darwin_amd64": {
+      "file": "agent-browser_0.45.1-1_darwin_amd64.gz",
+      "sha256": "99506af5893b4b08a036b78552f2667432731b4de9b6fd381319967352f83bd5",
+      "size": 10322041
+    },
+    "linux_arm64": {
+      "file": "agent-browser_0.45.1-1_linux_arm64.gz",
+      "sha256": "dd916680b7b1dd4c7731344087758d70deb919d52b120ee5a842323ab7be6f96",
+      "size": 9733948
+    }
+  }
 }
