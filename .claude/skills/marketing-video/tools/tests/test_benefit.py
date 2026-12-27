@@ -143,7 +143,7 @@ class Transcript(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             missing = topvideos.stealth_setup(Path(d) / "SKILL.md")
         self.assertEqual(len(missing), 1)
-        self.assertIn("Stealth on request", missing[0])
+        self.assertIn("Stealth is the default", missing[0])
 
     def test_a_rerun_keeps_the_transcript_the_agent_wrote(self):
         def meta(u):

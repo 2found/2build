@@ -54,10 +54,10 @@ def stealth_setup(browse: Path = BROWSE) -> list[str]:
     """One paste that writes the stealth env file. Every gathering agent used to rediscover this setup (--help,
     reading browse) for 5-8 calls. The exports are read from the browse skill, their one owner."""
     text = browse.read_text(encoding="utf-8") if browse.is_file() else ""
-    block = re.search(r"\*\*Stealth on request\.\*\*.*?```bash\n(.*?)```", text, re.S)
+    block = re.search(r"\*\*Stealth is the default\.\*\*.*?```bash\n(.*?)```", text, re.S)
     exports = [ln for ln in (block.group(1) if block else "").splitlines() if ln.startswith("export ")]
     if not exports:
-        return ["AGENT:   browser: write the stealth export from the browse skill (§ Stealth on request) "
+        return ["AGENT:   browser: write the stealth export from the browse skill (§ Stealth is the default) "
                 "once to an env.sh, with one AGENT_BROWSER_SESSION per parallel agent, and source it in every call"]
     names = ["AGENT_BROWSER_SESSION"] + [re.match(r"export (\w+)=", ln).group(1) for ln in exports]
     return [

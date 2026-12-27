@@ -33,8 +33,8 @@ re-observed or dropped.
 - For a long-form reference, the title and the thumbnail carry the hook.
 - **Read TikTok through the `browse` skill with its stealth setup**
   (`../../browse/SKILL.md`: agent-browser, logged out, its session export
-  and cleanup). The browse default sets no stealth and TikTok answers it with a
-  captcha, so the stealth export is required.
+  and cleanup). TikTok answers a plain headless browser with a captcha, so
+  never leave the stealth export out.
   **Always the same profile:** pass `--restore mvf-research` to every `open`
   and `close`, on every site and in every campaign, so cookies, a passed
   captcha and any login the owner made carry over instead of each run

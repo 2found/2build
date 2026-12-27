@@ -19,7 +19,7 @@ renders. Do not turn this into a product review unless asked.
   area. Fix only if the user asked or the calling workflow owns the code
   change.
 ## Engine
-Browsing runs on [`agent-browser`](https://github.com/vercel-labs/agent-browser) — `agent-browser open <url>`, then `snapshot -i` for refs, `click @e<n>` / `type @e<n> <text>` / `fill` / `select` to interact (the `@ref` is an argument to a verb, never a bare command), plus `eval`, `screenshot`, `errors`, `vitals`. One-time: `npm install -g agent-browser && agent-browser install` (downloads Chrome for Testing). Stealth is opt-in, see below.
+Browsing runs on [`agent-browser`](https://github.com/vercel-labs/agent-browser) — `agent-browser open <url>`, then `snapshot -i` for refs, `click @e<n>` / `type @e<n> <text>` / `fill` / `select` to interact (the `@ref` is an argument to a verb, never a bare command), plus `eval`, `screenshot`, `errors`, `vitals`. One-time: `npm install -g agent-browser && agent-browser install` (downloads Chrome for Testing).
 Run `agent-browser --version` before the first call; this skill needs 0.45.1 or later (`npm install -g agent-browser@latest && agent-browser install`). If it fails (not found, or the link on `PATH` points into a deleted worktree), run that install once, which rewrites the link, and check again; don't hunt the disk for a binary or wrap one by hand.
 Read the least that answers the question; every result is re-read on every later turn:
 - After an action, `--observe` on it (`click @e2 --observe`, `batch --observe …`)
@@ -73,20 +73,21 @@ agent-browser type @e<n> "$(printenv "${QA_ENV_USERNAME_ENV:-QA_USER}")"
 agent-browser type @e<n> "$(printenv "${QA_ENV_PASSWORD_ENV:-QA_PASS}")"
 ```
 If a flow needs a login and the value resolves empty, it's missing from `.babysit/.env` — report `BLOCKED` naming that file; never hardcode or guess a credential.
-**Default: plain Chromium (Chrome for Testing).** `agent-browser install` fetches it; `open` launches it with no extra setup beyond the session exports above. Use headed (`export AGENT_BROWSER_HEADED=1`) when a human is watching, plain headless when there is no display (CI, a remote box) or the caller asks.
-**Stealth on request.** The same Chrome for Testing, started without the two signs that say "automated": `navigator.webdriver` and the word Headless in the user agent. Everything else stays what the browser really is, so nothing contradicts itself. Use it only when the caller asks for it, or a site blocks the plain browser and the caller agrees; never to evade authorization or to solve a CAPTCHA. It does not get past every check: when a site still refuses, say so, or reopen with `AGENT_BROWSER_HEADED=1` and let the person pass it. Close the session first (`agent-browser --session "$AGENT_BROWSER_SESSION" close`), then set this once per shell before any `agent-browser` call; unset it to go back. Cookies and `--restore` bundles carry over.
+**Headless or headed.** `agent-browser install` fetches Chrome for Testing. Use headed (`export AGENT_BROWSER_HEADED=1`, before the block below) when a human is watching, plain headless when there is no display (CI, a remote box) or the caller asks.
+**Stealth is the default.** The same Chrome for Testing, started without what tells a page it is automated: `navigator.webdriver`, and in headless also the word Headless and a screen smaller than its window. The rest stays what the browser really is. Set this once per shell with the session exports; `errors`, `console` and everything else work as before. To go back to the plain browser, close the session and `unset AGENT_BROWSER_ARGS`.
 ```bash
 # A launch flag, not AGENT_BROWSER_USER_AGENT: that one empties the client hints, which gives the browser away.
-# One flag per line, because the user agent holds a comma.
-export AGENT_BROWSER_ARGS="$(node -e "const fs=require('fs'),p=require('path');const v=fs.readdirSync(p.join(require('os').homedir(),'.agent-browser','browsers')).map(n=>(/^chrome-(\d+)\./.exec(n)||[])[1]).filter(Boolean).sort((a,b)=>b-a)[0];if(!v)throw Error('run: agent-browser install');const s={darwin:'Macintosh; Intel Mac OS X 10_15_7',linux:'X11; Linux x86_64',win32:'Windows NT 10.0; Win64; x64'}[process.platform];process.stdout.write(['--disable-blink-features=AutomationControlled','--user-agent=Mozilla/5.0 ('+s+') AppleWebKit/537.36 (KHTML, like Gecko) Chrome/'+v+'.0.0.0 Safari/537.36'].join('\n'))")"
+# One flag per line, because the user agent holds a comma. A headed browser needs only the first.
+export AGENT_BROWSER_ARGS="$(node -e "const fs=require('fs'),p=require('path');const v=fs.readdirSync(p.join(require('os').homedir(),'.agent-browser','browsers')).map(n=>(/^chrome-(\d+)\./.exec(n)||[])[1]).filter(Boolean).sort((a,b)=>b-a)[0];if(!v)throw Error('run: agent-browser install');const s={darwin:'Macintosh; Intel Mac OS X 10_15_7',linux:'X11; Linux x86_64',win32:'Windows NT 10.0; Win64; x64'}[process.platform];const a=['--disable-blink-features=AutomationControlled'];if(process.env.AGENT_BROWSER_HEADED!=='1')a.push('--user-agent=Mozilla/5.0 ('+s+') AppleWebKit/537.36 (KHTML, like Gecko) Chrome/'+v+'.0.0.0 Safari/537.36','--screen-info={1920x1080 workAreaTop=32}');process.stdout.write(a.join('\n'))")"
 ```
+It does not get past every check: a page can still notice the DevTools client, and headless leaves the detailed version hints empty. When a site refuses or shows a CAPTCHA, say so, or reopen with `AGENT_BROWSER_HEADED=1` and let the person pass it; never use it to evade authorization or to solve a CAPTCHA.
 Verify with `agent-browser eval "navigator.webdriver"` → `false`.
 Each Bash call is a fresh shell — these exports don't survive to the next
 call. Re-running the blocks per call is safe (session name and launch flags are
 deterministic, so the launchHash stays constant and the daemon is reused), but
 to skip the repeated `node` startup cost, write the exports
 (`AGENT_BROWSER_SESSION`, `AGENT_BROWSER_IDLE_TIMEOUT_MS`,
-`AGENT_BROWSER_ARGS` when stealth is on, plus `AGENT_BROWSER_NAMESPACE` when set) once to `env.sh` in the
+`AGENT_BROWSER_ARGS`, plus `AGENT_BROWSER_NAMESPACE` when set) once to `env.sh` in the
 scratchpad and source it at the top of every later call. Parallel subagents
 share one scratchpad, so each writes its file under a folder named after its
 namespace (`<scratchpad>/<namespace>/env.sh`); a shared `env.sh` lets one

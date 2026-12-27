@@ -391,7 +391,7 @@ boosts, paid APIs) without the user's explicit say. Delivery ends at local
 files plus caption and post text; the user posts. Keep secrets out of campaign
 files, and read them from env vars only. Observe platforms logged out (pages
 that need a real browser, such as TikTok, through `browse` — always with
-its stealth setup, which its default leaves out), and do not like,
+its stealth setup, its default), and do not like,
 follow or comment.
 
 ## Report
