@@ -2,6 +2,11 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## Unreleased
+
+- **browse: fewer sites take the browser for a bot, and CloakBrowser is gone.** The skill starts the current Chrome for Testing without what tells a page it is automated; what it says about itself is true. On a computer with Soot it also uses Soot's build of agent-browser, which hides more. `--quiet` is for sites that are not yours. A CAPTCHA is still yours to pass.
+- **Upgrade: run `npm install -g agent-browser@latest && agent-browser install` once.**
+
 ## 1.152.0 — 2026-12-26
 
 - **bbs updates itself.** A Homebrew install looks for a new version when a coding session or a skill starts, at most every 6 hours, and installs the tool and the skills in the background. The next skill run says so; restart the coding agent to load the new skills. This is on by default. To only be told about new versions: `bbs config set auto_upgrade false`. [Auto-update](docs/operations.md#auto-update)

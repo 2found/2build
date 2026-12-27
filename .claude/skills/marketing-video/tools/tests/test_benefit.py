@@ -1,4 +1,5 @@
 """Benefit: what the viewer can use afterwards (campaign, angle, lint W1-W4) and the top-video transcripts."""
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -136,12 +137,18 @@ class Transcript(unittest.TestCase):
     def test_tiktok_steps_carry_the_stealth_setup_from_browse(self):
         """The env-file paste comes from the browse skill, so gathering agents stop rediscovering it."""
         lines = topvideos.stealth_setup()
-        self.assertTrue(topvideos.BROWSE.is_file())
-        self.assertIn("AGENT_BROWSER_ARGS", "\n".join(lines))
-        self.assertEqual(lines[-1], "EOF")  # a heredoc closes only at column 0
-        self.assertTrue(all(ln.startswith(("AGENT:", "S=", "mkdir", "export ", "for v", "EOF")) for ln in lines))
+        self.assertTrue(topvideos.STEALTH.is_file())
+        self.assertIn(f"{topvideos.STEALTH} --quiet", "\n".join(lines))
         with tempfile.TemporaryDirectory() as d:
-            missing = topvideos.stealth_setup(Path(d) / "SKILL.md")
+            missing = topvideos.stealth_setup(Path(d) / "stealth.mjs")
+            # The paste, run as an agent runs it, leaves a file that every later call can source.
+            stub = Path(d) / "it's stealth.mjs"
+            stub.write_text("console.log(\"export AGENT_BROWSER_ARGS='--a\\n--b'\")", encoding="utf-8")
+            paste = "\n".join(topvideos.stealth_setup(stub)[1:]).replace("<your scratchpad>", "$1")
+            subprocess.run(["bash", "-c", paste, "_", d], check=True)
+            got = subprocess.run(["bash", "-c", '. "$1/mvf-research-1/env.sh"; printf "%s|%s" "$AGENT_BROWSER_SESSION" "$AGENT_BROWSER_ARGS"', "_", d],
+                                 check=True, capture_output=True, text=True).stdout
+        self.assertEqual(got, "mvf-research-1|--a\n--b")
         self.assertEqual(len(missing), 1)
         self.assertIn("Stealth is the default", missing[0])
 

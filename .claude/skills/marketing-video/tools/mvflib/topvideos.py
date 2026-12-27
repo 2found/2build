@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 import subprocess
 import tempfile
 import unicodedata
@@ -47,28 +48,22 @@ def search(query: str, n: int, max_min: float) -> list[dict]:
     return sorted(keep, key=lambda e: -e["view_count"])[:n]
 
 
-BROWSE = SKILL.parent / "browse" / "SKILL.md"
+STEALTH = SKILL.parent / "browse" / "stealth.mjs"
 
 
-def stealth_setup(browse: Path = BROWSE) -> list[str]:
+def stealth_setup(script: Path = STEALTH) -> list[str]:
     """One paste that writes the stealth env file. Every gathering agent used to rediscover this setup (--help,
-    reading browse) for 5-8 calls. The exports are read from the browse skill, their one owner."""
-    text = browse.read_text(encoding="utf-8") if browse.is_file() else ""
-    block = re.search(r"\*\*Stealth is the default\.\*\*.*?```bash\n(.*?)```", text, re.S)
-    exports = [ln for ln in (block.group(1) if block else "").splitlines() if ln.startswith("export ")]
-    if not exports:
-        return ["AGENT:   browser: write the stealth export from the browse skill (§ Stealth is the default) "
+    reading browse) for 5-8 calls. The exports come from the browse skill's script, their one owner."""
+    if not script.is_file():
+        return ["AGENT:   browser: write what the browse skill's stealth.mjs --quiet prints (§ Stealth is the default) "
                 "once to an env.sh, with one AGENT_BROWSER_SESSION per parallel agent, and source it in every call"]
-    names = ["AGENT_BROWSER_SESSION"] + [re.match(r"export (\w+)=", ln).group(1) for ln in exports]
     return [
         "AGENT:   browser, once per agent: run the lines below with your scratchpad in S (the folder name is the "
         "session: a new one per parallel agent), then start every later call with `source \"$S/env.sh\"` "
         "(each call is a fresh shell)",
         "S=<your scratchpad>/mvf-research-1",
-        "mkdir -p \"$S\" && AGENT_BROWSER_SESSION=\"${S##*/}\" bash > \"$S/env.sh\" <<'EOF'",
-        *exports,
-        f"for v in {' '.join(names)}; do printf 'export %s=%q\\n' \"$v\" \"${{!v}}\"; done",
-        "EOF",
+        f"mkdir -p \"$S\" && {{ node {shlex.quote(str(script))} --quiet && "
+        "echo \"export AGENT_BROWSER_SESSION=${S##*/}\"; } > \"$S/env.sh\"",
     ]
 
 
