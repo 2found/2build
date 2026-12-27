@@ -21,6 +21,11 @@ public release. A version-changing main push triggers it; an unchanged
 already tagged version does not. Follow this SHA's workflow and verify outputs.
 See [installation/release contract](docs/install.md#for-maintainers-cutting-a-release).
 
+When `browser/` changed since the last release, publish its files and commit the
+pin first ([browser/README.md](browser/README.md#publish)). Before every version
+commit `node browser/build.mjs --check` must pass: with an old or empty pin the
+`browse` skill falls back to npm's agent-browser.
+
 ## Local mode
 
 An explicit `--local` production release permits temporary suspension of
@@ -38,7 +43,7 @@ resolve any `go mod tidy` changes before freezing the source tag.
 Run required checks locally from this repo root:
 
 ```sh
-node --test scripts/release-plan.test.mjs scripts/release-assets.test.mjs scripts/go-test.test.mjs
+node --test scripts/release-plan.test.mjs scripts/release-assets.test.mjs scripts/go-test.test.mjs tests/test_browse_stealth.mjs
 python3 tests/test_codex_plugin.py
 python3 scripts/build-2build-pack.py --check-tree
 go build -o bbs ./cmd/bbs

@@ -1,0 +1,291 @@
+diff --git a/cli/src/native/actions.rs b/cli/src/native/actions.rs
+index a91cb6c..0e49a22 100644
+--- a/cli/src/native/actions.rs
++++ b/cli/src/native/actions.rs
+@@ -6650,6 +6650,13 @@ pub(super) async fn setup_auto_attached_session_with_offline(
+         }
+         return AutoAttachedSetup::Skipped;
+     }
++    // Before anything it runs can ask: a cross-site frame or a worker answers
++    // for itself, not for its page.
++    if let Some(identity) = super::cdp::quiet::child_identity() {
++        let _ = client
++            .send_command("Emulation.setUserAgentOverride", Some(identity), Some(sid))
++            .await;
++    }
+     let target_needs_controls = target_info.is_some_and(target_supports_network_controls);
+     // A join runs behind its own loopback proxy, so every session the guard
+     // covers has to answer proxy auth challenges too.
+@@ -6976,6 +6983,10 @@ async fn install_active_network_controls(
+     state: &mut DaemonState,
+     handle_auth_requests: bool,
+ ) -> Result<(), String> {
++    // Shared and service workers attach to the browser, not to a tab.
++    if super::cdp::quiet::child_identity().is_some() {
++        ensure_browser_auto_attach(state).await?;
++    }
+     let filter = state.domain_filter.read().await.clone();
+     if !network_controls_required(filter.as_ref(), handle_auth_requests) {
+         return Ok(());
+@@ -7235,7 +7246,7 @@ async fn apply_session_setup_reporting(
+         let result = client
+             .send_command(
+                 "Emulation.setUserAgentOverride",
+-                Some(json!({ "userAgent": ua })),
++                Some(super::cdp::quiet::user_agent_params(ua)),
+                 Some(session_id),
+             )
+             .await;
+@@ -13206,21 +13217,65 @@ async fn handle_offline(cmd: &Value, state: &mut DaemonState) -> Result<Value, S
+ pub(crate) async fn handle_console(cmd: &Value, state: &mut DaemonState) -> Result<Value, String> {
+     let clear = cmd.get("clear").and_then(|v| v.as_bool()).unwrap_or(false);
+     if clear {
++        discard_quiet_console(state).await;
+         state.event_tracker.clear_console();
+         Ok(json!({ "cleared": true }))
+     } else {
++        replay_quiet_console(state).await?;
+         let result = state.event_tracker.get_console_json();
+         Ok(result)
+     }
+ }
+ 
++/// In a quiet attach nothing is captured as it happens: Chrome's own record of
++/// the current documents (the tab and its frames) is read when asked for.
++async fn replay_quiet_console(state: &mut DaemonState) -> Result<(), String> {
++    if !super::cdp::quiet::enabled() {
++        return Ok(());
++    }
++    let _ = state.drain_cdp_events_background().await;
++    state.event_tracker.clear_console();
++    state.event_tracker.clear_errors();
++    for (client, session) in quiet_console_sessions(state) {
++        let _ = client.replay_runtime(Some(&session)).await;
++    }
++    state.drain_cdp_events_background().await
++}
++
++/// `--clear` empties Chrome's record too, or the next read would replay it.
++async fn discard_quiet_console(state: &DaemonState) {
++    if super::cdp::quiet::enabled() {
++        for (client, session) in quiet_console_sessions(state) {
++            let _ = client
++                .send_command_no_params("Runtime.discardConsoleEntries", Some(&session))
++                .await;
++        }
++    }
++}
++
++fn quiet_console_sessions(state: &DaemonState) -> Vec<(Arc<CdpClient>, String)> {
++    let Some(browser) = state.browser.as_ref() else {
++        return Vec::new();
++    };
++    browser
++        .active_session_id()
++        .ok()
++        .map(ToString::to_string)
++        .into_iter()
++        .chain(state.active_iframe_sessions.iter().cloned())
++        .map(|session| (browser.client.clone(), session))
++        .collect()
++}
++
+ /// Reads captured page errors or clears them when requested.
+ pub(crate) async fn handle_errors(cmd: &Value, state: &mut DaemonState) -> Result<Value, String> {
+     let clear = cmd.get("clear").and_then(|v| v.as_bool()).unwrap_or(false);
+     if clear {
++        discard_quiet_console(state).await;
+         state.event_tracker.clear_errors();
+         Ok(json!({ "cleared": true }))
+     } else {
++        replay_quiet_console(state).await?;
+         Ok(state.event_tracker.get_errors_json())
+     }
+ }
+diff --git a/cli/src/native/browser.rs b/cli/src/native/browser.rs
+index e7c836d..9ade7a1 100644
+--- a/cli/src/native/browser.rs
++++ b/cli/src/native/browser.rs
+@@ -1225,7 +1225,7 @@ impl BrowserManager {
+                     .client
+                     .send_command(
+                         "Emulation.setUserAgentOverride",
+-                        Some(json!({ "userAgent": ua })),
++                        Some(super::cdp::quiet::user_agent_params(ua)),
+                         Some(&session_id),
+                     )
+                     .await;
+@@ -2377,13 +2377,17 @@ impl BrowserManager {
+         let mut rx = self
+             .client
+             .subscribe_methods(&["Runtime.executionContextCreated"]);
+-        let _ = self
+-            .client
+-            .send_command_no_params("Runtime.disable", Some(session_id))
+-            .await;
+-        self.client
+-            .send_command_no_params("Runtime.enable", Some(session_id))
+-            .await?;
++        if super::cdp::quiet::enabled() {
++            self.client.replay_runtime(Some(session_id)).await?;
++        } else {
++            let _ = self
++                .client
++                .send_command_no_params("Runtime.disable", Some(session_id))
++                .await;
++            self.client
++                .send_command_no_params("Runtime.enable", Some(session_id))
++                .await?;
++        }
+ 
+         // CDP flushes existing contexts before Runtime.enable resolves; drain
+         // buffered matches first before waiting on a short grace window.
+@@ -3444,7 +3448,7 @@ impl BrowserManager {
+         self.client
+             .send_command(
+                 "Emulation.setUserAgentOverride",
+-                Some(json!({ "userAgent": user_agent })),
++                Some(super::cdp::quiet::user_agent_params(user_agent)),
+                 Some(session_id),
+             )
+             .await?;
+diff --git a/cli/src/native/cdp/chrome.rs b/cli/src/native/cdp/chrome.rs
+index c55f8a5..c2c7b43 100644
+--- a/cli/src/native/cdp/chrome.rs
++++ b/cli/src/native/cdp/chrome.rs
+@@ -634,6 +634,11 @@ fn build_chrome_args(options: &LaunchOptions) -> Result<ChromeArgs, String> {
+         "--metrics-recording-only".to_string(),
+     ];
+ 
++    // A page notices that a popup nobody clicked for was let through.
++    if super::quiet::enabled() {
++        args.retain(|arg| arg != "--disable-popup-blocking");
++    }
++
+     if !options.smooth_scrolling {
+         args.push("--disable-smooth-scrolling".to_string());
+     }
+diff --git a/cli/src/native/cdp/client.rs b/cli/src/native/cdp/client.rs
+index 462779b..2c88691 100644
+--- a/cli/src/native/cdp/client.rs
++++ b/cli/src/native/cdp/client.rs
+@@ -1289,6 +1289,27 @@ impl CdpClient {
+         method: &str,
+         params: Option<Value>,
+         session_id: Option<&str>,
++    ) -> Result<Value, String> {
++        if method == "Runtime.enable" && super::quiet::enabled() {
++            return Ok(serde_json::json!({}));
++        }
++        self.transmit(method, params, session_id).await
++    }
++
++    /// Enables the Runtime domain for one round trip in a quiet attach. Chrome
++    /// replays the document's contexts, console calls and exceptions before it
++    /// answers.
++    pub(crate) async fn replay_runtime(&self, session_id: Option<&str>) -> Result<(), String> {
++        self.transmit("Runtime.enable", None, session_id).await?;
++        self.transmit("Runtime.disable", None, session_id).await?;
++        Ok(())
++    }
++
++    async fn transmit(
++        &self,
++        method: &str,
++        params: Option<Value>,
++        session_id: Option<&str>,
+     ) -> Result<Value, String> {
+         let route = CommandRoute {
+             session_id: session_id.filter(|s| !s.is_empty()).map(|s| s.to_string()),
+diff --git a/cli/src/native/cdp/mod.rs b/cli/src/native/cdp/mod.rs
+index ee21738..40362d9 100644
+--- a/cli/src/native/cdp/mod.rs
++++ b/cli/src/native/cdp/mod.rs
+@@ -7,3 +7,4 @@ pub(crate) mod proxy;
+ pub mod types;
+ #[cfg(windows)]
+ pub(crate) mod windows_process;
++pub(crate) mod quiet;
+diff --git a/cli/src/native/cdp/quiet.rs b/cli/src/native/cdp/quiet.rs
+new file mode 100644
+index 0000000..fad36c1
+--- /dev/null
++++ b/cli/src/native/cdp/quiet.rs
+@@ -0,0 +1,77 @@
++//! Soot's quiet attach: what a page can notice of an attached client, removed.
++//!
++//! - `AGENT_BROWSER_QUIET=1`: `Runtime.enable` makes Chrome serialize every
++//!   console argument for the client, which a page notices through a getter. It
++//!   is answered here and never sent. Chrome keeps a document's console calls
++//!   and exceptions anyway, and replays them when the domain is enabled, so
++//!   `console`, `errors` and a selected frame enable it for one round trip.
++//! - `AGENT_BROWSER_UA_METADATA` (JSON, `Emulation.UserAgentMetadata`): a user
++//!   agent override without it leaves the high-entropy client hints empty.
++
++use serde_json::{json, Value};
++use std::sync::OnceLock;
++
++/// Whether this process attaches quietly.
++pub(crate) fn enabled() -> bool {
++    static ON: OnceLock<bool> = OnceLock::new();
++    *ON.get_or_init(|| std::env::var("AGENT_BROWSER_QUIET").is_ok_and(|v| v == "1"))
++}
++
++fn metadata() -> Option<&'static Value> {
++    static META: OnceLock<Option<Value>> = OnceLock::new();
++    META.get_or_init(|| {
++        let raw = std::env::var("AGENT_BROWSER_UA_METADATA").ok()?;
++        serde_json::from_str::<Value>(&raw)
++            .ok()
++            .filter(Value::is_object)
++    })
++    .as_ref()
++}
++
++/// `Emulation.setUserAgentOverride` params for `user_agent`. The metadata goes
++/// only with the user agent it was read with, never with one set later.
++pub(crate) fn user_agent_params(user_agent: &str) -> Value {
++    params_with(
++        user_agent,
++        std::env::var("AGENT_BROWSER_USER_AGENT").ok().as_deref(),
++        metadata(),
++    )
++}
++
++fn params_with(user_agent: &str, launched: Option<&str>, metadata: Option<&Value>) -> Value {
++    let mut params = json!({ "userAgent": user_agent });
++    if let Some(metadata) = metadata.filter(|_| launched == Some(user_agent)) {
++        params["userAgentMetadata"] = metadata.clone();
++    }
++    params
++}
++
++/// The override a child target (a cross-site frame, a worker) needs to tell the
++/// same story as its page.
++pub(crate) fn child_identity() -> Option<Value> {
++    metadata()?;
++    let user_agent = std::env::var("AGENT_BROWSER_USER_AGENT").ok()?;
++    Some(user_agent_params(&user_agent))
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn metadata_follows_only_its_own_user_agent() {
++        let meta = json!({ "platform": "macOS" });
++        assert_eq!(
++            params_with("A", Some("A"), Some(&meta)),
++            json!({ "userAgent": "A", "userAgentMetadata": { "platform": "macOS" } })
++        );
++        assert_eq!(
++            params_with("B", Some("A"), Some(&meta)),
++            json!({ "userAgent": "B" })
++        );
++        assert_eq!(
++            params_with("A", Some("A"), None),
++            json!({ "userAgent": "A" })
++        );
++    }
++}

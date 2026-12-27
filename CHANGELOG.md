@@ -4,7 +4,8 @@ Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
 ## Unreleased
 
-- **browse: fewer sites take the browser for a bot, and CloakBrowser is gone.** The skill starts the current Chrome for Testing without what tells a page it is automated; what it says about itself is true. On a computer with Soot it also uses Soot's build of agent-browser, which hides more. `--quiet` is for sites that are not yours. A CAPTCHA is still yours to pass.
+- **browse: fewer sites take the browser for a bot, and CloakBrowser is gone.** The skill starts the current Chrome for Testing without what tells a page it is automated; what it says about itself is true. `--quiet` is for sites that are not yours. A CAPTCHA is still yours to pass.
+- **browse downloads 2build's own build of agent-browser on first use.** It is the upstream release with a small open patch, checked by checksum and kept in `~/.agent-browser/2build/`. Offline, or on a system without a build, the skill says so and uses npm's agent-browser. [What the patch changes](browser/README.md)
 - **Upgrade: run `npm install -g agent-browser@latest && agent-browser install` once.**
 
 ## 1.152.0 — 2026-12-26

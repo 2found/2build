@@ -57,3 +57,6 @@ dev/
 
 # Local operator build of bbs (go build -o .build-local/bbs ./cmd/bbs)
 /.build-local/
+
+# agent-browser built by browser/build.mjs, until it is published
+/browser/dist/
