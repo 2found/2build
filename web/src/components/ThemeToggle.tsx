@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Moon, Sun } from 'lucide-react';
 
 type Theme = 'light' | 'dark';
 
@@ -25,38 +26,12 @@ export function ThemeToggle() {
       type="button"
       role="switch"
       aria-checked={isDark}
-      aria-label="Toggle dark mode"
+      aria-label="Dark mode"
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
-      className="flex items-center justify-between gap-2 px-3 py-1.5 rounded text-xs w-full transition-colors"
-      style={{
-        color: 'var(--text-nav)',
-        backgroundColor: 'transparent',
-      }}
-      onMouseEnter={e => {
-        e.currentTarget.style.backgroundColor = 'var(--surface-nav-elevated)';
-      }}
-      onMouseLeave={e => {
-        e.currentTarget.style.backgroundColor = 'transparent';
-      }}
+      className="tb-btn"
       title={isDark ? 'Switch to light' : 'Switch to dark'}
     >
-      <span className="flex items-center gap-2">
-        <span aria-hidden="true">{isDark ? '◐' : '◑'}</span>
-        <span>{isDark ? 'Dark' : 'Light'}</span>
-      </span>
-      <span
-        aria-hidden="true"
-        className="inline-flex items-center w-7 h-3.5 rounded-full px-0.5"
-        style={{
-          backgroundColor: isDark ? 'var(--accent)' : 'var(--border-emphasis)',
-          justifyContent: isDark ? 'flex-end' : 'flex-start',
-        }}
-      >
-        <span
-          className="block w-2.5 h-2.5 rounded-full"
-          style={{ backgroundColor: 'var(--p-white, #fff)' }}
-        />
-      </span>
+      {isDark ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
     </button>
   );
 }

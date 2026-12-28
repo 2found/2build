@@ -138,7 +138,7 @@ several writers in one checkout: parallel work is `team`.
    on disjoint parts would genuinely help, add at most one `Alternative:`
    line to the final handoff naming `team` — information, not a
    recommendation to stop. Run `builder`, unless the invocation names a
-   workflow (`new`, `market`, or a project's
+   workflow (`new`, `market`, `upkeep`, or a project's
    `.claude/workflows/<name>.md`), the invocation carries nothing at all and
    the [next step](references/next-step.md) names one, or the
    checkout holds no project: no service code and no package manifest, at
@@ -329,6 +329,9 @@ autopilot_auto true` so re-entry and resume keep it. Under it:
    invoker-held approvals (a lead plan approval) and the decision floors
    still stop the run; a genuine User Challenge ends it with a
    `NEEDS_CONTEXT` block through the invocation channel rather than a wait.
+
+A gate the project declares in `.babysit/factory/` stops every run, `--auto`
+included: follow [factory gates](../../shared/factory-gates.md).
 
 ### Design approval
 Without `--auto`, a run whose init produced a plan or prototype asks once

@@ -260,7 +260,7 @@ func runDashboard(args []string) error {
 	snapshotAt := time.Now().UTC().Format("2006-01-02T15:04:05Z")
 
 	compose := func(decisionsCap, skillEventsCap int) dashboard.Options {
-		return dashboard.Options{
+		o := dashboard.Options{
 			StateDir:       stateDir,
 			Version:        version,
 			SnapshotAt:     snapshotAt,
@@ -274,6 +274,8 @@ func runDashboard(args []string) error {
 			EmbedDetails: true,
 			Warn:         dashErr,
 		}
+		factoryOptions(&o)
+		return o
 	}
 
 	// ── choose destination ──

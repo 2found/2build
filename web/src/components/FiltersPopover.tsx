@@ -159,7 +159,7 @@ export function FiltersPopover({ facets }: FiltersPopoverProps) {
           <span
             className="font-mono"
             style={{
-              fontSize: 11,
+              fontSize: 12,
               lineHeight: '16px',
               padding: '0 6px',
               borderRadius: 'var(--radius-sm)',
@@ -248,10 +248,10 @@ function FacetSection({
   return (
     <div style={{ borderTop: isFirst ? 'none' : '1px solid var(--border-hairline)' }}>
       <div
-        className="px-3 pt-2 pb-1 font-medium uppercase"
+        className="px-3 pt-2 pb-1 font-medium"
         style={{
-          fontSize: 11,
-          letterSpacing: 'var(--tracking-caption)',
+          fontSize: 12,
+         
           color: 'var(--text-muted)',
         }}
       >
@@ -302,7 +302,7 @@ function FacetSection({
                 {facet.counts?.[opt] !== undefined && (
                   <span
                     className="ml-auto font-mono shrink-0"
-                    style={{ fontSize: 11, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}
+                    style={{ fontSize: 12, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}
                   >
                     {facet.counts[opt]}
                   </span>

@@ -1,6 +1,6 @@
 ---
 name: setup-project
-description: Initialize or update a repo's 2build configuration, QA target, architecture and release documents, and project pointers. Use for onboarding or requested configuration changes; use harness-audit to inspect existing AGENTS.md, CLAUDE.md and related harness files.
+description: Initialize or update a repo's 2factory configuration, QA target, architecture and release documents, and project pointers. Use for onboarding or requested configuration changes; use harness-audit to inspect existing AGENTS.md, CLAUDE.md and related harness files.
 disable-model-invocation: true
 ---
 
@@ -52,14 +52,14 @@ instructions unless asked.
   `.babysit/qa.local.yaml`. Verify they are also untracked; an ignore rule
   does not remove an already tracked secret. Never print secret values.
 - `.claude/settings.json` (project, committed): seed no model or cache
-  settings — 2build skills pass each pinned subagent's model and effort explicitly.
+  settings — 2factory skills pass each pinned subagent's model and effort explicitly.
   Remove the two keys earlier versions seeded, only at exactly these values:
   `env.CLAUDE_CODE_SUBAGENT_MODEL: "sonnet"` (it silently moves every
   inherited subagent off the session's model) and
   `subagentPromptCacheTtl: "1h"` (short subagents pay 2× per cache write and
   rarely read it back). Keep every other key. Never write
   `settings.local.json` or `~/.claude/`.
-- File size guard ([budget](../../shared/file-size.md)): the 2build pointer
+- File size guard ([budget](../../shared/file-size.md)): the 2factory pointer
   below states it. When the project already runs ESLint or SwiftLint in its
   checks, add the native rule (`max-lines` 800 with blank lines and comments
   skipped / `file_length`) at error level, with a per-file override at the
@@ -97,7 +97,7 @@ instructions unless asked.
   A local path that still invokes Actions/Cloud Build is not `--local` support.
   Only a repo with no release surface at all records `Release: N/A — <reason>`
   in the entrypoint instead of a file.
-- Add one concise 2build pointer section to the existing instruction entrypoint
+- Add one concise 2factory pointer section to the existing instruction entrypoint
   (`AGENTS.md` preferred when both exist; create it if neither exists). Read
   [project pointers](references/project-pointers.md) for the section and,
   only when related repos are in scope, workspace registration. Update existing

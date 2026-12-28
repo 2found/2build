@@ -155,18 +155,22 @@ fi
 # ---- idempotent re-run ------------------------------------------
 case_header "idempotent re-run"
 T=$(mktemp -d); mk_state "$T"; mk_repo_root "$T"
-# Strip generated_at (v2) to allow timestamp to differ between runs
+# Only the moments of the run itself may differ: when it was written, when the
+# factory files were checked, when the flow figures were read.
+strip_run_times() {
+  sed -E -e 's/"generated_at":"[^"]*"/"generated_at":""/' -e 's/"(check|flow)":\{"at":"[^"]*"/"\1":{"at":""/g' "$1"
+}
 BABYSIT_STATE_DIR="$T/state" BABYSIT_DASHBOARD_REPO="$T/repo" \
   "$BBS_DASHBOARD" dashboard --no-open > /dev/null 2>&1
-A=$(sed 's/"generated_at":"[^"]*"/"generated_at":""/' "$T/repo/web/dist/data.js")
+A=$(strip_run_times "$T/repo/web/dist/data.js")
 sleep 1
 BABYSIT_STATE_DIR="$T/state" BABYSIT_DASHBOARD_REPO="$T/repo" \
   "$BBS_DASHBOARD" dashboard --no-open > /dev/null 2>&1
-B=$(sed 's/"generated_at":"[^"]*"/"generated_at":""/' "$T/repo/web/dist/data.js")
+B=$(strip_run_times "$T/repo/web/dist/data.js")
 if [ "$A" = "$B" ]; then
-  ok "re-run is byte-identical (modulo generated_at)"
+  ok "re-run is byte-identical (modulo the times of the run)"
 else
-  fail "re-run is byte-identical (modulo generated_at)"
+  fail "re-run is byte-identical (modulo the times of the run)"
 fi
 
 # ---- missing web/dist (default invocation) ----------------------

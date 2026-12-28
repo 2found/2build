@@ -1,4 +1,4 @@
-# 2build production release
+# 2factory production release
 
 Use `release` from [.claude/skills/release/SKILL.md](.claude/skills/release/SKILL.md).
 This profile covers `2found/2build`, base `main`, under the one

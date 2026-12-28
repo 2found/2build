@@ -157,44 +157,20 @@ func ensureWatchSupervisor() {
 }
 
 func installSupervisor(s watchSupervisor) error {
-	changed := true
-	if old, err := os.ReadFile(s.path); err == nil && string(old) == s.body {
-		changed = false
-	}
-	if changed {
-		if err := os.MkdirAll(filepath.Dir(s.path), 0o755); err != nil {
-			return err
-		}
-		tmp := s.path + ".tmp"
-		if err := os.WriteFile(tmp, []byte(s.body), 0o644); err != nil {
-			return err
-		}
-		if err := os.Rename(tmp, s.path); err != nil {
-			return err
-		}
+	changed, err := writeUnitFiles(unitFile{s.path, s.body})
+	if err != nil {
+		return err
 	}
 	switch s.kind {
 	case "launchd":
-		domain := "gui/" + strconv.Itoa(os.Getuid())
-		if changed {
-			_, _ = supervisorRun("launchctl", "bootout", domain+"/"+s.label)
-		}
 		// bootstrap fails harmlessly when already loaded; kickstart without
 		// -k starts a stopped job and leaves a running one alone.
-		_, _ = supervisorRun("launchctl", "bootstrap", domain, s.path)
-		if out, err := supervisorRun("launchctl", "kickstart", domain+"/"+s.label); err != nil {
+		_, _ = launchdLoad(s.label, s.path, changed)
+		if out, err := supervisorRun("launchctl", "kickstart", launchdDomain()+"/"+s.label); err != nil {
 			return fmt.Errorf("launchctl kickstart: %v %s", err, strings.TrimSpace(out))
 		}
 	case "systemd":
-		if changed {
-			if out, err := supervisorRun("systemctl", "--user", "daemon-reload"); err != nil {
-				return fmt.Errorf("systemctl daemon-reload: %v %s", err, strings.TrimSpace(out))
-			}
-			_, _ = supervisorRun("systemctl", "--user", "enable", s.label+".service")
-		}
-		if out, err := supervisorRun("systemctl", "--user", "start", s.label+".service"); err != nil {
-			return fmt.Errorf("systemctl start: %v %s", err, strings.TrimSpace(out))
-		}
+		return systemdStart(s.label+".service", changed)
 	}
 	return nil
 }
@@ -202,17 +178,87 @@ func installSupervisor(s watchSupervisor) error {
 func uninstallSupervisor(s watchSupervisor) error {
 	switch s.kind {
 	case "launchd":
-		_, _ = supervisorRun("launchctl", "bootout", "gui/"+strconv.Itoa(os.Getuid())+"/"+s.label)
+		launchdUnload(s.label)
 	case "systemd":
-		_, _ = supervisorRun("systemctl", "--user", "disable", "--now", s.label+".service")
+		systemdDisable(s.label + ".service")
 	}
-	if err := os.Remove(s.path); err != nil && !errors.Is(err, os.ErrNotExist) {
+	if err := removeUnitFiles(s.path); err != nil {
 		return err
 	}
 	if s.kind == "systemd" {
 		_, _ = supervisorRun("systemctl", "--user", "daemon-reload")
 	}
 	return nil
+}
+
+// The write, load and remove steps every per-user unit shares: the watcher's
+// above and the weekly upkeep's (factory_upkeep_unit.go).
+
+type unitFile struct{ path, body string }
+
+// writeUnitFiles writes the files whose content differs and reports whether
+// any did.
+func writeUnitFiles(files ...unitFile) (changed bool, err error) {
+	for _, f := range files {
+		if old, err := os.ReadFile(f.path); err == nil && string(old) == f.body {
+			continue
+		}
+		if err := os.MkdirAll(filepath.Dir(f.path), 0o755); err != nil {
+			return changed, err
+		}
+		tmp := f.path + ".tmp"
+		if err := os.WriteFile(tmp, []byte(f.body), 0o644); err != nil {
+			return changed, err
+		}
+		if err := os.Rename(tmp, f.path); err != nil {
+			return changed, err
+		}
+		changed = true
+	}
+	return changed, nil
+}
+
+// removeUnitFiles deletes the files; one that is already gone is fine.
+func removeUnitFiles(paths ...string) error {
+	for _, path := range paths {
+		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
+	return nil
+}
+
+func launchdDomain() string { return "gui/" + strconv.Itoa(os.Getuid()) }
+
+// launchdLoad loads a unit, unloading it first only when its file changed, so
+// an unchanged one keeps running.
+func launchdLoad(label, path string, changed bool) (string, error) {
+	if changed {
+		launchdUnload(label)
+	}
+	return supervisorRun("launchctl", "bootstrap", launchdDomain(), path)
+}
+
+func launchdUnload(label string) {
+	_, _ = supervisorRun("launchctl", "bootout", launchdDomain()+"/"+label)
+}
+
+// systemdStart enables a changed unit and starts it.
+func systemdStart(unit string, changed bool) error {
+	if changed {
+		if out, err := supervisorRun("systemctl", "--user", "daemon-reload"); err != nil {
+			return fmt.Errorf("systemctl daemon-reload: %v %s", err, strings.TrimSpace(out))
+		}
+		_, _ = supervisorRun("systemctl", "--user", "enable", unit)
+	}
+	if out, err := supervisorRun("systemctl", "--user", "start", unit); err != nil {
+		return fmt.Errorf("systemctl start: %v %s", err, strings.TrimSpace(out))
+	}
+	return nil
+}
+
+func systemdDisable(unit string) {
+	_, _ = supervisorRun("systemctl", "--user", "disable", "--now", unit)
 }
 
 const foremanSupervisorUsage = `Usage:

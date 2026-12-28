@@ -3,7 +3,7 @@
 `bbs` is the small tool behind the skills. It remembers plans, progress and proof on your computer, which is why your agent can stop, restart and carry on. Your agent runs it for you; these are the few commands worth typing yourself:
 
 ```bash
-bbs dashboard          # see every task and its progress in the browser
+bbs dashboard          # the factory floor: every task and its progress, in the browser
 bbs update             # update the tool and the skills
 bbs team next <id>     # for a Team project: what happens next, and who it waits for
 bbs --version          # which version you have
@@ -42,8 +42,9 @@ This is the reference, mostly for agents and scripts. Run `bbs <command> --help`
 | `bbs team release <parent> --phase <id> --request` / `--skip` / `--file receipt.json` | `--request` publishes the phase's human release approval (never self-resolvable); on an `auto` phase whose base carries work outside the project it is a confirmation with a deadline (`--wait`, default 30m). `--skip [--reason]` skips an `auto` phase's release (not the last phase, not after a failure): it ships with a later release. `--file` records a `release` verdict (`RELEASED`, `ROLLED_BACK`, `PARTIAL`) after checking the released SHA contains every ticket of the phase and earlier ones. |
 | `bbs team supervisor status\|install\|uninstall` | The launchd/systemd unit that keeps `bbs team watch` alive while a batch is open; `bbs team batch` installs it. `BBS_WATCH_SUPERVISOR=off` disables it. |
 | `bbs update` | `git pull` + `bbs setup`, then refreshes installed Claude Code and Codex plugins; writes a `JUST_UPGRADED` marker. `bbs update check` is the cached probe — prints `UPGRADE_AVAILABLE <old> <new>` when a new release exists. A Homebrew install [updates itself](operations.md#auto-update) |
+| `bbs factory check\|show\|flow\|upkeep` | The [factory](factory.md) of a repository. `check [--json]` validates `.babysit/factory/`, or the built-in default, and exits 1 with one line per problem (2 on a usage error). `show [--json]` prints its stages, gates and roles. `flow [--json]` compares the last 7 days of the base branch with the 7 before: shipped, median time from first commit to landed, share of repairs. `upkeep on [--agent claude\|omp\|codex]` schedules a weekly repair round, off until you turn it on; `upkeep off`, `status [--json]` and `run` remove it, report it and start a round now. All take `--dir`. |
 | `bbs secrets` | Everything a skill reads to reach a running app. `load` (emit `export KEY='…'` for `.babysit/.env` keys not already in shell env) / `seed` — project-local credential auto-loader; `qa <probe\|list\|default-env\|check\|leak-check>` — named-environment fields (`url`, `start`, `check`, `flows`, `prepare`/`revert`) from `.babysit/qa.yaml` |
-| `bbs dashboard` | Serves the dashboard + JSON API on `127.0.0.1` and opens it. The SPA is embedded in released binaries, so a brew-only install needs no checkout and no npm; a checkout's own `web/dist` wins when it exists. `--snapshot` writes `web/dist/data.js` and opens the `file://` build instead, `build` rebuilds `web/`, `--no-open` for CI, `--dev` for vite + HMR |
+| `bbs dashboard` | Serves the dashboard + JSON API on `127.0.0.1` and opens it on the factory floor. The SPA is embedded in released binaries, so a brew-only install needs no checkout and no npm; a checkout's own `web/dist` wins when it exists. `--snapshot` writes `web/dist/data.js` and opens the `file://` build instead, `build` rebuilds `web/`, `--no-open` for CI, `--dev` for vite + HMR |
 
 ## Removed commands
 

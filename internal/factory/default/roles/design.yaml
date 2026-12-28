@@ -1,0 +1,4 @@
+name: { en: Designer, vi: Người thiết kế }
+does: Designs the screens and a prototype to click
+edits: [design.md, prototype.html]
+never: [{ en: Edits code, vi: Sửa mã }]

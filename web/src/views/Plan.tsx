@@ -7,6 +7,9 @@ import { SectionHeader } from '../components/SectionHeader';
 import { StatusArc } from '../components/StatusArc';
 import { Tag } from '../components/Tag';
 import { Button } from '../components/Button';
+import { Area } from '../components/Segmented';
+import { Milestones } from './Milestones';
+import { PLAN_TABS, param, tabOf } from '../lib/routes';
 import { EmptyState } from '../components/EmptyState';
 import { Facet, Id, HC, HS, frame, muted, sec } from '../components/PlanParts';
 import { useFilter } from '../contexts/FilterContext';
@@ -15,7 +18,7 @@ import {
   type Facets, type PlanItem,
 } from '../lib/plan';
 
-const COLS = '20px 112px minmax(0,1fr) 140px 64px minmax(0,160px)';
+const COLS = '20px 112px minmax(180px,1fr) 140px 64px minmax(0,160px)';
 
 function Who({ i }: { i: PlanItem }) {
   const { role, person, assignee } = i.p;
@@ -37,11 +40,23 @@ function open(id: string) {
   window.location.hash = ticketHref(id);
 }
 
-export function Plan({ snapshot }: { snapshot: Snapshot }) {
+/** Plan: the list, the board and the milestones, each at its own `?tab=`. */
+export function PlanPage({ snapshot }: { snapshot: Snapshot }) {
+  const tab = tabOf(window.location.hash, PLAN_TABS);
+  return (
+    <Area title="Plan" route="#/plan" tab={tab} tabs={[['list', 'List'], ['board', 'Board'], ['milestones', 'Milestones']]}>
+      {/* list and board are one component, so the facets survive the switch */}
+      {tab === 'milestones'
+        ? <Milestones snapshot={snapshot} id={param(window.location.hash, 'id')} />
+        : <Plan snapshot={snapshot} mode={tab} />}
+    </Area>
+  );
+}
+
+function Plan({ snapshot, mode }: { snapshot: Snapshot; mode: 'list' | 'board' }) {
   const { state } = useFilter();
   const all = useMemo(() => planItems(snapshot, state.project), [snapshot, state.project]);
   const [f, setF] = useState<Facets>(NO_FACETS);
-  const [mode, setMode] = useState<'list' | 'board'>('list');
   const byId = useMemo(() => new Map(all.map(i => [i.p.id, i])), [all]);
   const label = (id: string) => byId.get(id)?.p.title || id;
 
@@ -66,11 +81,7 @@ export function Plan({ snapshot }: { snapshot: Snapshot }) {
 
   return (
     <>
-      <TopBar title="Plan" count={work.length} warnings={snapshot.meta.warnings} actions={
-        <div className="flex gap-1" role="group" aria-label="Layout">
-          <Button size="sm" variant={mode === 'list' ? 'secondary' : 'ghost'} aria-pressed={mode === 'list'} onClick={() => setMode('list')}>List</Button>
-          <Button size="sm" variant={mode === 'board' ? 'secondary' : 'ghost'} aria-pressed={mode === 'board'} onClick={() => setMode('board')}>Board</Button>
-        </div>} />
+      <TopBar title="Plan" count={work.length} warnings={snapshot.meta.warnings} />
       <div className="flex flex-wrap gap-4 items-center px-6 py-3" style={{ borderBottom: '1px solid var(--border-hairline)' }}>
         <Facet label="Product" value={f.product} options={uniq(all.map(i => i.p.product)).map(p => [p, p])} onChange={set('product')} />
         <Facet label="Milestone" value={f.milestone} options={milestones.map(m => [m.p.id, m.p.title || m.p.id])} onChange={set('milestone')} />

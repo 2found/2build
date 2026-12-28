@@ -94,6 +94,11 @@ type Profile struct {
 	TrustFile string
 	// TrustHint says how to grant that trust, named in the preflight failure.
 	TrustHint string
+	// Headless is what makes the CLI take one prompt, work it with nobody at a
+	// terminal and exit. Empty means bbs does not run this agent that way, and
+	// NoHeadless says why.
+	Headless   []string
+	NoHeadless string
 	// CacheTTL is how long, in seconds, the agent's provider keeps a prompt
 	// cache entry warm between requests. A turn that resumes after it pays to
 	// rewrite the whole context instead of reading it at a tenth of the
@@ -134,6 +139,8 @@ var profiles = map[string]Profile{
 		// Claude Code sessions write one-hour cache entries
 		// (cache_creation.ephemeral_1h_input_tokens in its transcripts).
 		CacheTTL: 3600,
+		// -p also skips the folder-trust dialog, so a fresh worktree is fine.
+		Headless: []string{"-p"},
 	},
 	"grok": {
 		Name: "grok", Bin: "grok",
@@ -154,6 +161,7 @@ var profiles = map[string]Profile{
 		TrustFile: ".grok/trusted_folders.toml",
 		TrustHint: "run `grok` there once and answer the trust prompt, " +
 			"or add a `[folders.\"<dir>\"]` stanza with `trusted = true`",
+		NoHeadless: "it stops on a trust prompt in a new worktree",
 	},
 	"omp": {
 		Name: "omp", Bin: "omp",
@@ -170,6 +178,7 @@ var profiles = map[string]Profile{
 		Install: "install omp: https://omp.sh, then install babysit: " +
 			"omp plugin marketplace add 2found/2build && omp plugin install bbs@babysit " +
 			"(omp exposes skills bare — /autopilot, not /bbs:autopilot)",
+		Headless: []string{"-p"},
 	},
 	"codex": {
 		Name: "codex", Bin: "codex",
@@ -181,11 +190,13 @@ var profiles = map[string]Profile{
 		SkillSigil: "$", SkillPrefix: "bbs:",
 		Install: "install codex: https://developers.openai.com/codex/cli, then install babysit: " +
 			"codex plugin marketplace add 2found/2build && codex plugin add bbs@babysit",
+		Headless: []string{"exec"},
 	},
 	"cursor": {
 		Name: "cursor", Bin: "cursor-agent", Yolo: "--yolo",
 		Resume: "--resume", SkillSigil: "/", SkillPrefix: "",
-		Install: "install Cursor CLI: https://cursor.com/docs/cli/installation; make babysit's skills available in .cursor/skills or .agents/skills",
+		Install:    "install Cursor CLI: https://cursor.com/docs/cli/installation; make babysit's skills available in .cursor/skills or .agents/skills",
+		NoHeadless: "its unattended mode is not verified",
 	},
 }
 
@@ -317,6 +328,15 @@ func (p Profile) StartupCommand() string {
 // given prompt, e.g. `/bbs:autopilot ship the settings page`.
 func (p Profile) WorkerCommand(prompt string) string {
 	return p.launchCommand() + " " + shellQuote(prompt)
+}
+
+// HeadlessArgs is the argument list of one unattended run on prompt, with the
+// same approval flag a worker gets. It is nil for an agent without one.
+func (p Profile) HeadlessArgs(prompt string) []string {
+	if len(p.Headless) == 0 {
+		return nil
+	}
+	return append(append([]string{}, p.Headless...), p.Yolo, prompt)
 }
 
 // MintsSessionID reports whether a NEW conversation can be bound to a handle

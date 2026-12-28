@@ -1,0 +1,5 @@
+name: { en: Reviewer, vi: Người soát }
+does: Reviews the diff and fixes what it finds
+edits: ["**"]
+reviews: true
+never: [{ en: Skips a finding in silence, vi: Bỏ qua lỗi mà không nói }]

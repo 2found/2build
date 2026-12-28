@@ -1,12 +1,12 @@
-# 2build
+# 2factory
 
 [English](README.md) | [Tiếng Việt](README.vi.md) | 中文 | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-![2build：从计划到经过验证的交接。概念插图。](docs/assets/2build-banner.jpg)
+![使用虚构 ticket 的 2factory 工厂：每个阶段是一个房间，每个运行中的会话是一个机器人，旁边列出需要你处理的事项。](docs/assets/2factory-floor.png)
 
-<img src="assets/2build-mascot-transparent.png" alt="2build 吉祥物：戴安全帽的橙色小工程师，手持带勾选标记的积木。" width="128" height="128" align="right">
+<img src="assets/2build-mascot-transparent.png" alt="2factory 吉祥物：戴安全帽的橙色小工程师，手持带勾选标记的积木。" width="128" height="128" align="right">
 
-**coding agent 会写代码，2build 让它把活干完。**
+**coding agent 会写代码，2factory 让它把活干完。**
 
 用一句话说出你要什么，点一点原型。agent 负责写代码、审查、修复并测试。你拿到的是能直接试用的结果，还附有检查记录。
 
@@ -16,7 +16,7 @@
 
 ## 你会省下什么
 
-| 现在 | 用了 2build |
+| 现在 | 用了 2factory |
 |------|-------------|
 | 一遍遍提醒 agent 去测试、审查、修复。 | 这些步骤 agent 自己走完。 |
 | 代码写完才发现它理解错了。 | 先点原型，写代码之前就改对。 |
@@ -30,13 +30,13 @@
 把这段粘贴到你的 coding agent：
 
 ```text
-为我正在使用的 coding agent 安装 2build，按照
+为我正在使用的 coding agent 安装 2factory，按照
 https://raw.githubusercontent.com/2found/2build/main/docs/install.md 操作。
 确认 bbs 命令和 skills 都能用。缺少什么就直接告诉我缺什么，不要说已经装好。
 然后告诉我是否需要重启，以及第一个任务该输入什么。
 ```
 
-继续用你现有的 agent 和套餐，2build 不需要单独的账户。agent 的正常使用费用照常计算。
+继续用你现有的 agent 和套餐，2factory 不需要单独的账户。agent 的正常使用费用照常计算。
 
 <details>
 <summary>想自己运行命令？</summary>
@@ -84,6 +84,20 @@ bbs install
 
 </details>
 
+## 看看工厂在做什么
+
+```bash
+bbs dashboard
+```
+
+首页是一张工厂剖面图。流程里的每个阶段是一个房间，每个正在运行的 agent 会话是一个机器人，每个 ticket 是一个包裹。需要你处理的事项排在最前面。保存的状态没有变化，画面就不会动；`bbs` 不知道的内容会显示为未知。
+
+- **自定义阶段。** 在 `.babysit/factory/` 中写明角色、阶段和需要问人的地方，再运行 `bbs factory check`。这些文件改变的是工厂图，不改变 agent 的做法。
+- **交付节奏。** `bbs factory flow` 比较最近 7 天与之前 7 天：进入主分支的改动数、从第一次 commit 到合入的时间、修复类改动的占比。
+- **定期保养。** `bbs factory upkeep on` 让 agent 每周修掉一个代价高的问题。默认关闭。agent 独自工作，不会请求授权，修改保持未 commit，等你查看。
+
+[Factory 文件、flow 与 upkeep](docs/factory.md)（英文）
+
 ## 只有一个想法？
 
 打开一个空文件夹，输入想法。没有想法就留空，agent 会先了解你，再给出三个建议。
@@ -108,6 +122,7 @@ bbs install
 | 增加功能或修 bug | `/bbs:autopilot "<你想要的>"` |
 | 构建前先试一个界面 | `/bbs:design-ui "<界面>"` |
 | 弄清应用为什么慢 | `/bbs:perf-audit` |
+| 清掉代码里一个代价高的问题 | `/bbs:autopilot upkeep` |
 | 上线 | `/bbs:release` |
 | 做一条营销短视频 | `/bbs:marketing-video "<目标>"` |
 | 交出整个项目 | `/bbs:team "<项目>"` |
@@ -133,8 +148,8 @@ bbs install
 
 - **决定权在你。** Autopilot 不会替你 commit 功能、push 或部署。它唯一的 commit 是全新项目的骨架。
 - **卡住了会告诉你。** 缺少密码、浏览器或测试时，会报告为阻塞，不算完成。
-- **使用记录留在你的电脑上。** 2build 只在本机 `~/.babysit/` 下记录运行历史。你的代码会发送给 agent 本来就在使用的 model 提供商。
-- **简单提问或改一行代码**，直接问 agent 就行，用不着 2build。
+- **使用记录留在你的电脑上。** 2factory 只在本机 `~/.babysit/` 下记录运行历史。你的代码会发送给 agent 本来就在使用的 model 提供商。
+- **简单提问或改一行代码**，直接问 agent 就行，用不着 2factory。
 
 ## 2found 的其他工具
 
@@ -151,12 +166,12 @@ bbs install
 coding agent 可以从 [llms.txt](llms.txt) 开始读。
 
 <details>
-<summary>给开发者：2build 的组成</summary>
+<summary>给开发者：2factory 的组成</summary>
 
-2build 有两部分：**skills** 是 agent 遵循的工作流；**`bbs`** 是配套命令行工具，把计划、进度和证据保存在磁盘上。
+2factory 有两部分：**skills** 是 agent 遵循的工作流；**`bbs`** 是配套命令行工具，把计划、进度和证据保存在磁盘上。
 
 ```bash
-bbs dashboard                    # 在浏览器中查看进度
+bbs dashboard                    # 在浏览器中查看工厂
 bbs update                       # 更新工具和 skills
 bbs autopilot snapshot --json    # 当前 ticket：状态、模式和证据
 bbs autopilot recover --json     # 同上，并附上继续工作所需的摘录
@@ -167,14 +182,14 @@ bbs team next <parent-ticket>    # 项目下一步需要什么
 
 - `.claude/skills/`：skills 和工作流参考。
 - `cmd/`、`internal/`：`bbs` 的 Go 源码，包括 hook（`bbs hooks <name>`）。用 `go build -o bbs ./cmd/bbs` 构建。
-- `web/`：dashboard，已内嵌在发布版本中。
+- `web/`：dashboard 和工厂界面（[contract](docs/factory-ui.md)），已内嵌在发布版本中。
 - `tests/`、`docs/`：测试和文档。
 
 任务大小、测试影响等判断都是明确且有记录的步骤，见 [semantic-decision](.claude/skills/references/semantic-decision.md)。运行记录以 JSONL 保存在 `~/.babysit/analytics/`。
 
 </details>
 
-2build 以前叫 babysit。`bbs` 命令、`bbs:` skills 和 `.babysit` 文件夹保留原名，旧的安装可以继续使用。见[品牌与命名](BRANDING.md)（英文）。
+2factory 以前叫 2build，更早叫 babysit。`bbs` 命令、`bbs:` skills、`.babysit` 文件夹、`2found/2build` 仓库和 `2build` 插件保留原名，旧的安装可以继续使用。见[品牌与命名](BRANDING.md)（英文）。
 
 ## 许可证
 

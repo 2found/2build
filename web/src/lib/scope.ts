@@ -11,7 +11,6 @@ import type {
   TicketDetail,
   TimelineEvent,
   AnalyticsRollup,
-  ActiveSession,
 } from './data';
 
 const _emptyAnalytics: AnalyticsRollup = {
@@ -63,7 +62,7 @@ function mergeAnalytics(rollups: AnalyticsRollup[]): AnalyticsRollup {
   return { rows, per_skill, per_day, outcome };
 }
 
-/** Scoped tickets — used by TicketsList + Home. */
+/** Scoped tickets — used by TicketsList. */
 export function useScopedTickets(snapshot: Snapshot, project: string): TicketSummary[] {
   if (project === 'all') {
     return Object.values(snapshot.projects).flatMap(p => p.tickets);
@@ -102,11 +101,4 @@ export function useScopedAnalytics(snapshot: Snapshot, project: string): Analyti
     return mergeAnalytics(Object.values(snapshot.projects).map(p => p.analytics));
   }
   return snapshot.projects[project]?.analytics ?? { ..._emptyAnalytics };
-}
-
-// v1.18+ snapshots populate SessionsInfo.sessions with structured rows. Pre-1.19
-// snapshots only had {count, slugs} — return [] for those so callers degrade
-// to the count-only render path.
-export function useScopedSessions(snapshot: Snapshot): ActiveSession[] {
-  return snapshot.sessions?.sessions ?? [];
 }

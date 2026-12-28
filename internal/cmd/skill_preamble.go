@@ -88,19 +88,7 @@ func refreshSkillSession(invocation, cwd, ticketID string) int {
 	}
 	// Each invocation owns its marker, so nested skills cannot remove each other.
 	_ = os.WriteFile(filepath.Join(dir, invocation+".active"), nil, 0o644)
-	sid := os.Getenv("BABYSIT_SESSION")
-	if sid == "" {
-		for _, source := range [][2]string{
-			{"CLAUDE_CODE_SESSION_ID", "cc-"}, {"CODEX_SESSION_ID", "cx-"},
-			{"CODEX_THREAD_ID", "cx-"}, {"GROK_SESSION_ID", "grok-"},
-		} {
-			if id := os.Getenv(source[0]); id != "" {
-				sid = source[1] + id
-				break
-			}
-		}
-	}
-	writeSessionRecord(dir, sid, cwd, ticketID)
+	writeSessionRecord(dir, currentSessionKey(), cwd, ticketID, ticketID != "" && os.Getenv("BABYSIT_TICKET") == ticketID)
 	sweepStaleSessions(dir, time.Now())
 	entries, _ := os.ReadDir(dir)
 	count := 0
@@ -112,4 +100,34 @@ func refreshSkillSession(invocation, cwd, ticketID string) int {
 		}
 	}
 	return count
+}
+
+// currentSessionKey names the session this command runs in, as the hooks name
+// its file, or "" when the harness exposes no id. OMP's PI_SESSION_ID is last,
+// so a session that inherits an outer harness's id keeps resolving as before.
+func currentSessionKey() string {
+	if sid := os.Getenv("BABYSIT_SESSION"); sid != "" {
+		return sid
+	}
+	for _, source := range [][2]string{
+		{"CLAUDE_CODE_SESSION_ID", "cc-"}, {"CODEX_SESSION_ID", "cx-"},
+		{"CODEX_THREAD_ID", "cx-"}, {"GROK_SESSION_ID", "grok-"},
+		{"PI_SESSION_ID", "omp-"},
+	} {
+		if id := os.Getenv(source[0]); id != "" {
+			return source[1] + id
+		}
+	}
+	return ""
+}
+
+// bindSession ties the calling session to the ticket it just checkpointed, so a
+// session on a base branch still shows which ticket it works on.
+func bindSession(sessionKey, ticketID string) {
+	defer func() { _ = recover() }()
+	if sessionKey == "" || ticketID == "" {
+		return
+	}
+	cwd, _ := os.Getwd()
+	writeSessionRecord(ticket.SessionsDir(), sessionKey, cwd, ticketID, true)
 }

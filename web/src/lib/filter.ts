@@ -82,6 +82,11 @@ const FILTER_QUERY_KEYS: Record<string, true> = {
   control: true,
 };
 
+/** Whether a query says anything about the filters; `?tab=` or `?focus=` alone does not. */
+export function namesFilter(query: string): boolean {
+  return query.split('&').some(part => Object.hasOwn(FILTER_QUERY_KEYS, part.split('=')[0]));
+}
+
 /** Replace filter-owned query parameters while preserving every other raw parameter. */
 export function mergeFilterQuery(query: string, state: FilterState): string {
   const unrelated = query.split('&').filter(part => {

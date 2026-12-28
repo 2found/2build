@@ -12,6 +12,7 @@
 //     is deliberately empty, which is what leaves `window.__BBS_DATA__`
 //     undefined and selects this branch.
 
+import type { FactorySnapshot, Kind } from '../factory/contract';
 import type { ApiError } from './api';
 
 export type TicketStatus =
@@ -111,7 +112,47 @@ export interface TicketPrototype {
   html: string | null;
 }
 
+// ─── the factory floor. Every field is optional: a data.js written by an older
+// bbs carries none of them and must still load. ───
+
+/** Where a ticket stands. Absent on a ticket that is off the floor. */
+export interface TicketFloor {
+  stage: string;
+  state: FactorySnapshot['tickets'][number]['state'];
+  since: string | null;
+  /** The gate it waits at, when the project's line has it. */
+  gate?: string;
+  /** Only on a stuck ticket. */
+  why?: string;
+}
+
+/** One running session or Team Dispatch. */
+export interface WorkerRow {
+  id: string;
+  /** '' when no project could be told. */
+  project: string;
+  ticket: string | null;
+  stage: string | null;
+  harness: string;
+  model: string | null;
+  via: 'orca' | 'direct';
+  activity: { kind: Kind; at: string } | null;
+  stuck: { since: string | null; why: string } | null;
+  seen_at: string | null;
+}
+
+export interface UpkeepBlock {
+  on: boolean;
+  /** The time phrase only, e.g. "Mondays 09:00". */
+  schedule: string;
+  next?: string | null;
+  running: boolean;
+  last?: { ticket: string; title: string; at: string; status: string } | null;
+  note?: string | null;
+}
+
 export interface TicketSummary {
+  floor?: TicketFloor;
   id: string;
   title: string;
   status: TicketStatus;
@@ -379,6 +420,9 @@ export interface ProjectBlock {
   ticketDetail: Record<string, TicketDetail>;
   timeline: TimelineEvent[];
   analytics: AnalyticsRollup;
+  factory?: FactorySnapshot['factory'] | null;
+  flow?: FactorySnapshot['flow'];
+  upkeep?: UpkeepBlock | null;
 }
 
 // v2 new row types
@@ -469,6 +513,7 @@ export interface Snapshot {
   journalTail: string[];
   sessions: SessionsInfo;
   foremen: ForemanRow[];
+  workers?: WorkerRow[];
   // v1 compat fields (present on v1 snapshots, absent on v2)
   tickets?: TicketSummary[];
   ticketDetail?: Record<string, TicketDetail>;
@@ -615,6 +660,7 @@ export function normalizeSnapshot(raw: unknown): LoadedSnapshot {
   }
   s.sessions.sessions ??= [];
   s.foremen ??= [];
+  s.workers ??= [];
   s.meta.truncations ??= [];
   s.meta.warnings ??= [];
 

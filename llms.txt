@@ -1,6 +1,6 @@
-# 2build
+# 2factory
 
-> Say what you want, check the prototype, and your coding agent writes, reviews, fixes and tests the work. 2build is an open-source set of skills and a companion CLI for Claude Code, Codex, Antigravity, OMP, Grok and any coding agent that supports Claude Code skills. Only Team needs Orca.
+> Say what you want, check the prototype, and your coding agent writes, reviews, fixes and tests the work. 2factory, formerly 2build, is an open-source set of skills and a companion CLI for Claude Code, Codex, Antigravity, OMP, Grok and any coding agent that supports Claude Code skills. Only Team needs Orca.
 
 ## Start here
 
@@ -14,6 +14,8 @@
 - [Skill preamble](https://raw.githubusercontent.com/2found/2build/main/.claude/skills/references/preamble.md): Harness-specific invocation, bootstrap, telemetry and escalation contract. Resolve sibling references relative to the installed skill directory.
 - [Companion CLI](https://raw.githubusercontent.com/2found/2build/main/docs/companion-cli.md): CLI commands, durable snapshots and recovery helpers. Skill invocations are agent chat instructions, not CLI subcommands.
 - [Project starters](https://raw.githubusercontent.com/2found/2build/main/docs/starters.md): Generate a verified project with `bbs bootstrap`; inspect committed starter provenance and applicable updates with `bbs starter check`.
+- [Factory files, flow and upkeep](https://raw.githubusercontent.com/2found/2build/main/docs/factory.md): The files that describe a factory for the dashboard, `bbs factory check/show/flow`, and the weekly upkeep round.
+- [Factory UI contract](https://raw.githubusercontent.com/2found/2build/main/docs/factory-ui.md): Put the factory floor inside another host.
 - [Team](https://raw.githubusercontent.com/2found/2build/main/docs/team.md): An autonomous product team on Orca — you approve the design, then review the handover and give the release go.
 - [Performance and architecture](https://raw.githubusercontent.com/2found/2build/main/docs/performance-and-architecture.md): Find why an app is slow and what to fix first; plan the next stage of a system.
 - [Settings and daily use](https://raw.githubusercontent.com/2found/2build/main/docs/operations.md): Configuration, progress, evidence, telemetry and health checks.

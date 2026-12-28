@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/2found/2build/internal/factory"
 	"github.com/2found/2build/internal/foreman"
 	"github.com/2found/2build/internal/ticket"
 )
@@ -41,6 +42,19 @@ type Options struct {
 	DecisionsCap   int
 	SkillEventsCap int
 	Warn           func(msg string) // stderr sink (caller adds the bbs-dashboard: prefix)
+
+	// The callbacks below come from the command layer, which this package never
+	// imports. All are optional.
+
+	// Factory is factory.Cache.Get; nil draws every project with the built-in
+	// default. A repo dir "" means the project's folder is not known.
+	Factory func(repoDir string) (*factory.Factory, []factory.Problem, string)
+	// TeamWorkers lists the Team's unsettled Dispatches, read once per Compose.
+	TeamWorkers func() []TeamWorker
+	// Flow and Upkeep fill their project blocks; the block is null without one.
+	// static says the snapshot is a file nobody can refresh.
+	Flow   func(repoDir string, static bool) map[string]any
+	Upkeep func(slug, repoDir string, fixes []UpkeepFix) map[string]any
 	// EmbedDetails decides whether each project block carries full
 	// ticketDetail bodies. The served poll sets false — detail loads on demand
 	// through GET /api/tickets/{project}/{ticket} — while the file:// snapshot
@@ -92,6 +106,7 @@ func Compose(o Options) obj {
 		projectDirs = sortedDirs(filepath.Join(o.StateDir, "projects"))
 	}
 
+	var floors []*floorProject
 	foundAny := false
 	for _, dir := range projectDirs {
 		if dir == "" {
@@ -102,7 +117,9 @@ func Compose(o Options) obj {
 			o.warnSkip(slug, "", "rejected by path-traversal guard", "skipping '"+slug+"' (rejected by path-traversal guard)")
 			continue
 		}
-		projects[slug] = projectBlock(o, dir)
+		block, tickets := projectBlock(o, dir)
+		projects[slug] = block
+		floors = append(floors, &floorProject{slug: slug, block: block, tickets: tickets})
 		foundAny = true
 	}
 	if !foundAny && o.SlugOverride == "" {
@@ -111,6 +128,9 @@ func Compose(o Options) obj {
 
 	decisions, decisionsTotal := tailRows(filepath.Join(o.StateDir, "analytics", "decisions.jsonl"), o.DecisionsCap)
 	skillEvents, skillEventsTotal := tailRows(filepath.Join(o.StateDir, "analytics", "skill-usage.jsonl"), o.SkillEventsCap)
+
+	// Adds each project's factory and each ticket's place on the floor.
+	workers := standFloor(o, floors, skillEvents, time.Now())
 
 	truncations := arr{}
 	if decisionsTotal > o.DecisionsCap {
@@ -147,6 +167,7 @@ func Compose(o Options) obj {
 		"journalTail": journalTail(filepath.Join(o.StateDir, "journal.log")),
 		"sessions":    activeSessions(o.StateDir),
 		"foremen":     foremen(o.StateDir, projects),
+		"workers":     workers,
 	}
 }
 
@@ -192,11 +213,12 @@ func foremen(stateDir string, projects obj) arr {
 
 // ─── project block ───────────────────────────────────────────────────────────
 
-func projectBlock(o Options, projectDir string) obj {
+func projectBlock(o Options, projectDir string) (obj, []*floorTicket) {
 	ticketsDir := filepath.Join(projectDir, "tickets")
 	summaries := arr{}
 	details := obj{}
 	timeline := arr{}
+	var onDisk []*floorTicket
 	ids, _ := ticket.TicketIDs(projectDir)
 	docs := map[string]ticket.Doc{}
 	for _, id := range ids {
@@ -219,7 +241,7 @@ func projectBlock(o Options, projectDir string) obj {
 		if o.EmbedDetails {
 			details[id] = ticketDetail(projectDir, tdir, head, idx)
 		}
-		summaries = append(summaries, obj{
+		row := obj{
 			"id": head["id"], "title": head["title"], "status": head["status"],
 			"phase": head["phase"], "branch": head["branch"], "parent": head["parent"],
 			"size": head["size"], "updated_at": head["updated_at"], "created_at": head["created_at"],
@@ -233,7 +255,10 @@ func projectBlock(o Options, projectDir string) obj {
 			"children":         head["children"],
 			"run":              head["checkpoint"],
 			"detail_available": head["detail_available"],
-		})
+		}
+		summaries = append(summaries, row)
+		cp, _ := head["checkpoint"].(map[string]interface{})
+		onDisk = append(onDisk, &floorTicket{id: id, dir: tdir, row: row, doc: idx, checkpoint: cp})
 		// timeline: each history row + {ticket: id}
 		if rows, ok := parseJSONL(filepath.Join(tdir, "history.jsonl")); ok {
 			for _, r := range rows {
@@ -273,7 +298,7 @@ func projectBlock(o Options, projectDir string) obj {
 		"ticketDetail": details,
 		"timeline":     timeline,
 		"analytics":    analytics(filepath.Join(projectDir, "analytics", "skill-usage.jsonl")),
-	}
+	}, onDisk
 }
 
 // ticketHead reads the light half of a ticket — index.json fields, the
@@ -437,143 +462,6 @@ func prototype(tdir string) interface{} {
 		if b, err := os.ReadFile(path); err == nil {
 			out["html"] = string(b)
 		}
-	}
-	return out
-}
-
-// ─── analytics ───────────────────────────────────────────────────────────────
-
-func analytics(path string) obj {
-	rows := jsonlArray(path)
-
-	// per_skill: group by skill (default "unknown"), aggregate, sort by runs desc.
-	skillKeys := map[string]*obj{}
-	var skillOrder []string
-	for _, r := range rows {
-		m, _ := r.(map[string]interface{})
-		sk := strOr(m["skill"], "unknown")
-		e := skillKeys[sk]
-		if e == nil {
-			ne := obj{"skill": sk, "runs": 0, "total_s": 0.0, "success": 0, "error": 0}
-			skillKeys[sk] = &ne
-			e = &ne
-			skillOrder = append(skillOrder, sk)
-		}
-		(*e)["runs"] = (*e)["runs"].(int) + 1
-		(*e)["total_s"] = (*e)["total_s"].(float64) + numOr(m["duration_s"], 0)
-		switch strOr(m["outcome"], "") {
-		case "success":
-			(*e)["success"] = (*e)["success"].(int) + 1
-		case "error":
-			(*e)["error"] = (*e)["error"].(int) + 1
-		}
-	}
-	sort.Strings(skillOrder)
-	perSkill := arr{}
-	for _, k := range skillOrder {
-		perSkill = append(perSkill, *skillKeys[k])
-	}
-	sort.SliceStable(perSkill, func(i, j int) bool {
-		return perSkill[i].(obj)["runs"].(int) > perSkill[j].(obj)["runs"].(int)
-	})
-
-	// per_day: group by ts[0:10], count, sort by day asc.
-	dayCount := map[string]int{}
-	for _, r := range rows {
-		m, _ := r.(map[string]interface{})
-		ts := strOr(m["ts"], "")
-		if len(ts) > 10 {
-			ts = ts[:10]
-		}
-		dayCount[ts]++
-	}
-	perDay := arr{}
-	for _, d := range sortedStringKeys(dayCount) {
-		perDay = append(perDay, obj{"day": d, "runs": dayCount[d]})
-	}
-
-	// outcome: group by outcome (default "unknown"), count, sort by count desc.
-	outCount := map[string]int{}
-	for _, r := range rows {
-		m, _ := r.(map[string]interface{})
-		outCount[strOr(m["outcome"], "unknown")]++
-	}
-	outcome := arr{}
-	for _, oc := range sortedStringKeys(outCount) {
-		outcome = append(outcome, obj{"outcome": oc, "count": outCount[oc]})
-	}
-	sort.SliceStable(outcome, func(i, j int) bool {
-		return outcome[i].(obj)["count"].(int) > outcome[j].(obj)["count"].(int)
-	})
-
-	return obj{"rows": rows, "per_skill": perSkill, "per_day": perDay, "outcome": outcome}
-}
-
-// ─── sessions ────────────────────────────────────────────────────────────────
-
-func activeSessions(stateDir string) obj {
-	d := filepath.Join(stateDir, "sessions")
-	entries, err := os.ReadDir(d)
-	if err != nil {
-		return obj{"count": 0, "slugs": arr{}, "sessions": arr{}}
-	}
-	now := timeNow()
-	count := 0
-	slugs := arr{}
-	sessions := arr{}
-	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".yaml") {
-			continue
-		}
-		info, err := e.Info()
-		if err != nil {
-			continue
-		}
-		mt := info.ModTime().Unix()
-		if mt <= 0 {
-			continue
-		}
-		ageMin := int((now - mt) / 60)
-		if ageMin > 120 {
-			continue
-		}
-		count++
-		slugs = append(slugs, e.Name())
-		sessions = append(sessions, sessionRow(filepath.Join(d, e.Name()), ageMin))
-	}
-	sort.SliceStable(sessions, func(i, j int) bool {
-		return sessions[i].(obj)["age_min"].(int) < sessions[j].(obj)["age_min"].(int)
-	})
-	return obj{"count": count, "slugs": slugs, "sessions": sessions}
-}
-
-func sessionRow(path string, ageMin int) obj {
-	f := parseFlatYAML(path)
-	sid := strings.TrimSuffix(filepath.Base(path), ".yaml")
-	return obj{
-		"id":         sid,
-		"ticket":     nilIfEmpty(f["ticket"]),
-		"product":    nilIfEmpty(f["product"]),
-		"cwd":        nilIfEmpty(f["cwd"]),
-		"started_at": nilIfEmpty(f["started_at"]),
-		"age_min":    ageMin,
-	}
-}
-
-// parseFlatYAML reads the preamble session-writer's flat key:value schema.
-func parseFlatYAML(path string) map[string]string {
-	out := map[string]string{}
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return out
-	}
-	for _, ln := range strings.Split(string(b), "\n") {
-		ln = strings.TrimRight(ln, "\r")
-		if ln == "" || strings.HasPrefix(ln, "#") || !strings.Contains(ln, ":") {
-			continue
-		}
-		k, v, _ := strings.Cut(ln, ":")
-		out[strings.TrimSpace(k)] = strings.Trim(strings.TrimSpace(v), "'\"")
 	}
 	return out
 }

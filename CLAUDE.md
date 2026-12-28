@@ -49,17 +49,35 @@ Transform tasks into verifiable goals:
 - "Fix the bug" → "Write a test that reproduces it, then make it pass"
 - "Refactor X" → "Ensure tests pass before and after"
 
-## 2build
+## 2factory
 
-2build is a 2found product for product engineering, with a Claude Code and Codex skill pack for **autonomous** workflows — scheduled runs, background jobs, CI loops, anything where no human is at the keyboard to approve or course-correct. Repository: `2found/2build`. Follow [BRANDING.md](BRANDING.md) for names; `bbs`, `bbs:` and `.babysit` remain compatibility identifiers.
+2factory (called 2build until it was renamed) is a 2found product for product engineering, with a Claude Code and Codex skill pack for **autonomous** workflows — scheduled runs, background jobs, CI loops, anything where no human is at the keyboard to approve or course-correct. Repository: `2found/2build`. Follow [BRANDING.md](BRANDING.md) for names; `bbs`, `bbs:` and `.babysit` remain compatibility identifiers.
 
 One ticket runs the `builder` autopilot workflow; a multi-ticket project runs
-under `team` (formerly `foreman`). A new skill earns its place only by owning a 2build contract,
+under `team` (formerly `foreman`). A new skill earns its place only by owning a 2factory contract,
 evidence format or workflow boundary — see [docs/skills.md](docs/skills.md).
 A skill that only makes sense when a human asks for it sets
 `disable-model-invocation: true`, so it stays a `/bbs:<name>` command without
 costing every session a listing line; never set it on a skill a workflow
 invokes through the Skill tool.
+
+The dashboard's home is a factory floor. Read [DESIGN.md](DESIGN.md) before a
+UI change. [docs/factory.md](docs/factory.md) owns the factory files
+(`internal/factory/`), flow and upkeep; the files draw the work and drive
+nothing, except that a gate a project adds makes agents ask
+([factory gates](.claude/skills/references/factory-gates.md)). [docs/factory-ui.md](docs/factory-ui.md) owns the contract of
+`web/src/factory/`.
+
+## Security
+
+- Never commit `.env` files, tokens or keys.
+- The dashboard listens on `127.0.0.1` and refuses cross-origin writes. Keep both.
+- Activity files hold a kind and a time. Never write command text, paths, file
+  contents or prompts into them or onto the floor.
+- `web/src/factory/` runs in a sandboxed frame: no fetch, storage or outside
+  address.
+- Upkeep runs an agent with permission prompts off. It stays off until the owner
+  turns it on for a repository.
 
 ## Working principles
 
@@ -178,7 +196,7 @@ When to reach for it (and how to think about it when editing it):
 
 - **The composition problem it solves is context, not control flow.** Chaining `plan-draft` → `implement` ad-hoc can lose the plan and handoff state if the session crashes or gets compacted. `autopilot` runs the workflow in one session, and checkpoints all state to disk (`checkpoint.json`, `plan.md`, `requirement.md`, `handoffs/`) after each step. A fresh session after a crash re-reads the workflow + checkpoint and picks up at the next step — no conversation memory required.
 - **Prefer `/bbs:autopilot <workflow> <ticket>` over hand-chaining skills** whenever one ticket needs >1 heavy skill, or when the user's ask could be "build this whole thing." Inline free-text (`/bbs:autopilot <one-line requirement>`) routes to the `builder` workflow, which creates the ticket, seeds `requirement.md`, and picks its own one-ticket mode (child / implement / build / verify) from ticket state. A decomposed parent routes to `team`; autopilot never orchestrates its children.
-- **Workflows are markdown, not code.** `.claude/skills/autopilot/workflows/*.md` (built-ins: `builder`, `new`, which starts a project in an empty checkout, and `market`, which shows its prototype to people before the build) and `.claude/workflows/*.md` (per-project). Steps are `## <step-id>` headings with optional `> needs:` / `> produces:` directives. Workflow frontmatter declares `needs-state:` prerequisites so autopilot's Assign phase can route deterministically. Adding a new workflow is a file, not a refactor. See [authoring.md](.claude/skills/autopilot/references/authoring.md).
+- **Workflows are markdown, not code.** `.claude/skills/autopilot/workflows/*.md` (built-ins: `builder`, `new`, which starts a project in an empty checkout, `market`, which shows its prototype to people before the build, and `upkeep`, which fixes one costly thing, by hand or weekly) and `.claude/workflows/*.md` (per-project). Steps are `## <step-id>` headings with optional `> needs:` / `> produces:` directives. Workflow frontmatter declares `needs-state:` prerequisites so autopilot's Assign phase can route deterministically. Adding a new workflow is a file, not a refactor. See [authoring.md](.claude/skills/autopilot/references/authoring.md).
 - **When editing autopilot or its workflows**, disk state must always be *sufficient*: on cold start or resume, re-read the workflow file and checkpoint, re-derive `$TICKET` through the identity ladder (`BABYSIT_TICKET` → manifest cwd-match → branch regex). That's the crash-survival contract — anything that makes resume *require* in-context state is a regression. But sufficiency is not amnesia: within a continuous session the model keeps using what it already learned; a rule that forces a healthy session to behave like a cold one caps run quality at the worst case.
 
 ### Human checkpoints shape where workflows stop
@@ -231,6 +249,7 @@ babysit/
 │                    #   bbs autopilot checkpoint + timeline runner behind the autopilot skill
 │                    #   bbs ticket    ticket identity (the big subcommand); `ticket env` derives
 │                    #                 slug / branch / ticket from git remote + branch
+│                    #   bbs factory   check/show/flow/upkeep
 │                    #   bbs upgrade (+ upgrade check), dashboard, team (alias foreman), …
 │                    #   bbs hooks <name>   release gate, session writer, repo pre-commit
 │                    #                 (compiled subcommands, not files)
@@ -239,7 +258,8 @@ babysit/
 ├── tests/             # shell + python suites for bins, workflows, and autopilot integration
 │                      #   (tests/fixtures/lib/ — shared shell library, lock.sh)
 ├── docs/              # identity, workspaces, operations, artifact-gated-approval, …
-├── web/               # dashboard SPA (Vite/React) over ~/.babysit state; release
+├── web/               # dashboard SPA (Vite/React) over ~/.babysit state, with the
+│                      #   embeddable factory UI in src/factory/; release
 │                      #   builds stage it into internal/webui/dist for //go:embed
 │                      #   (scripts/build-webui.sh), so brew-only installs can serve it
 └── .claude/
@@ -277,8 +297,9 @@ a `feat/B_…` branch) exit 2 with a 3-line BLOCK. There is exactly one
 identity codepath. Schema lives in [docs/identity.md](docs/identity.md).
 
 Sessions persist at `~/.babysit/sessions/<id>.yaml` via the
-`bbs hooks session-writer` plugin hook (SessionStart + PostToolUse(Bash),
-ticket derived from the cwd's worktree dir or branch) — the preamble's
+`bbs hooks session-writer` plugin hook (SessionStart, after shell tools and in
+the background before other tools; ticket from the cwd's worktree dir or branch,
+else the one `bbs autopilot checkpoint` bound) — the preamble's
 session-writer block is best-effort only, since skills aren't guaranteed to
 execute it. `bbs ticket session list / attach / end` manage them; `attach`
 echoes `export BABYSIT_TICKET=…` so a fresh shell can recover identity after
@@ -320,7 +341,7 @@ Quick check: `rg -uu 'version|^[0-9]' .claude-plugin/ .codex-plugin/ package.jso
 **Bumping VERSION on `main` is the release.** `release.yml` validates all five
 version fields, calls the full test workflow, then tags the verified source.
 Dependent distribution jobs build the four CLI archives (with the dashboard
-embedded), the 2build pack and versioned docs/download metadata, commit the
+embedded), the `2build-pack` archive and versioned docs/download metadata, commit the
 formula's checksums, and publish the complete draft last. Ordinary pushes with
 an already tagged version do not release. A manual `v*` tag must match `VERSION`;
 workflow dispatch with an existing tag resumes an unpublished release.
@@ -329,7 +350,7 @@ The version is never derived from commit messages. Tagging and distribution
 stay in one dependency graph: `GITHUB_TOKEN`-created tags do not start another
 workflow. Published assets/tags are immutable; fixes need a new version.
 `DOWNLOADS.md`, `release.json` and `checksums.txt` are assets of each release and
-its body links the matching docs. 2build ships a CLI with an embedded web
+its body links the matching docs. 2factory ships a CLI with an embedded web
 dashboard, not a separate native desktop app.
 
 ## Go tests

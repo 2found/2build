@@ -120,7 +120,7 @@ func Generate(root, target, id, revision string, run Runner, verify func(string,
 			if !entry.Type().IsRegular() {
 				return fmt.Errorf("starter source contains non-regular file: %s", path)
 			}
-			// Older starter releases ship a git-flow profile 2build no longer reads.
+			// Older starter releases ship a git-flow profile 2factory no longer reads.
 			if rel == filepath.Join(".babysit", "git-flow.yaml") {
 				return nil
 			}

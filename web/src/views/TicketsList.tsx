@@ -14,7 +14,7 @@ import { formatRelative } from '../lib/format';
 import { useFilter } from '../contexts/FilterContext';
 import { useScopedTickets } from '../lib/scope';
 import { groupTickets, DEFAULT_COLLAPSED } from '../lib/groupTickets';
-import { BUCKET_LABEL, STATUS_BUCKET, derivePriority } from '../lib/priority';
+import { ALL_STATUSES, BUCKET_LABEL, SETTABLE_STATUSES, STATUS_BUCKET, derivePriority } from '../lib/priority';
 import { normalizeProjectState, parseFilterQuery } from '../lib/filter';
 import { useRegisterFocusScope } from '../lib/keyboard';
 import { useMediaQuery } from '../lib/media';
@@ -25,17 +25,6 @@ import { Field, inputStyle } from '../components/Field';
 import { Modal } from '../components/Modal';
 import { assignTicket, createTicket, deleteTicket, setTicketStatus } from '../lib/api';
 import { gateProps, useControlPlane, useMutation } from '../contexts/ControlContext';
-
-const ALL_STATUSES: TicketStatus[] = [
-  'triage', 'backlog', 'planned', 'decomposed',
-  'in_progress', 'in_review', 'blocked',
-  'done', 'cancelled', 'duplicate', 'unknown',
-];
-
-// `unknown` is what the composer reports for a ticket whose index.json has no
-// status — it is a reading, not a rung, and the server's enum refuses it. So it
-// filters but cannot be assigned.
-const SETTABLE_STATUSES = ALL_STATUSES.filter(s => s !== 'unknown');
 
 // select | id | title | priority dot | status arc | foreman | phase | updated
 const COLUMNS = '28px 100px 1fr 24px 24px 90px 90px 90px';
@@ -179,7 +168,7 @@ export function TicketsList({ snapshot }: { snapshot: Snapshot }) {
     const root = containerRef.current;
     if (!root) { setRows([]); return; }
     const collected = Array.from(
-      root.querySelectorAll<HTMLElement>('.dense-row--body[role="row"]')
+      root.querySelectorAll<HTMLElement>('.dense-row--body[role="group"]')
     );
     setRows(collected);
   }, [filtered, flat, groups]);
@@ -560,10 +549,10 @@ function ListHeader({
       </span>
       <HeaderCell>ID</HeaderCell>
       <HeaderCell>Title</HeaderCell>
-      <HeaderCell aria-label="Priority">
+      <HeaderCell role="img" aria-label="Priority">
         <Flag size={12} strokeWidth={1.75} aria-hidden="true" />
       </HeaderCell>
-      <HeaderCell aria-label="Status">
+      <HeaderCell role="img" aria-label="Status">
         <Circle size={12} strokeWidth={1.75} aria-hidden="true" />
       </HeaderCell>
       {!narrow && <HeaderCell>Team</HeaderCell>}
@@ -573,12 +562,12 @@ function ListHeader({
   );
 }
 
-function HeaderCell({ children, ...rest }: { children: React.ReactNode; 'aria-label'?: string }) {
+function HeaderCell({ children, ...rest }: { children: React.ReactNode; role?: string; 'aria-label'?: string }) {
   return (
     <span
       {...rest}
-      className="px-3 py-1 text-xs font-medium uppercase flex items-center"
-      style={{ color: 'var(--text-muted)', letterSpacing: 'var(--tracking-caption)' }}
+      className="px-3 py-1 text-xs font-medium flex items-center"
+      style={{ color: 'var(--text-muted)' }}
     >
       {children}
     </span>
@@ -607,7 +596,7 @@ function TicketRow({
     <DenseRow
       columns={columns}
       tabIndex={0}
-      role="row"
+      role="group"
       selected={checked}
       onClick={() => { window.location.hash = `#/tickets/${t.id}`; }}
     >
@@ -756,9 +745,9 @@ function NewTicketModal({
           </select>
         )}
       </Field>
-      <Field label="Title">
+      <Field label="Title" hint="Required.">
         {id => (
-          <input id={id} style={controlStyle} value={title} onChange={e => setTitle(e.target.value)} />
+          <input id={id} required style={controlStyle} value={title} onChange={e => setTitle(e.target.value)} />
         )}
       </Field>
       <Field

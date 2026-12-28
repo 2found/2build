@@ -21,7 +21,7 @@ func newBootstrapCmd() *cobra.Command {
 	var noVerify, asJSON bool
 	cmd := &cobra.Command{
 		Use:   "bootstrap <directory>",
-		Short: "Create and verify a project from a versioned 2build starter",
+		Short: "Create and verify a project from a versioned 2factory starter",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			target, err := filepath.Abs(args[0])

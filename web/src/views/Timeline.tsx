@@ -66,16 +66,16 @@ export function Timeline({ snapshot }: { snapshot: Snapshot }) {
                 }}
               >
                 <DenseRow columns="120px 120px 1fr" header>
-                    <span className="px-3 py-1 text-xs font-medium uppercase" style={{ color: 'var(--text-muted)', letterSpacing: 'var(--tracking-caption)' }}>Time</span>
-                    <span className="px-3 py-1 text-xs font-medium uppercase" style={{ color: 'var(--text-muted)', letterSpacing: 'var(--tracking-caption)' }}>Ticket</span>
-                    <span className="px-3 py-1 text-xs font-medium uppercase" style={{ color: 'var(--text-muted)', letterSpacing: 'var(--tracking-caption)' }}>Event</span>
+                    <span className="px-3 py-1 text-xs font-medium" style={{ color: 'var(--text-muted)' }}>Time</span>
+                    <span className="px-3 py-1 text-xs font-medium" style={{ color: 'var(--text-muted)' }}>Ticket</span>
+                    <span className="px-3 py-1 text-xs font-medium" style={{ color: 'var(--text-muted)' }}>Event</span>
                   </DenseRow>
                   {events.map((e, i) => (
                     <DenseRow
                       key={i}
                       columns="120px 120px 1fr"
                       tabIndex={0}
-                      role="row"
+                      role="group"
                       onClick={() => { window.location.hash = `#/tickets/${e.ticket}`; }}
                     >
                       <span className="px-3 text-xs truncate min-w-0 whitespace-nowrap" style={{ color: 'var(--text-muted)' }} title={e.ts}>

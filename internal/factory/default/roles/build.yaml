@@ -1,0 +1,4 @@
+name: { en: Builder, vi: Người làm }
+does: Writes the change and its tests
+edits: ["**"]
+never: [{ en: Reviews its own change, vi: Tự soát việc của mình }]

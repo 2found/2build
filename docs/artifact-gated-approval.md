@@ -1,6 +1,6 @@
 # Safety checks that run by themselves
 
-2build watches a few risky moments, so work that was not reviewed or tested does not slip out. Before the agent pushes, opens a pull request or merges one for a ticket, it checks that the ticket's review and QA results exist. You do not need to set anything up.
+2factory watches a few risky moments, so work that was not reviewed or tested does not slip out. Before the agent pushes, opens a pull request or merges one for a ticket, it checks that the ticket's review and QA results exist. You do not need to set anything up.
 
 This page is the technical reference for those checks, called hooks.
 
@@ -11,7 +11,7 @@ The repository's Git pre-commit hook remains separate.
 | Hook | When | Purpose |
 | --- | --- | --- |
 | `pre-tool-gate` | Before shell tools | Check ticket review/QA artifacts before push, PR creation, or PR merge |
-| `session-writer` | Session start and after shell tools | Refresh dashboard session identity, throttled to once per minute |
+| `session-writer` | Session start, after shell tools, and in the background before other tools | Refresh dashboard session identity (throttled to once per minute) and record [activity](#activity) |
 | `worker-report-gate` | `Stop` / OMP `session_stop` | Remind a worker once per stop to report its open Orca Dispatch, except while a subagent it started is still running |
 
 ## Installation and agent contracts
@@ -31,6 +31,9 @@ links it into `~/.local/bin`).
 | Grok Build | Plugin loads `hooks/hooks.json` | camelCase input; native deny JSON |
 | OMP | Plugin loads `hooks/omp.ts` via `package.json` `omp.extensions` | `tool_call` / `tool_result` / `session_start` / `session_stop`; native block result |
 
+Codex runs a new or changed hook only after you trust it: review it once in
+`/hooks` after upgrading.
+
 The command manifest calls `bbs hooks <name>` directly — no shell syntax, so
 the same manifest works under POSIX shells, PowerShell, and cmd. Hooks are
 compiled subcommands; there are no per-hook scripts, so older callers that
@@ -47,7 +50,7 @@ Only recognized push / PR-create / PR-merge shell commands pay the cost of
 ticket resolution. Other commands return silently. This is a workflow check,
 not a shell security sandbox: aliases, scripts, dynamically constructed
 commands, and tools outside the host's hook coverage can bypass classification.
-Run releases through 2build's workflows; `bbs team land` independently
+Run releases through 2factory's workflows; `bbs team land` independently
 checks phase QA evidence.
 
 - No ticket: no objection.
@@ -82,6 +85,49 @@ Both snake_case and Grok's camelCase session IDs are supported. Files use
 session/thread environment or turn payload; OMP supplies its identity explicitly.
 Session IDs containing path separators are rejected. Tracking is advisory;
 an unwritable state directory never blocks tool execution.
+
+A session on a base branch names no ticket, so `bbs autopilot checkpoint` binds
+the calling session to its ticket, and the hook keeps a bound ticket when the
+working directory and branch name none. The command finds its session from
+`BABYSIT_SESSION`, else `CLAUDE_CODE_SESSION_ID`, `CODEX_SESSION_ID` or
+`CODEX_THREAD_ID`, `GROK_SESSION_ID`, or `PI_SESSION_ID` (OMP).
+
+## Activity
+
+The hooks also record what each session is doing, in
+`${BABYSIT_HOME:-$HOME/.babysit}/activity/<session>.json`:
+
+```json
+{"v":1,"kind":"test","at":"2026-01-02T03:04:05Z"}
+```
+
+Those three fields are all the file ever holds: no command, path, prompt or
+text. `kind` is `edit`, `run`, `test`, `read`, `browse`, `think` or `idle`. A
+file is rewritten when the kind changes, or after 10 s, and removed after 120
+minutes. Recording starts no process, and any failure is silent.
+
+| Writer | Records |
+| --- | --- |
+| `pre-tool-gate`, after it lets a shell command through | `test`, `read`, `browse` or `run`, from the command's first words |
+| `session-writer` after a shell tool | `think` |
+| `session-writer` before another tool | `edit`, `read`, `browse`, `think` (subagent) or `run`, from the tool name |
+| `worker-report-gate` at `Stop` | `idle` |
+
+| Harness | Reports | Waits on the activity hook |
+| --- | --- | --- |
+| Claude Code | Shell, and the tools the second `PreToolUse` matcher names. Not MCP or other tools. | No (`async`) |
+| Codex | Shell, `apply_patch` and subagent starts. Not MCP, and hosted web search fires no hook. | No (`async`) |
+| Grok Build | The same matcher, mapped to its own tool names | Yes: Grok ignores `async`, and lists a load error naming the field |
+| OMP | Every tool it has a kind for. `idle` only inside an Orca terminal. | No (not awaited) |
+| Cursor and others | Nothing, so activity is unknown | |
+
+Claude Code does not apply `timeout` to an `async` hook once it runs in the
+background, and `claude -p` kills one still running when it ends.
+
+The second entry runs `session-writer` rather than a new hook name on purpose:
+an older `bbs` exits 2 on a name it does not know, which would block the tool.
+An old plugin with a new `bbs` reports shell commands only. A new plugin with an
+old `bbs` records nothing and only refreshes the session.
 
 ## Worker report before stop
 
@@ -124,7 +170,7 @@ The gate has one registration instead of five host-specific `if` filters.
 ## Verification
 
 ```sh
-go test ./internal/cmd -run 'TestGate|TestRunPreToolGate|TestSessionWriter|TestClassifyGateStage'
+scripts/go-test.sh ./internal/cmd -run 'Hook|Activity|Session|Gate|Checkpoint'
 go test ./internal/cmd ./internal/foreman -run 'TestWorkerReportGate|TestTaskDispatchLifecycle'
 bash tests/test_autopilot_v2_readiness.sh
 bash tests/test_hook_session_writer.sh

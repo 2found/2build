@@ -3,7 +3,7 @@
 //   eval "$(node <this folder>/stealth.mjs)"          your own app, or any site
 //   eval "$(node <this folder>/stealth.mjs --quiet)"  a site that is not yours and looks for bots
 // It takes away what automation adds and invents nothing: what the browser says about itself is asked from the browser.
-// The first run downloads 2build's build of agent-browser, pinned by checksum in agent-browser.json beside this file: the
+// The first run downloads 2factory's build of agent-browser, pinned by checksum in agent-browser.json beside this file: the
 // upstream release with a small open patch (browser/ in github.com/2found/2build). With it the detailed version hints are
 // right too, in every frame and worker, and --quiet keeps the DevTools client unnoticed. Where it cannot be had, npm's
 // agent-browser gets the launch flags, which do what flags can.
@@ -55,7 +55,7 @@ function identity(home, chrome, ask) {
 
 const OS = { darwin: "darwin", linux: "linux", win32: "windows" }, ARCH = { arm64: "arm64", x64: "amd64" }, RETRY = 60 * 60_000;
 
-/** 2build's agent-browser, downloaded once per version, or null when this computer cannot have it. */
+/** 2factory's agent-browser, downloaded once per version, or null when this computer cannot have it. */
 export async function patchedAgent({ home = homedir(), platform = process.platform, arch = process.arch, warn = () => {}, pin = JSON.parse(readFileSync(new URL("./agent-browser.json", import.meta.url), "utf8")) } = {}) {
   const dir = join(home, ".agent-browser", "2build", pin.version), path = join(dir, platform === "win32" ? "agent-browser.exe" : "agent-browser");
   if (existsSync(path)) return path;
@@ -76,7 +76,7 @@ export async function patchedAgent({ home = homedir(), platform = process.platfo
     return path;
   } catch (error) {
     writeFileSync(failed, "");
-    warn(`could not get 2build's agent-browser (${error.cause?.code ?? error.message}); using npm's with launch flags alone, next try in an hour`);
+    warn(`could not get 2factory's agent-browser (${error.cause?.code ?? error.message}); using npm's with launch flags alone, next try in an hour`);
     return null;
   } finally {
     rmSync(tmp, { force: true });

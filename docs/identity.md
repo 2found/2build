@@ -4,7 +4,7 @@ Close the terminal, switch folders or come back tomorrow, and `bbs` still finds 
 
 ## Why it works this way
 
-2build's ticket identity used to live entirely on the git branch:
+Ticket identity used to live entirely on the git branch:
 `bbs ticket env` regex-matched `feat/<ticket>_<slug>` at whatever cwd the
 shell sat in, and "my ticket" was a function of `git rev-parse
 --abbrev-ref HEAD`. That broke anywhere the cwd wasn't a checkout of the
@@ -142,11 +142,21 @@ mutations.
 
 One file per active Claude Code session at
 `~/.babysit/sessions/<session-uuid>.yaml`. Auto-written by the
-`bbs hooks session-writer` plugin hook (SessionStart + PostToolUse(Bash),
-throttled to one write/60s; ticket derived from the cwd's worktree dir or
-branch since hooks can't see `$BABYSIT_TICKET`), and by the preamble
-session-writer block when a skill executes it with `$BABYSIT_SESSION` set;
-bumped by `bbs autopilot checkpoint`.
+`bbs hooks session-writer` plugin hook, and by the preamble session-writer
+block when a skill executes it with `$BABYSIT_SESSION` set; bumped by
+`bbs autopilot checkpoint`.
+
+The hook runs at SessionStart, after each shell command, and in the background
+before other tools (edit, read, search, web fetch, subagent), so a session that
+never runs a command is still seen. Under OMP, `hooks/omp.ts` calls it for the
+same moments. It writes the session file at most once per 60s. The same hook
+records what the session is doing in `~/.babysit/activity/<session>.json`: a
+kind and a time, [nothing else](artifact-gated-approval.md).
+
+The ticket comes from `$BABYSIT_TICKET`, the cwd's worktree dir or its branch.
+`bbs autopilot checkpoint` also binds the current session to its ticket; a
+session working on the base branch keeps that binding when nothing else names
+one.
 
 ```yaml
 version: 1

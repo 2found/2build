@@ -242,3 +242,15 @@ export function recordScore(row: { product: string; week: string; revenue?: numb
 export function logHours(row: { product: string; stage: string; hours: number; week: string; note?: string }) {
   return post<{ product: string; week: string }>('/api/company/hours', row);
 }
+
+// ─── weekly upkeep ──────────────────────────────────────────────────────────
+
+/** The same switch as `bbs factory upkeep on|off`. */
+export function setUpkeep(project: string, on: boolean) {
+  return post<unknown>(`/api/projects/${encodeURIComponent(project)}/upkeep`, { on });
+}
+
+/** Starts one run in the background. */
+export function runUpkeep(project: string) {
+  return post<unknown>(`/api/projects/${encodeURIComponent(project)}/upkeep/run`, {});
+}

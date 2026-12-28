@@ -1,5 +1,4 @@
-// Pending design decisions, pinned above everything else on Home and on the
-// tickets list.
+// Pending design decisions, pinned above everything else on the tickets list.
 //
 // A checkpoint that has to be hunted for is a checkpoint that gets skipped: the
 // worker is *blocked* on this record, so it is the one section allowed above
@@ -23,11 +22,11 @@ export function WaitingOnYou({ tickets }: { tickets: TicketSummary[] }) {
   return (
     <section>
       <SectionHeader title="Waiting on you" count={pending.length} />
-      <div className="mt-1">
+      <div className="mt-1 overflow-x-auto">
         {pending.map(t => (
           <DenseRow
             key={t.id}
-            columns="120px 1fr 100px 90px"
+            columns="120px minmax(160px,1fr) 100px 90px"
             onClick={() => { window.location.hash = `#/tickets/${t.id}`; }}
             tabIndex={0}
             role="link"

@@ -7,7 +7,7 @@
 // bar ask. Everything above the bar stays readable in read-only mode — only the
 // asking needs a server.
 //
-// Comment mode is the same idea one level down. "Redirect with a note" answers
+// Comment mode is the same idea one level down. "Send back with a note" answers
 // the whole plan at once; most design feedback is about *this* paragraph or
 // *that* card, so the human points at it and the comment carries the quote to
 // the worker. The single note stays — it is how you say something about the
@@ -53,6 +53,7 @@ export function ApprovalPanel({
   plan,
   design,
   prototype,
+  answered,
 }: {
   project: string;
   ticket: string;
@@ -61,6 +62,8 @@ export function ApprovalPanel({
   plan: string | null;
   design: string | null;
   prototype: TicketPrototype | null;
+  /** Answered on another page while a note was half written here. */
+  answered?: boolean;
 }) {
   const docs: Record<Artifact, string | null> = { requirement, plan, design };
   const order: Artifact[] = ['requirement', 'plan', 'design'];
@@ -192,7 +195,7 @@ export function ApprovalPanel({
       )}
 
       {open
-        ? <DecisionBar project={project} ticket={ticket} comments={comments.length} />
+        ? <DecisionBar project={project} ticket={ticket} comments={comments.length} answered={answered} />
         : <ResolvedRecord approval={approval} comments={comments} />}
     </div>
   );
@@ -233,19 +236,22 @@ function AnnotatedDoc({
       el.dataset.block = String(i);
       if (anchored.has(`block:${i}`)) el.dataset.commented = 'true';
       else delete el.dataset.commented;
+      // Reachable by keyboard only while commenting; reading has no extra stops.
+      if (commenting) el.tabIndex = 0;
+      else el.removeAttribute('tabindex');
     });
-  }, [source, anchored]);
+  }, [source, anchored, commenting]);
 
-  const pick = (e: React.MouseEvent) => {
+  const pick = (e: React.MouseEvent | React.KeyboardEvent) => {
     if (!commenting) return;
     const el = (e.target as HTMLElement).closest('[data-block]') as HTMLElement | null;
-    if (!el) return;
+    if (!el || ('key' in e && (e.key !== 'Enter' || e.target !== el))) return;
     e.preventDefault();
     onPick({ target, anchor: `block:${el.dataset.block}`, excerpt: snippet(el.textContent ?? '') });
   };
 
   return (
-    <div ref={ref} className={commenting ? 'annotate annotating' : 'annotate'} onClick={pick}>
+    <div ref={ref} className={commenting ? 'annotate annotating' : 'annotate'} onClick={pick} onKeyDown={pick}>
       <Markdown source={source} />
     </div>
   );
@@ -372,7 +378,7 @@ function CommentList({ comments }: { comments: ApprovalComment[] }) {
 
 const RESOLVED_LABEL: Record<string, string> = {
   approved: 'Approved',
-  redirected: 'Redirected',
+  redirected: 'Sent back',
   dropped: 'Dropped',
 };
 
@@ -427,12 +433,15 @@ function DecisionBar({
   project,
   ticket,
   comments,
+  answered = false,
 }: {
   project: string;
   ticket: string;
   comments: number;
+  answered?: boolean;
 }) {
-  const { reason } = useControlPlane();
+  const plane = useControlPlane();
+  const reason = answered ? 'Already answered' : plane.reason;
   const { run, pending, error } = useMutation();
   const [redirecting, setRedirecting] = useState(false);
   const [dropOpen, setDropOpen] = useState(false);
@@ -463,8 +472,8 @@ function DecisionBar({
           label="What should change?"
           hint={
             comments > 0
-              ? `Optional — ${comments === 1 ? '1 inline comment goes' : `${comments} inline comments go`} with this redirect. Add a line here for anything that is about the plan as a whole.`
-              : 'Required — the team lead acts on this note, so a redirect without one is a dead end.'
+              ? `Optional — ${comments === 1 ? '1 inline comment goes' : `${comments} inline comments go`} back with it. Add a line here for anything that is about the plan as a whole.`
+              : 'Required — the team lead acts on this note, so sending it back without one is a dead end.'
           }
         >
           {id => (
@@ -483,19 +492,23 @@ function DecisionBar({
       <div className="flex flex-wrap items-center gap-2">
         {redirecting ? (
           <>
+            {/* Send and Approve must not be one node, or the focus stays and lands on Approve.
+                Back and "Send back with a note" share a key, so Back returns to it. */}
             <Button
+              key="send"
               size="lg"
               variant="primary"
               onClick={redirect}
-              disabled={pending || (!note.trim() && comments === 0)}
+              disabled={pending || answered || (!note.trim() && comments === 0)}
             >
-              {pending ? 'Sending…' : 'Send redirect'}
+              {pending ? 'Sending…' : 'Send back'}
             </Button>
-            <Button size="lg" onClick={() => setRedirecting(false)}>Back</Button>
+            <Button key="note" size="lg" onClick={() => setRedirecting(false)}>Back</Button>
           </>
         ) : (
           <>
             <Button
+              key="approve"
               size="lg"
               variant="primary"
               onClick={() => decide('approve')}
@@ -504,8 +517,8 @@ function DecisionBar({
             >
               {pending ? 'Approving…' : 'Approve'}
             </Button>
-            <Button size="lg" onClick={() => setRedirecting(true)} {...gateProps(reason)}>
-              Redirect with a note
+            <Button key="note" size="lg" onClick={() => setRedirecting(true)} {...gateProps(reason)}>
+              Send back with a note
             </Button>
             <Button
               size="lg"

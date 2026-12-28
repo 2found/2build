@@ -19,6 +19,13 @@ export const STATUS_BUCKET: Record<TicketStatus, StatusBucket> = {
   unknown:     'backlog',
 };
 
+export const ALL_STATUSES = Object.keys(STATUS_BUCKET) as TicketStatus[];
+
+// `unknown` is what the composer reports for a ticket whose index.json has no
+// status — it is a reading, not a rung, and the server's enum refuses it. So it
+// filters but cannot be assigned.
+export const SETTABLE_STATUSES: TicketStatus[] = ALL_STATUSES.filter(s => s !== 'unknown');
+
 export const BUCKET_LABEL: Record<StatusBucket, string> = {
   backlog:   'Backlog',
   unstarted: 'Todo',

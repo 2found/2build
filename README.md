@@ -1,12 +1,12 @@
-# 2build
+# 2factory
 
 English | [Tiếng Việt](README.vi.md) | [中文](README.zh.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-![2build: product engineering, from a plan to a verified handoff. Concept illustration.](docs/assets/2build-banner.jpg)
+![The 2factory floor with made-up tickets: each stage is a room, each running session a robot, and a list shows what needs you.](docs/assets/2factory-floor.png)
 
-<img src="assets/2build-mascot-transparent.png" alt="2build mascot: an orange builder with a hardhat and a checked building block." width="128" height="128" align="right">
+<img src="assets/2build-mascot-transparent.png" alt="2factory mascot: an orange builder with a hardhat and a checked building block." width="128" height="128" align="right">
 
-**Your coding agent can write the code. 2build has it finish the job.**
+**Your coding agent can write the code. 2factory has it finish the job.**
 
 Say what you want in one sentence and check the prototype. Your agent writes the code, reviews it, fixes what it finds and tests the result. You get back something you can try, with a record of what was checked.
 
@@ -16,7 +16,7 @@ Open source (MIT). Works with **Claude Code, Codex, Antigravity, OMP, Grok** and
 
 ## What changes for you
 
-| Today | With 2build |
+| Today | With 2factory |
 |-------|-------------|
 | You keep reminding the agent to test, review and fix. | It goes through those steps on its own. |
 | You find out it misunderstood after the code is written. | You click a prototype and correct it first. |
@@ -31,14 +31,14 @@ Open source (MIT). Works with **Claude Code, Codex, Antigravity, OMP, Grok** and
 Paste this into your coding agent:
 
 ```text
-Install 2build for the coding agent I am using, following
+Install 2factory for the coding agent I am using, following
 https://raw.githubusercontent.com/2found/2build/main/docs/install.md.
 Check that both the bbs command and the skills work. If something is missing,
 tell me what it is instead of saying it worked. Then tell me whether to restart
 and exactly what to type for my first task.
 ```
 
-You keep the agent and the plan you already have; 2build needs no account of its own. Your agent's normal usage charges still apply.
+You keep the agent and the plan you already have; 2factory needs no account of its own. Your agent's normal usage charges still apply.
 
 <details>
 <summary>Prefer to run the commands yourself?</summary>
@@ -87,6 +87,20 @@ Useful options: `--stop-after=plan` stops once the plan is ready. `--auto` asks 
 
 </details>
 
+## See what the factory is doing
+
+```bash
+bbs dashboard
+```
+
+The first page is a factory floor. Each stage of the workflow is a room, each running agent session a robot, each ticket a package. What needs you comes first. Nothing moves unless the saved state says so, and what `bbs` does not know is shown as unknown.
+
+- **Your own stages.** Describe roles, stages and the places where a person is asked in `.babysit/factory/`, then run `bbs factory check`. These files change what the floor draws. They do not change what the agent does.
+- **Flow.** `bbs factory flow` compares the last 7 days with the 7 before: changes landed on the base branch, time from first commit to landed, and share of repairs.
+- **Upkeep.** `bbs factory upkeep on` has an agent fix one costly thing every week. It is off until you turn it on. The agent works on its own without asking for permission, and leaves the fix uncommitted for you to read.
+
+[Factory files, flow and upkeep](docs/factory.md)
+
 <a id="start-a-new-project"></a>
 
 ## Only have an idea?
@@ -113,6 +127,7 @@ In a hurry? Choose to build right after the prototype.
 | Add a feature or fix a bug | `/bbs:autopilot "<what you want>"` |
 | Try out a screen before building it | `/bbs:design-ui "<the screen>"` |
 | Find out why the app is slow | `/bbs:perf-audit` |
+| Fix one costly thing in the code | `/bbs:autopilot upkeep` |
 | Put it online | `/bbs:release` |
 | Make a short marketing video | `/bbs:marketing-video "<the goal>"` |
 | Hand over a whole project | `/bbs:team "<the project>"` |
@@ -138,8 +153,8 @@ In between it designs, builds, reviews and tests in phases, and almost never nee
 
 - **You stay in charge.** Autopilot does not commit your features, push or deploy. The one commit it makes is the first skeleton of a brand-new project.
 - **It tells you when it is stuck.** A missing password, browser or test is reported as a blocker, not counted as done.
-- **Your usage data stays with you.** 2build records its runs on your computer only, under `~/.babysit/`. Your code goes to the model provider your agent already uses.
-- **For a quick question or a one-line edit,** just ask your agent. You do not need 2build for that.
+- **Your usage data stays with you.** 2factory records its runs on your computer only, under `~/.babysit/`. Your code goes to the model provider your agent already uses.
+- **For a quick question or a one-line edit,** just ask your agent. You do not need 2factory for that.
 
 ## More from 2found
 
@@ -158,10 +173,10 @@ Coding agents can start from [llms.txt](llms.txt).
 <details>
 <summary>For developers: how it is put together</summary>
 
-2build has two parts: **skills**, the workflows your agent follows, and **`bbs`**, a companion command-line tool that keeps plans, progress and evidence on disk.
+2factory has two parts: **skills**, the workflows your agent follows, and **`bbs`**, a companion command-line tool that keeps plans, progress and evidence on disk.
 
 ```bash
-bbs dashboard                    # see progress in the browser
+bbs dashboard                    # the factory floor in the browser
 bbs update                       # update the tool and the skills
 bbs autopilot snapshot --json    # the current ticket: state, mode and evidence
 bbs autopilot recover --json     # the same, plus excerpts for resuming work
@@ -172,14 +187,14 @@ Run `bbs <command> --help` for usage, or read the [bbs reference](docs/companion
 
 - `.claude/skills/`: skills and workflow references.
 - `cmd/`, `internal/`: the Go source of `bbs`, including the hooks (`bbs hooks <name>`). Build with `go build -o bbs ./cmd/bbs`.
-- `web/`: the dashboard, embedded in release builds.
+- `web/`: the dashboard and the factory UI ([contract](docs/factory-ui.md)), embedded in release builds.
 - `tests/`, `docs/`: test suites and documentation.
 
 Judgments such as task size or test impact are explicit, recorded steps: see [semantic-decision](.claude/skills/references/semantic-decision.md). Runs are logged as JSONL in `~/.babysit/analytics/`.
 
 </details>
 
-2build was called babysit. The `bbs` command, the `bbs:` skills and `.babysit` folders keep their names, so older installs keep working. See [names and branding](BRANDING.md).
+2factory was called 2build, and babysit before that. The `bbs` command, the `bbs:` skills, `.babysit` folders, the `2found/2build` repository and the `2build` plugin keep their names, so older installs keep working. See [names and branding](BRANDING.md).
 
 ## License
 

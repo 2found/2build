@@ -35,15 +35,15 @@ named documentation gap: report the missing owner and next step. Do not insert
 dangling links or invent operational details to make setup look complete;
 deciding the policy behind a placeholder is separate scoped work.
 
-## 2build pointers
+## 2factory pointers
 Add one concise pointer section in `AGENTS.md` or `CLAUDE.md`. Adapt skill
 invocations to the active harness using the preamble's `SKILL_REF`; the template
 below uses Claude Code syntax. Omit the browser bullet for CLI/library repos
 and point at their actual check commands if no `qa.yaml` exists:
 ```md
-## 2build
+## 2factory
 
-This repo is configured for 2build autonomous runs.
+This repo is configured for 2factory autonomous runs.
 
 - Git: autopilot leaves work uncommitted; the lead commits once per phase and lands it on the base branch
 - QA harness: `.babysit/qa.yaml`
@@ -56,9 +56,9 @@ This repo is configured for 2build autonomous runs.
 
 QA must prove the local target or name the blocker, and must include at least one non-happy-path case before PASS.
 ```
-Reuse existing 2build/Babysit pointers. Edit only those bullets; a section named
-`## 2build` may also contain unrelated project instructions, so do not replace
-it wholesale. Do not install browser tooling during setup.
+Reuse existing 2factory, 2build or Babysit pointers. Edit only those bullets; a
+section named `## 2factory` or `## 2build` may also contain unrelated project
+instructions, so do not replace it wholesale. Do not install browser tooling during setup.
 Include the release bullet only for a releasable repo, substituting its actual
 profile link or inline anchor. Do not insert a `RELEASE.md` link if that file
 was not created or an existing owner was reused. Options are skill instructions,

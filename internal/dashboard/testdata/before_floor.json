@@ -1,0 +1,216 @@
+{
+ "decisions": [
+  {
+   "decision": "go",
+   "ts": "2026-01-02T00:00:00Z"
+  }
+ ],
+ "foremen": [
+  {
+   "assigned": 1,
+   "heartbeat": "2026-01-02T00:00:00Z",
+   "id": "fm-a",
+   "owner": "",
+   "project_dir": "/nowhere",
+   "session": "",
+   "status": "running",
+   "unreachable": "",
+   "workspace_dir": "",
+   "workspace_ref": "",
+   "workspace_title": ""
+  }
+ ],
+ "journalTail": [
+  "one line"
+ ],
+ "meta": {
+  "active_project": "proj",
+  "babysit_version": "1.0.0",
+  "current_dir": "",
+  "generated_at": "2026-01-02T03:04:05Z",
+  "schema_version": 2,
+  "truncations": [],
+  "warnings": []
+ },
+ "projects": {
+  "proj": {
+   "analytics": {
+    "outcome": [
+     {
+      "count": 1,
+      "outcome": "success"
+     }
+    ],
+    "per_day": [
+     {
+      "day": "2026-01-02",
+      "runs": 1
+     }
+    ],
+    "per_skill": [
+     {
+      "error": 0,
+      "runs": 1,
+      "skill": "qa",
+      "success": 1,
+      "total_s": 3
+     }
+    ],
+    "rows": [
+     {
+      "duration_s": 3,
+      "outcome": "success",
+      "skill": "qa",
+      "ts": "2026-01-02T00:00:00Z"
+     }
+    ]
+   },
+   "ticketDetail": {
+    "bs-aaaa1111": {
+     "approval": {
+      "at": "2026-01-02T00:00:00Z",
+      "kind": "plan",
+      "state": "pending"
+     },
+     "assignee": "fm-a",
+     "branch": "main",
+     "checkpoint": {
+      "schema_version": 2,
+      "status": "in_progress",
+      "step": "implement",
+      "ticket": "bs-aaaa1111",
+      "updated_at": "2026-01-02T03:04:05Z"
+     },
+     "children": null,
+     "control": null,
+     "created_at": "2026-01-01T00:00:00Z",
+     "dag": null,
+     "design": null,
+     "detail_available": true,
+     "evidence": [],
+     "handoffs": [],
+     "history": [
+      {
+       "event": "ticket_initialized",
+       "ts": "2026-01-01T00:00:00Z"
+      }
+     ],
+     "id": "bs-aaaa1111",
+     "manifest": null,
+     "origin": null,
+     "parent": null,
+     "phase": null,
+     "plan": null,
+     "project_contract": null,
+     "prototype": null,
+     "relations": null,
+     "report": null,
+     "repos": [
+      {
+       "base": null,
+       "branch": null,
+       "canonical": ".",
+       "name": "proj",
+       "pushed": false,
+       "worktree": null
+      }
+     ],
+     "requirement": "# Ship the floor\n",
+     "reviews": [],
+     "siblings": null,
+     "size": "m",
+     "status": "in_progress",
+     "title": "Ship the floor",
+     "updated_at": "2026-01-02T03:04:05Z",
+     "verdict_statuses": {},
+     "verdicts": []
+    }
+   },
+   "tickets": [
+    {
+     "approval": {
+      "at": "2026-01-02T00:00:00Z",
+      "kind": "plan",
+      "state": "pending"
+     },
+     "assignee": "fm-a",
+     "branch": "main",
+     "children": null,
+     "control": null,
+     "created_at": "2026-01-01T00:00:00Z",
+     "detail_available": true,
+     "id": "bs-aaaa1111",
+     "parent": null,
+     "phase": null,
+     "planning": {
+      "assignee": "fm-a",
+      "blocked_by": [],
+      "check_due": "",
+      "check_overdue": false,
+      "children": [],
+      "control": "",
+      "done_at": "",
+      "due": "",
+      "id": "bs-aaaa1111",
+      "kind": "work",
+      "labels": [],
+      "loop": null,
+      "milestone": "",
+      "parent": "",
+      "person": "",
+      "phase": "",
+      "product": "",
+      "ready": false,
+      "role": "",
+      "start": "",
+      "status": "in_progress",
+      "title": "Ship the floor",
+      "updated_at": "2026-01-02T03:04:05Z"
+     },
+     "run": {
+      "schema_version": 2,
+      "status": "in_progress",
+      "step": "implement",
+      "ticket": "bs-aaaa1111",
+      "updated_at": "2026-01-02T03:04:05Z"
+     },
+     "size": "m",
+     "status": "in_progress",
+     "title": "Ship the floor",
+     "updated_at": "2026-01-02T03:04:05Z"
+    }
+   ],
+   "timeline": [
+    {
+     "event": "ticket_initialized",
+     "ticket": "bs-aaaa1111",
+     "ts": "2026-01-01T00:00:00Z"
+    }
+   ]
+  }
+ },
+ "sessions": {
+  "count": 1,
+  "sessions": [
+   {
+    "age_min": 5,
+    "cwd": "/nowhere",
+    "id": "cc-11111111-2222",
+    "product": null,
+    "started_at": "2026-01-02T00:00:00Z",
+    "ticket": "bs-aaaa1111"
+   }
+  ],
+  "slugs": [
+   "cc-11111111-2222.yaml"
+  ]
+ },
+ "skillEvents": [
+  {
+   "agent_session": "11111111-2222",
+   "model": "opus",
+   "skill": "qa",
+   "ts": "2026-01-02T00:00:00Z"
+  }
+ ]
+}

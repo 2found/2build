@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/2found/2build/internal/factory"
+	"github.com/2found/2build/internal/git"
 	"github.com/2found/2build/internal/identity"
 	"github.com/2found/2build/internal/ticket"
 )
@@ -463,6 +465,7 @@ func (a *apState) checkpointV2(input checkpointV2Input) error {
 	}
 	env := identity.Env{Slug: a.slug, Branch: a.branch, Ticket: input.Ticket, ProjectHome: a.stateRoot}
 	st := ticket.New(env)
+	stageID := checkpointStage(input.Step) // runs git, so outside the lock
 	var ts string
 	err := withLock(st, func() error {
 		path := filepath.Join(st.Home(), "checkpoint.json")
@@ -507,6 +510,7 @@ func (a *apState) checkpointV2(input checkpointV2Input) error {
 		cp["ticket"], cp["workflow"], cp["step"], cp["status"] = input.Ticket, input.Workflow, input.Step, input.Status
 		cp["note"], cp["branch"], cp["head_sha"], cp["slug"], cp["depth"] = jsonSafe(input.Note), a.branch, gitOut("rev-parse", "HEAD"), a.slug, input.Depth
 		cp["updated_at"] = now
+		setCheckpointStage(cp, stageID, input.Step, now)
 		if input.StopAfter != "" {
 			cp["stop_after"] = input.StopAfter
 		}
@@ -523,6 +527,7 @@ func (a *apState) checkpointV2(input checkpointV2Input) error {
 	if err != nil {
 		return err
 	}
+	bindSession(currentSessionKey(), input.Ticket)
 	hist := fmt.Sprintf(`{"ts":%q,"ticket":%q,"workflow":%q,"step":%q,"status":%q,"note":%q,"branch":%q,"actor":"work"}`+"\n",
 		ts, input.Ticket, input.Workflow, input.Step, input.Status, input.Note, a.branch)
 	appendFile(filepath.Join(st.Home(), "history.jsonl"), hist)
@@ -541,6 +546,38 @@ func (a *apState) checkpointV2(input checkpointV2Input) error {
 	}
 	a.postComment(input.Ticket, comment)
 	return nil
+}
+
+// checkpointStage is the factory stage this repo's files put step on, or "". A
+// factory problem never fails a checkpoint: the built-in default answers then.
+func checkpointStage(step string) (id string) {
+	defer func() {
+		if recover() != nil {
+			id = ""
+		}
+	}()
+	if step == "" {
+		return ""
+	}
+	dir, _ := git.PrimaryWorktreeIn("")
+	var files factory.Cache
+	f, _, _ := files.Get(dir)
+	return f.StageFor(step)
+}
+
+// setCheckpointStage records the stage with the step it was derived from, so a
+// reader can tell when an older bbs moved on without it. `since` changes only
+// with the stage.
+func setCheckpointStage(cp map[string]interface{}, id, step, now string) {
+	if id == "" {
+		delete(cp, "stage")
+		return
+	}
+	since := now
+	if prior, _ := cp["stage"].(map[string]interface{}); stringValue(prior["id"]) == id {
+		since = orDefault(stringValue(prior["since"]), now)
+	}
+	cp["stage"] = map[string]interface{}{"id": id, "step": step, "since": since}
 }
 
 func (a *apState) refreshCheckpointV2(ticketID string) error {

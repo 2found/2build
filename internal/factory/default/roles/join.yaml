@@ -1,0 +1,4 @@
+name: { en: Integrator, vi: Người ghép }
+does: Joins a phase's tickets into one commit
+edits: ["**"]
+never: [{ en: Adds new scope, vi: Thêm việc ngoài phạm vi }]

@@ -2,22 +2,37 @@ import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { fuzzySearch, type PaletteItem } from '../lib/fuzzy';
 import type { Snapshot } from '../lib/data';
+import { useFilterOptional } from '../contexts/FilterContext';
+import { keep } from '../lib/routes';
 
 // Static views registry
+const view = (id: string, label: string, route: string): PaletteItem => ({ id, label, kind: 'view', route });
 const STATIC_VIEWS: PaletteItem[] = [
-  { id: 'home',         label: 'Home',         kind: 'view', route: '#/' },
-  { id: 'foremen',      label: 'Teams',         kind: 'view', route: '#/foremen' },
-  { id: 'tickets',      label: 'Tickets',       kind: 'view', route: '#/tickets' },
-  { id: 'decisions',    label: 'Decisions',     kind: 'view', route: '#/decisions' },
-  { id: 'skill-events', label: 'Skill events',  kind: 'view', route: '#/skill-events' },
-  { id: 'timeline',     label: 'Timeline',      kind: 'view', route: '#/timeline' },
-  { id: 'analytics',    label: 'Analytics',     kind: 'view', route: '#/analytics' },
+  view('factory', 'Factory', '#/'),
+  view('list', 'Factory list', '#/?tab=list'),
+  view('teams', 'Teams', '#/?tab=teams'),
+  view('setup', 'Factory setup', '#/?tab=setup'),
+  view('tickets', 'Tickets', '#/tickets'),
+  view('plan', 'Plan', '#/plan'),
+  view('board', 'Board', '#/plan?tab=board'),
+  view('milestones', 'Milestones', '#/plan?tab=milestones'),
+  view('flow', 'Flow numbers', '#/numbers?tab=flow'),
+  view('company', 'Company', '#/numbers?tab=company'),
+  view('analytics', 'Skill analytics', '#/numbers?tab=skills'),
+  view('log', 'Log', '#/log'),
+  view('timeline', 'Timeline', '#/log?tab=tickets'),
+  view('decisions', 'Decisions', '#/log?tab=decisions'),
+  view('skill-events', 'Skill events', '#/log?tab=skills'),
+  view('journal', 'Journal', '#/log?tab=journal'),
 ];
 
 const PALETTE_INDEX_CAP = 2000;
 
-function buildIndex(snapshot: Snapshot | null | undefined): { items: PaletteItem[]; truncated: number } {
+function buildIndex(snapshot: Snapshot | null | undefined, scope: string): { items: PaletteItem[]; truncated: number } {
   const items: PaletteItem[] = [...STATIC_VIEWS];
+  // a ticket needs a project: the selected one, or the first when all are shown
+  const target = scope === 'all' ? Object.keys(snapshot?.projects ?? {}).sort()[0] : scope;
+  if (target) items.push(view('new-ticket', 'New ticket', `#/tickets?project=${encodeURIComponent(target)}&create=1`));
 
   if (!snapshot) return { items, truncated: 0 };
 
@@ -30,11 +45,11 @@ function buildIndex(snapshot: Snapshot | null | undefined): { items: PaletteItem
   }
 
   // Tickets (across all projects)
-  for (const proj of Object.values(snapshot.projects)) {
+  for (const [slug, proj] of Object.entries(snapshot.projects)) {
     for (const t of proj.tickets) {
       total += 1;
       if (items.length < PALETTE_INDEX_CAP) {
-        items.push({ id: t.id, label: t.title || t.id, kind: 'ticket', route: `#/tickets/${t.id}` });
+        items.push({ id: t.id, label: t.title || t.id, kind: 'ticket', route: `#/tickets/${t.id}?in=${encodeURIComponent(slug)}` });
       }
     }
   }
@@ -54,7 +69,8 @@ export function CommandPalette({ open, onClose, snapshot }: CommandPaletteProps)
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const { items: index, truncated } = useMemo(() => buildIndex(snapshot), [snapshot]);
+  const scope = useFilterOptional()?.state.project ?? 'all';
+  const { items: index, truncated } = useMemo(() => buildIndex(snapshot, scope), [snapshot, scope]);
   const results = useMemo(() => fuzzySearch(query, index), [query, index]);
 
   // Reset state when opening
@@ -80,9 +96,9 @@ export function CommandPalette({ open, onClose, snapshot }: CommandPaletteProps)
   }, [activeIdx]);
 
   const navigate = useCallback((item: PaletteItem) => {
-    window.location.hash = item.route.startsWith('#') ? item.route : `#${item.route}`;
+    window.location.hash = keep(item.route, window.location.hash, item.kind === 'project' ? null : scope);
     onClose();
-  }, [onClose]);
+  }, [onClose, scope]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Escape') {

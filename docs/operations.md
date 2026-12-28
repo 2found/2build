@@ -1,6 +1,6 @@
 # Settings and daily use
 
-2build works without any setup. Come here when you want to change something, see what it recorded, or find out why it is waiting.
+2factory works without any setup. Come here when you want to change something, see what it recorded, or find out why it is waiting.
 
 | You want to | Go to |
 |-------------|-------|
@@ -252,7 +252,7 @@ and [phases](../.claude/skills/team/references/phases.md).
 ### Which coding agent runs the work
 
 Configure enabled coding agents and the default agent in Orca. The dashboard's
-teams page shows agent ownership guidance (`#/settings` redirects there);
+Teams tab shows the teams (`#/settings` redirects there);
 no BBS form or config file controls agent preferences. Team uses Orca
 discovery on the destination host when
 starting new workers. Existing workers and team leads resume with their recorded

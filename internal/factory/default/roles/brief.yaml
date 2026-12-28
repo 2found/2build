@@ -1,0 +1,4 @@
+name: { en: Analyst, vi: Người viết yêu cầu }
+does: Writes what was asked and how each point will be checked
+edits: [requirement.md]
+never: [{ en: Edits code, vi: Sửa mã }]

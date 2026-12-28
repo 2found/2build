@@ -5,7 +5,7 @@ export type TagTone = 'ok' | 'warn' | 'err' | 'muted' | 'info' | 'accent';
 
 const TONE_VAR: Record<TagTone, string> = {
   ok:     'var(--status-completed-text)',
-  warn:   'var(--status-started-text)',
+  warn:   'var(--signal-you-text)',
   err:    'var(--status-blocked-text)',
   muted:  'var(--text-muted)',
   info:   'var(--text-secondary)',
@@ -29,10 +29,9 @@ export function Tag({ children, tone, status }: TagProps) {
     : (tone ?? 'muted');
   return (
     <span
-      className="text-xs font-medium uppercase tracking-wide"
+      className="text-xs font-medium"
       style={{
         color: TONE_VAR[derived],
-        letterSpacing: 'var(--tracking-caption)',
         transition: 'color var(--dur-fast) var(--ease-out)',
       }}
     >
@@ -44,7 +43,7 @@ export function Tag({ children, tone, status }: TagProps) {
 function bucketToTone(bucket: string): TagTone {
   switch (bucket) {
     case 'completed': return 'ok';
-    case 'started':   return 'warn';
+    case 'started':   return 'accent';
     case 'blocked':   return 'err';
     case 'cancelled': return 'muted';
     default:          return 'info';

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the `2build` Soot plugin from .claude/skills/.
 
-Every 2build skill becomes one plugin skill, `skills/<skill>/SKILL.md` (the
+Every 2factory skill becomes one plugin skill, `skills/<skill>/SKILL.md` (the
 folder name is the skill name, used as is; the format is 2agent's
 docs/contracts/plugin-format.md). Rename shims (`foreman`, `release-prd`, `analytics-review`) are excluded, and so is `team` — its runtime depends on
 Orca transport and does not port to a Soot plugin. Output layout:
@@ -277,8 +277,8 @@ def build(out, version, commit):
     manifest = {
         "name": "2build",
         "description": {
-            "vi": "Quy trình làm sản phẩm của 2build: lên kế hoạch, viết code, review, kiểm thử và phát hành từng việc một. Các skill gọi CLI bbs.",
-            "en": "Product engineering workflows from 2build: plan, build, review, test and ship one ticket at a time. Skills shell out to the bbs CLI.",
+            "vi": "Quy trình làm sản phẩm của 2factory: lên kế hoạch, viết code, review, kiểm thử và phát hành từng việc một. Các skill gọi CLI bbs.",
+            "en": "Product engineering workflows from 2factory: plan, build, review, test and ship one ticket at a time. Skills shell out to the bbs CLI.",
         },
         "keywords": {
             "vi": ["lập trình", "kiểm thử", "phát hành"],
@@ -304,7 +304,7 @@ def build(out, version, commit):
         (out / "build-meta.json").write_text(json.dumps(meta, indent=2) + "\n")
 
     lines = [
-        "# 2build",
+        "# 2factory",
         "",
         "**Give your Soot a feature to build.**",
         "",
@@ -319,7 +319,7 @@ def build(out, version, commit):
         "you give recurring work to a small team of Soots that runs on schedule",
         "and asks you only when a person is needed.",
         "",
-        "**[Add the plugin](#quick-start) · [Explore 2build](https://github.com/2found/2build)**",
+        "**[Add the plugin](#quick-start) · [Explore 2factory](https://github.com/2found/2build)**",
         "",
         "## Prerequisites",
         "",
@@ -371,7 +371,7 @@ def build(out, version, commit):
         "| Docs or marketing page | [agent-first-docs](skills/agent-first-docs/SKILL.md) |",
         "| Diagnose a failure | [investigate](skills/investigate/SKILL.md) |",
         "",
-        "`foreman` is not included: its project coordinator requires the Orca",
+        "`team` is not included: its project coordinator requires the Orca",
         "worker runtime. See the [full product](https://github.com/2found/2build)",
         "for that workflow.",
         "",
@@ -390,7 +390,7 @@ def build(out, version, commit):
         "",
         "## Plugin layout",
         "",
-        "Each skill is `skills/<name>/SKILL.md`; shared 2build references live",
+        "Each skill is `skills/<name>/SKILL.md`; shared 2factory references live",
         "under `shared/`, and relative paths in Markdown are rewritten to this",
         "layout. Auxiliary skill assets (references/, workflows/, data/) ship",
         "under each skill dir.",
@@ -399,8 +399,9 @@ def build(out, version, commit):
         "A Soot that selects the plugin (`\"plugins\": [\"2build\"]`) reads every",
         "skill under `skills/`; the plugin has no tools.",
         "",
-        "This README is generated from `scripts/build-2build-pack.py` in the",
-        "2build repository. Edit that source and regenerate the plugin to update it.",
+        "2factory was called 2build. The plugin id and the repository keep that",
+        "name. This README is generated from `scripts/build-2build-pack.py` in",
+        "`2found/2build`. Edit that source and regenerate the plugin to update it.",
     ]
     (out / "README.md").write_text("\n".join(lines) + "\n")
 

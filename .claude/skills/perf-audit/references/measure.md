@@ -111,7 +111,7 @@ justifies capacity.
 
 ## Budgets
 Used when the profile sets none. Web vitals are Google's "good" thresholds at
-p75 of real mobile users; the rest are 2build defaults.
+p75 of real mobile users; the rest are 2factory defaults.
 
 | class | metric | budget |
 |---|---|---|

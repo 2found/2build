@@ -84,7 +84,7 @@ async function publish() {
   for (const { file, sha256: want } of files) if (sha256(readFileSync(join(dist, file))) !== want) throw new Error(`${file} changed after it was built`);
   // Not the latest release: that one is bbs. A tag that exists fails here, so a published file is never replaced.
   run("gh", ["release", "create", tag, "--repo", "2found/2build", "--target", output("git", ["-C", root, "rev-parse", "HEAD"]), "--latest=false", "--title", `agent-browser ${version}`,
-    "--notes", `agent-browser ${upstream} (Apache-2.0, ${repository.replace(/\.git$/, "")}) with agent-browser.patch. The 2build browse skill and Soot download it. What the patch changes: https://github.com/2found/2build/tree/main/browser`,
+    "--notes", `agent-browser ${upstream} (Apache-2.0, ${repository.replace(/\.git$/, "")}) with agent-browser.patch. The 2factory browse skill and Soot download it. What the patch changes: https://github.com/2found/2build/tree/main/browser`,
     ...files.map(({ file }) => join(dist, file)), join(dist, "LICENSE"), patch]);
   for (const entry of files) await served(entry);
   save(skillPin, manifest);

@@ -33,7 +33,8 @@ Typed as `/bbs:<name>` in Claude Code and Grok, `$bbs:<name>` in Codex and `/<na
 | Find broken or confusing screens | `/bbs:ui-audit` | A ranked list of what to fix in the running app |
 | Plan for growth | `/bbs:architect` | How the system is built today, and what to change next and when |
 | Put it online | `/bbs:release` | A checked release, watched after it goes live |
-| Set up 2build in a project you already have | `/bbs:setup-project`, then `/bbs:harness-audit` | The project's settings and docs, checked against the code |
+| Fix one costly thing: a slow or flaky test, dead code, a stale instruction | `/bbs:autopilot upkeep`, or weekly with `bbs factory upkeep on` | One fix, proven with the same command, not yet committed ([upkeep](factory.md#weekly-upkeep)) |
+| Set up 2factory in a project you already have | `/bbs:setup-project`, then `/bbs:harness-audit` | The project's settings and docs, checked against the code |
 
 For Vietnamese text, `/bbs:humanizer-vi` removes the machine-translated feel. The agent also uses it on its own when it writes Vietnamese. It is the Vietnamese edition of [blader/humanizer](https://github.com/blader/humanizer).
 
@@ -75,17 +76,17 @@ The agent never starts these by itself, so type the command.
 | Open a pull request after you have looked at the change | `/bbs:create-pr` |
 | Get a stuck run moving | `/bbs:triage` |
 | See where your tokens go | `/bbs:token-audit` |
-| Learn from 2build's own run history | `/bbs:telemetry-review` |
+| Learn from 2factory's own run history | `/bbs:telemetry-review` |
 | Decide whether to use someone else's code | `/bbs:recon` |
 | Write docs or a page built around one prompt | `/bbs:agent-first-docs` |
 | Draw an image or cut one out on your computer | `/bbs:image-gen` |
 
 ## Notes for advanced use
 
-- **Workflows.** Autopilot has three: `builder` for one ticket, `new` for a folder with no project, and `market`. It picks one for you. A project can add its own in `.claude/workflows/`.
+- **Workflows.** Autopilot has four: `builder` for one ticket, `new` for a folder with no project, `market`, and `upkeep`. It picks one for you; `upkeep` runs when you name it or on the schedule. A project can add its own in `.claude/workflows/`.
 - **Release options.** `--dry-run` shows the plan and changes nothing. `--prepare` stops before anything leaves your computer. `--local` runs checks and builds on your computer when CI quota is used up. `--resume <tag>` continues a release that stopped halfway. The project's `RELEASE.md` or `.babysit/release.md` says how it is released. Finishing a ticket never gives permission to release it.
 - **Judgment steps.** `semantic-decision` records bounded judgments inside the workflows and is not in the `/` menu.
 - **Simplifying and security.** Claude Code's own `/simplify` and `/security-review` cover these.
 - **Renamed.** `release-prd` is now `release`, `analytics-review` is `telemetry-review` and `foreman` is `team`. The old commands still work.
 - **Removed.** `conversion-fix`, `copy-rewrite`, `growth-experiment`, `office-hours`, `reason`, `social-content`, `prototype`, `sweep`, `maintain` and `fix-pr`: ask the agent directly. `product-marketing-page` is part of `agent-first-docs`.
-- **What earns a skill.** A skill exists when it owns a 2build contract, an evidence format or a workflow boundary. Ordinary reasoning, brainstorming and writing are direct requests to the agent.
+- **What earns a skill.** A skill exists when it owns a 2factory contract, an evidence format or a workflow boundary. Ordinary reasoning, brainstorming and writing are direct requests to the agent.

@@ -11,10 +11,10 @@ import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
 const repoRoot = resolve(dirname(realpathSync(fileURLToPath(import.meta.url))), "..");
 
 export default function babysit(pi: ExtensionAPI) {
-  async function run(name: string, ctx: ExtensionContext, input = {}) {
+  async function run(name: string, ctx: ExtensionContext, input = {}, event = {}) {
     const payload = JSON.stringify({
       agent: "omp", session_id: ctx.sessionManager.getSessionId(),
-      cwd: ctx.cwd, tool_input: input,
+      cwd: ctx.cwd, tool_input: input, ...event,
     });
     // pi.exec has no stdin channel — the payload travels as an argv value,
     // never interpolated into shell code. The sibling path is re-checked on
@@ -25,8 +25,24 @@ export default function babysit(pi: ExtensionAPI) {
     return pi.exec(bbs, ["hooks", name, "--payload", payload], { cwd: ctx.cwd, timeout: 10000 });
   }
 
+  async function heartbeat(ctx: ExtensionContext, event = {}) {
+    // Session tracking is advisory; failure must not prevent tool execution.
+    try { await run("session-writer", ctx, {}, event); } catch { /* best effort */ }
+  }
+
+  // Activity for the factory floor: the tool's name, never its input, at most
+  // once per 10 s for a tool. Callers never await it, so no tool waits on it.
+  const reported = new Map<string, number>();
+  function report(toolName: string, ctx: ExtensionContext) {
+    const now = Date.now();
+    if (now - (reported.get(toolName) ?? -Infinity) < 10_000) return;
+    reported.set(toolName, now);
+    void heartbeat(ctx, { tool_name: toolName, hook_event_name: "PreToolUse" });
+  }
+
   pi.on("tool_call", async (event, ctx) => {
-    if (event.toolName !== "bash") return;
+    // The bash kind is recorded by the release gate itself.
+    if (event.toolName !== "bash") return report(event.toolName, ctx);
     try {
       const result = await run("pre-tool-gate", ctx, event.input);
       if (result.killed || result.code !== 0) {
@@ -43,13 +59,9 @@ export default function babysit(pi: ExtensionAPI) {
     }
   });
 
-  async function heartbeat(_event: unknown, ctx: ExtensionContext) {
-    // Session tracking is advisory; failure must not prevent tool execution.
-    try { await run("session-writer", ctx); } catch { /* best effort */ }
-  }
-  pi.on("session_start", heartbeat);
+  pi.on("session_start", async (_event, ctx) => heartbeat(ctx));
   pi.on("tool_result", async (event, ctx) => {
-    if (event.toolName === "bash") await heartbeat(event, ctx);
+    if (event.toolName === "bash") await heartbeat(ctx, { tool_name: "bash", hook_event_name: "PostToolUse" });
   });
 
   // One reminder per stop: the stop after a block ends freely, and a failing

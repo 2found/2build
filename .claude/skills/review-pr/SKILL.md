@@ -19,7 +19,7 @@ that map each region 1:1 to the upstream prompt; keep them so the mirror can be
 re-verified against a future dump of it. The angle, ladder and output text mirrors
 upstream verbatim; the **fan-out does not**: upstream runs one subagent per
 angle and one verifier per candidate, which re-reads the same diff and files
-up to 8 + 48 times with no shared cache. 2build runs every level from medium
+up to 8 + 48 times with no shared cache. 2factory runs every level from medium
 up as **three subagents** (`F0n` below): two finders that each work several
 angles over one warm context, then one verifier for the whole candidate list.
 
@@ -67,7 +67,7 @@ commit. If a PR number, branch name, or file path was passed as an argument,
 review that target instead. Treat this diff as the review scope.
 ```
 
-### Subagent layout (`F0n`, 2build; medium and above)
+### Subagent layout (`F0n`, 2factory; medium and above)
 
 ```
 ## Subagents — three, sharing one prompt prefix
@@ -173,7 +173,7 @@ inferences. In the finding, name the CLAUDE.md path and quote the rule so the
 report can cite it. If no CLAUDE.md applies, return nothing for this angle.
 ```
 
-### 2build angles (`F1n`: File size, Plan conformance; cleanup finder)
+### 2factory angles (`F1n`: File size, Plan conformance; cleanup finder)
 
 ```
 ### File size
@@ -346,10 +346,10 @@ should be one a maintainer would act on.
 <Subagent layout F0n>
 ## Phase 1 — Find candidates (3 correctness angles + 3 cleanup angles + 1 altitude angle + 1 conventions angle, up to 6 each)
 Run **2 finder subagents** with the subagent tool: the correctness finder takes
-Angles A–C, the cleanup finder the other 5 plus the 2build angles. Each angle
+Angles A–C, the cleanup finder the other 5 plus the 2factory angles. Each angle
 surfaces **up to 6 candidate findings** with `file`, `line`, a one-line
 `summary`, and a concrete `failure_scenario`.
-<Angles A, B, C>  <Reuse> <Simplification> <Efficiency> <Altitude> <Conventions> <2build angles F1n>
+<Angles A, B, C>  <Reuse> <Simplification> <Efficiency> <Altitude> <Conventions> <2factory angles F1n>
 <cleanup precedence>
 Pass every candidate with a nameable failure scenario through — finders that
 silently drop half-believed candidates bypass the verify step and are the
@@ -382,11 +382,11 @@ missed bug ships. Err on the side of surfacing.
 <Subagent layout F0n>
 ## Phase 1 — Find candidates (5 correctness angles + 3 cleanup angles + 1 altitude angle + 1 conventions angle, up to 8 each)
 Run **2 finder subagents** with the subagent tool: the correctness finder takes
-Angles A–E, the cleanup finder the other 5 plus the 2build angles. Each angle
+Angles A–E, the cleanup finder the other 5 plus the 2factory angles. Each angle
 surfaces **up to 8 candidate findings**. Do NOT let one angle's conclusions
 suppress another's — if two angles flag the same line for different reasons,
 record both.
-<Angles A–E> <cleanup angles> <2build angles F1n> <cleanup precedence>
+<Angles A–E> <cleanup angles> <2factory angles F1n> <cleanup precedence>
 <Phase 2 — Verify (1-vote, 3-state)>
 This is recall mode — a single non-REFUTED vote carries the finding. Do NOT
 drop on uncertainty.

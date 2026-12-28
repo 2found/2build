@@ -1,6 +1,7 @@
 package foreman
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -8,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -136,17 +138,24 @@ func CreateTask(foremanID, ticketID, kind string, spec []byte) (Task, error) {
 	return t, writeJSON(taskPath(t.ID), t)
 }
 
-func LoadTask(id string) (Task, error) {
+func LoadTask(id string) (Task, error) { return loadTaskIn(TasksDir(), id, nil) }
+
+// loadTaskIn reads one Task under dir. A record skip rejects is left unparsed
+// and comes back empty.
+func loadTaskIn(dir, id string, skip func([]byte) bool) (Task, error) {
 	var t Task
 	if err := validTaskPart("task", id); err != nil {
 		return t, err
 	}
-	data, err := os.ReadFile(taskPath(id))
+	data, err := os.ReadFile(filepath.Join(dir, id, "task.json"))
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return t, fmt.Errorf("task %s: %w", id, ErrTaskNotFound)
 		}
 		return t, err
+	}
+	if skip != nil && skip(data) {
+		return t, nil
 	}
 	if err := json.Unmarshal(data, &t); err != nil {
 		return t, fmt.Errorf("task %s: %w", id, err)
@@ -227,7 +236,29 @@ func (d *Dispatch) Settle(status, reason string) error {
 
 // ListTasks returns every Task, oldest first; foremanID filters when set.
 func ListTasks(foremanID string) []Task {
-	entries, err := os.ReadDir(TasksDir())
+	return ListTasksIn(identity.BabysitHome(), foremanID)
+}
+
+// ListTasksIn is ListTasks over the state under babysitHome.
+func ListTasksIn(babysitHome, foremanID string) []Task {
+	return listTasks(babysitHome, foremanID, nil)
+}
+
+// OpenTasksIn returns the Tasks under babysitHome whose current Dispatch has not
+// settled. Task records are never deleted and a poll reads this, so a record
+// that names no open Dispatch is not parsed.
+func OpenTasksIn(babysitHome string) []Task {
+	open := []byte(`"` + DispatchOpen + `"`)
+	tasks := listTasks(babysitHome, "", func(data []byte) bool { return !bytes.Contains(data, open) })
+	return slices.DeleteFunc(tasks, func(t Task) bool {
+		d := t.Current()
+		return d == nil || DispatchSettled(d.Status)
+	})
+}
+
+func listTasks(babysitHome, foremanID string, skip func([]byte) bool) []Task {
+	dir := filepath.Join(babysitHome, "tasks")
+	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil
 	}
@@ -236,7 +267,7 @@ func ListTasks(foremanID string) []Task {
 		if !e.IsDir() {
 			continue
 		}
-		t, err := LoadTask(e.Name())
+		t, err := loadTaskIn(dir, e.Name(), skip)
 		if err != nil || (foremanID != "" && t.Foreman != foremanID) {
 			continue
 		}

@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io/fs"
 	"net"
@@ -13,11 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/2found/2build/internal/agent"
 	"github.com/2found/2build/internal/dashboard"
 	"github.com/2found/2build/internal/foreman"
 	"github.com/2found/2build/internal/identity"
-	"github.com/2found/2build/internal/orca"
 	"github.com/2found/2build/internal/ticket"
 )
 
@@ -78,6 +75,7 @@ func (s *dashServer) mux() *http.ServeMux {
 	m.HandleFunc("POST /api/company/hours", s.handleHours)
 	m.HandleFunc("POST /api/foremen", s.handleSpawnForeman)
 	m.HandleFunc("POST /api/foremen/{id}/retire", s.handleRetireForeman)
+	s.factoryRoutes(m)
 
 	// index.html loads ./data.js unconditionally, and web/dist/data.js is
 	// whatever the last snapshot run left there. Serving it here would boot the
@@ -154,31 +152,6 @@ func (s *dashServer) guard(w http.ResponseWriter, r *http.Request) bool {
 	}
 	writeErr(w, http.StatusForbidden, fmt.Sprintf("cross-origin request from %s refused", o))
 	return false
-}
-
-func (s *dashServer) handleSnapshot(w http.ResponseWriter, _ *http.Request) {
-	// Reconcile before composing, so the dashboard never shows a rung the
-	// filesystem has already left behind — the same call the snapshot path
-	// makes, at the same point in the pipeline.
-	if s.reconcile {
-		reconcileProjects(s.stateDir)
-	}
-	writeJSON(w, http.StatusOK, dashboard.Compose(dashboard.Options{
-		StateDir:       s.stateDir,
-		Version:        s.version,
-		SnapshotAt:     time.Now().UTC().Format("2006-01-02T15:04:05Z"),
-		SlugOverride:   s.slug,
-		CurrentSlug:    s.currentSlug,
-		CurrentDir:     s.currentDir,
-		DecisionsCap:   2000,
-		SkillEventsCap: 2000,
-		// Served mode leaves detail bodies out of the poll: the SPA fetches
-		// them per ticket through handleTicketDetail. The file:// snapshot in
-		// dashboard.go sets EmbedDetails instead — one composer, two
-		// transports, and only the static one can afford to embed.
-		EmbedDetails: false,
-		Warn:         dashErr,
-	}))
 }
 
 // handleTicketDetail serves the body the poll no longer carries: the same
@@ -581,9 +554,10 @@ func (s *dashServer) handlePrototype(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// The mock is untrusted markup written by a worker, served same-origin next
-	// to an API that mutates tickets. CSP keeps it from reaching back at that
-	// API; the sandbox drops the ambient authority the same origin would grant.
-	w.Header().Set("Content-Security-Policy", "default-src 'self' 'unsafe-inline' data:; script-src 'unsafe-inline'; connect-src 'none'")
+	// to an API that mutates tickets. The sandbox gives it an origin of its own,
+	// so guard refuses whatever it sends, a frame of the dashboard included:
+	// otherwise a mock could approve itself.
+	w.Header().Set("Content-Security-Policy", "sandbox allow-scripts allow-forms allow-modals allow-popups; default-src 'self' 'unsafe-inline' data:; script-src 'unsafe-inline'; connect-src 'none'")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	http.ServeFile(w, r, path)
@@ -664,73 +638,6 @@ func (s *dashServer) handleRetireForeman(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"retired": id, "detail": msg})
-}
-
-// wakeResult is what the UI shows next to an assignment: whether the poke
-// landed, and if not, whose problem it is.
-type wakeResult struct {
-	state  string // sent | unreachable | orca-unavailable | unknown-foreman
-	detail string
-}
-
-// wakeAssignee pokes whoever owns the ticket, if anyone does. Used by the
-// control verbs, where the foreman is not named in the request the way it is
-// in an assignment.
-func (s *dashServer) wakeAssignee(st *ticket.Store, msg string) {
-	id := ticket.ReadDoc(st.IndexPath()).Get("assignee")
-	if id == "" {
-		return
-	}
-	s.wake(id, msg)
-}
-
-// wake pokes a foreman's Orca terminal with the same input channel a human
-// types into. It never fails the assignment: the assignment is already on disk
-// and the foreman re-derives its inbox from the tickets on the next tick, so a
-// failed poke is a latency problem, not a correctness one.
-//
-// Every poke is prefixed with the foreman skill invocation rather than plain
-// prose. A foreman is a long-lived session, so by the time the dashboard pokes
-// it the skill may be several compactions behind it; re-invoking reloads the
-// protocol the message assumes the receiver is following. Callers pass the
-// instruction alone — the prefix is applied here so no wake site can forget it.
-//
-// The two failure classes are kept apart deliberately. ErrNoTerminal means the
-// terminal is gone — that is criterion 10's unreachable. A preflight failure
-// means Orca itself is missing or not running, which says nothing about the
-// foreman: reporting it as "unreachable" would let a closed app quietly mark
-// every live foreman dead. Preflight runs per call rather than caching a
-// Client, so a re-launched server picks up a newly opened Orca.
-func (s *dashServer) wake(id, msg string) wakeResult {
-	rec, err := foreman.Load(id)
-	if err != nil {
-		return wakeResult{"unknown-foreman", err.Error()}
-	}
-	if rec.WorkspaceTitle == "" {
-		return wakeResult{"unreachable", "foreman has no Orca terminal — it was registered, not spawned"}
-	}
-	client, err := orca.Preflight()
-	if err != nil {
-		return wakeResult{"orca-unavailable", err.Error()}
-	}
-	agentName := rec.Agent
-	if agentName == "" {
-		agentName = agent.Default
-	}
-	prof, err := agent.ByName(agentName)
-	if err != nil {
-		return wakeResult{"unreachable", err.Error()}
-	}
-	prompt := foremanSkillPrompt(prof, rec, msg)
-	if err := client.SendEnter(foremanTerm(client, rec), prompt); err != nil {
-		if errors.Is(err, orca.ErrNoTerminal) {
-			foreman.MarkUnreachable(id)
-			return wakeResult{"unreachable", fmt.Sprintf("terminal %q is not open — the assignment is on disk and will be picked up on the foreman's next resume", rec.WorkspaceTitle)}
-		}
-		return wakeResult{"orca-unavailable", err.Error()}
-	}
-	foreman.ClearUnreachable(id)
-	return wakeResult{"sent", ""}
 }
 
 // serveDashboard binds a localhost listener and serves until interrupted.

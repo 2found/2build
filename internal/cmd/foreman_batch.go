@@ -95,8 +95,13 @@ type batchMember struct {
 func batchPath(id string) string { return filepath.Join(watchDir(), id+".batch.json") }
 
 func loadBatch(id string) (foremanBatch, bool) {
+	return loadBatchIn(identity.BabysitHome(), id)
+}
+
+// loadBatchIn is loadBatch over the state under home.
+func loadBatchIn(home, id string) (foremanBatch, bool) {
 	var b foremanBatch
-	data, err := os.ReadFile(batchPath(id))
+	data, err := os.ReadFile(filepath.Join(home, "watch", id+".batch.json"))
 	if err != nil || json.Unmarshal(data, &b) != nil || b.ID == "" {
 		return foremanBatch{}, false
 	}

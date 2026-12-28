@@ -1,0 +1,180 @@
+/* One room, one ticket, or one session without a ticket. */
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Icon } from './art';
+import { Age, Oops, useFx, workerWords, type Target } from './context';
+import { Doing } from './Crew';
+import { StateTag, WorkerLine } from './ListView';
+import { Robot } from './Robot';
+import { byTicketState, type Need, type Ticket, type Worker } from './state';
+
+interface Shown { title: string; sub: ReactNode; body: ReactNode; foot?: ReactNode }
+
+export function SidePanel({ target, close }: { target: Target; close: () => void }) {
+  const fx = useFx();
+  const { t, facts, snapshot } = fx;
+  const x = useRef<HTMLButtonElement>(null);
+  useEffect(() => { x.current?.focus({ preventScroll: true }); }, []);
+
+  let shown: Shown | null = null;
+  if ('room' in target) shown = roomView(target.room, fx);
+  else if ('worker' in target) {
+    const w = snapshot.workers.find(w => w.id === target.worker);
+    if (w) shown = { title: t('noTicket'), sub: w.harness, body: <><WorkerBox w={w} /><dl><Session w={w} /></dl></> };
+  } else {
+    const ticket = facts.ticket.get(target.ticket);
+    const need = snapshot.needs.find(n => (target.need ? n.id === target.need : n.ticket === target.ticket));
+    if (ticket) shown = { title: t.l(ticket.title), sub: <code>{ticket.ref ?? ticket.id}</code>, body: <TicketBody ticket={ticket} need={need} />, foot: <TicketActions ticket={ticket} need={need} /> };
+    else if (need) shown = { title: t.l(need.title), sub: null, body: <NeedBox need={need} /> };
+  }
+
+  /* what was open is gone from the factory */
+  useEffect(() => { if (!shown) close(); });
+  if (!shown) return null;
+
+  return (
+    <div className="fx-panel" role="dialog" aria-modal="true" aria-label={shown.title}>
+      <header>
+        <div><h2>{shown.title}</h2>{shown.sub && <small>{shown.sub}</small>}</div>
+        <button ref={x} type="button" className="fx-x" aria-label={t('close')} onClick={close}><Icon name="close" /></button>
+      </header>
+      <div className="fx-pbody">{shown.body}</div>
+      {shown.foot}
+    </div>
+  );
+}
+
+function roomView(id: string, { t, facts, snapshot, open }: ReturnType<typeof useFx>): Shown | null {
+  const stage = snapshot.factory.stages.find(s => s.id === id), f = facts.rooms.get(id);
+  if (!stage || !f) return null;
+  const tickets = [...f.tickets].sort(byTicketState);
+  return {
+    title: t.l(stage.label),
+    sub: [t('here', { n: f.tickets.length }), f.workers.length ? t('workers', { n: f.workers.length }) : ''].filter(Boolean).join(' · '),
+    body: <>
+      <ul className="fx-plist">
+        {tickets.slice(0, 40).map(k => {
+          const w = facts.workerOf.get(k.id);
+          return (
+            <li key={k.id}>
+              <button type="button" data-ticket={k.id} onClick={() => open({ ticket: k.id })}>
+                <strong>{t.l(k.title)}</strong>
+                <small>{w ? <WorkerLine w={w} /> : <><StateTag state={k.state} />{k.since && <span><Age since={k.since} /></span>}</>}</small>
+              </button>
+            </li>
+          );
+        })}
+        {!tickets.length && <li className="fx-dim">{t('roomEmpty')}</li>}
+      </ul>
+      {tickets.length > 40 && <p className="fx-dim">{t('upTo', { a: 40, b: tickets.length })}</p>}
+    </>,
+  };
+}
+
+function NeedBox({ need }: { need: Need }) {
+  const { t } = useFx();
+  return (
+    <div className={`fx-pneed is-${need.kind}`}>
+      <Icon name={need.kind} size={18} />
+      <div><strong>{t(`k_${need.kind}`)}</strong>{need.why && <small>{t.l(need.why)}</small>}</div>
+    </div>
+  );
+}
+
+function WorkerBox({ w, role }: { w: Worker; role?: string }) {
+  const { t, now } = useFx();
+  const words = workerWords(w, now, t);
+  return (
+    <div className={`fx-pw is-${words.state}`}>
+      <span><Robot role={w.role ?? role} state={words.state} kind={w.activity?.kind} /></span>
+      <div>
+        <strong>{words.state === 'stuck' && w.activity ? t(`a_${w.activity.kind}` as 'a_edit') : words.long}</strong>
+        <small>{w.activity ? <>{t('lastSeen')}: <Age since={w.activity.at} wrap={age => t('ago', { t: age })} /></> : t('unknownWhy')}</small>
+      </div>
+    </div>
+  );
+}
+
+function Row({ name, children }: { name: string; children: ReactNode }) {
+  return <div><dt>{name}</dt><dd>{children}</dd></div>;
+}
+
+function Session({ w }: { w: Worker }) {
+  const { t } = useFx();
+  return <>
+    <Row name={t('worker')}>{w.harness}{w.model && ` · ${w.model}`}</Row>
+    <Row name={t('runs')}>{t(w.via === 'orca' ? 'orca' : 'directRun')}</Row>
+    <Row name={t('session')}><code>{w.id}</code></Row>
+    <Row name={t('activity')}><Doing w={w} /></Row>
+  </>;
+}
+
+function TicketBody({ ticket, need }: { ticket: Ticket; need?: Need }) {
+  const { t, facts, snapshot } = useFx();
+  const w = facts.workerOf.get(ticket.id);
+  const stages = snapshot.factory.stages, at = stages.findIndex(s => s.id === ticket.stage);
+  return <>
+    {need && <NeedBox need={need} />}
+    {/* a stuck Team worker is the lead's to try first: no need yet, the reason still shows */}
+    {need?.kind !== 'stuck' && w?.stuck?.why && (
+      <div className="fx-pneed is-stuck"><Icon name="stuck" size={18} /><div><strong>{t('k_stuck')}</strong><small>{t.l(w.stuck.why)}</small></div></div>
+    )}
+    {w && <WorkerBox w={w} role={stages[at]?.role} />}
+    <h3>{t('path')}</h3>
+    <ol className="fx-way">
+      {stages.map((s, i) => (
+        <li key={s.id} className={i < at || ticket.state === 'done' ? 'is-past' : i === at ? 'is-here' : ''} aria-current={i === at ? 'step' : undefined}>
+          <i /><span>{t.l(s.label)}</span>
+        </li>
+      ))}
+    </ol>
+    {at < 0 && <p className="fx-dim">{t('oldStage', { s: ticket.stage })}</p>}
+    <dl>
+      <Row name={t('state')}><StateTag state={ticket.state} /></Row>
+      <Row name={t('worker')}>{w ? <>{w.harness}{w.model && ` · ${w.model}`}</> : t('noSession')}</Row>
+      {w && <Row name={t('runs')}>{t(w.via === 'orca' ? 'orca' : 'directRun')}</Row>}
+      {w && <Row name={t('session')}><code>{w.id}</code></Row>}
+      {ticket.team && <Row name={t('team')}><code>{ticket.team}</code></Row>}
+      <Row name={t('size')}>{ticket.size ?? '–'}</Row>
+    </dl>
+  </>;
+}
+
+function TicketActions({ ticket, need }: { ticket: Ticket; need?: Need }) {
+  const { t, can, live, snapshot, actions } = useFx();
+  const [sure, setSure] = useState(false);
+  const keep = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (sure) keep.current?.focus(); }, [sure]);
+
+  const key = `ticket:${ticket.id}`, busy = actions.busy.has(key);
+  const off = { disabled: !live || busy, title: live ? undefined : t(snapshot.connection === 'lost' ? 'lost' : 'stat') };
+  const input = { ticket: ticket.id };
+  const done = ticket.state === 'done', paused = ticket.state === 'paused';
+  const toNeed = need && can('open_need'), toTicket = can('open_ticket');
+
+  if (sure) {
+    return (
+      <footer>
+        <p>{t('sure')}</p>
+        <button ref={keep} type="button" className="fx-btn" onClick={() => setSure(false)}>{t('keep')}</button>
+        <button type="button" className="fx-btn is-red" {...off} onClick={() => { setSure(false); void actions.run(key, 'cancel', input); }}>{t('cancel')}</button>
+      </footer>
+    );
+  }
+  return (
+    <footer>
+      <Oops k={key} />
+      {need && <Oops k={`need:${need.id}`} />}
+      {!done && paused && can('resume') && <button type="button" className="fx-btn" {...off} onClick={() => void actions.run(key, 'resume', input)}>{t('resume')}</button>}
+      {!done && !paused && can('pause') && <button type="button" className="fx-btn" {...off} onClick={() => void actions.run(key, 'pause', input)}>{t('pause')}</button>}
+      {!done && can('cancel') && <button type="button" className="fx-btn" {...off} onClick={() => setSure(true)}>{t('cancel')}</button>}
+      {(toNeed || toTicket) && (
+        <button type="button" className="fx-btn is-main"
+          onClick={() => void (toNeed
+            ? actions.run(`need:${need.id}`, 'open_need', { need: need.id, ticket: need.ticket, kind: need.kind })
+            : actions.run(key, 'open_ticket', input))}>
+          {need && need.kind !== 'stuck' ? t(`b_${need.kind}`) : t('open')}
+        </button>
+      )}
+    </footer>
+  );
+}

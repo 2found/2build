@@ -56,6 +56,9 @@ reviewer checks:
   contract refuses `ask` on any phase but the last. A repository with no
   release profile uses `none` throughout and the project ends when its last
   phase lands.
+- **A gate the project declares** in `.babysit/factory/` stops the phase for a
+  person, whatever its release mode and `--auto` included:
+  [factory gates](../references/factory-gates.md).
 - **Merge a `none` phase into the next unless it earns its own boundary.** Every phase pays for its own integrate, land, review, QA and evidence (in measured runs a phase verification session cost about twice a ticket session), and a `none` phase ships nothing on its own. Keep a `none` phase separate only when the next phase's tickets build in parallel on its landed code, or when a migration needs a landed expand step before its contract step; the phase plan names which reason applies. Any other `none` phase joins the phase after it.
 
 **Order phases by value and give the project a deadline.** What the goal needs

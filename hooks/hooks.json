@@ -1,11 +1,17 @@
 {
-  "description": "Babysit release checks, session tracking, and Orca worker stop checks. OMP uses hooks/omp.ts.",
+  "description": "Babysit release checks, session and activity tracking, and Orca worker stop checks. OMP uses hooks/omp.ts.",
   "hooks": {
     "PreToolUse": [
       {
         "matcher": "Bash",
         "hooks": [
           { "type": "command", "command": "bbs hooks pre-tool-gate", "timeout": 15 }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Read|Grep|Glob|WebFetch|WebSearch|Task|Agent|apply_patch",
+        "hooks": [
+          { "type": "command", "command": "bbs hooks session-writer", "async": true, "timeout": 10 }
         ]
       }
     ],

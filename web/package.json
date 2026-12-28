@@ -1,5 +1,5 @@
 {
-  "name": "2build-dashboard",
+  "name": "2factory-dashboard",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -9,6 +9,9 @@
     "build": "tsc -b && vite build",
     "lint": "npm run prebuild && tsc -b",
     "test": "vitest run",
+    "build:frame": "vite build --config vite.frame.config.ts",
+    "test:frame": "npm run build:frame && node --test factory-host/bundle.check.mjs",
+    "factory-host": "npm run build:frame && node factory-host/server.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -20,6 +23,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.0",
+    "jsdom": "^26.1.0",
     "tailwindcss": "^4.0.0",
     "@tailwindcss/vite": "^4.0.0",
     "typescript": "^5.6.0",

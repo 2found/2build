@@ -5,7 +5,7 @@ export function Kbd({ children, dim = false }: { children: ReactNode; dim?: bool
     <kbd
       className="font-mono px-1.5 py-0.5"
       style={{
-        fontSize: '11px',
+        fontSize: '12px',
         lineHeight: 1,
         borderRadius: 'var(--radius-sm)',
         border: '1px solid var(--border-hairline)',

@@ -63,7 +63,7 @@ func guardHelp(c *cobra.Command) *cobra.Command {
 func NewRootCmd() *cobra.Command {
 	root := &cobra.Command{
 		Use:           "bbs",
-		Short:         "2build CLI",
+		Short:         "2factory CLI",
 		Version:       resolveVersion(),
 		SilenceUsage:  true,
 		SilenceErrors: true,
@@ -80,7 +80,7 @@ func NewRootCmd() *cobra.Command {
 		newSetupCmd(), newInstallCmd(),
 		newBootstrapCmd(), newStarterCmd(),
 		guardHelp(newUpdateCheckCmd()), guardHelp(newUpgradeCmd()),
-		guardHelp(newAutopilotCmd()), newChangelogCmd(), newCheckCmd(),
+		guardHelp(newAutopilotCmd()), newChangelogCmd(), newCheckCmd(), factoryCmd,
 	)
 	return root
 }

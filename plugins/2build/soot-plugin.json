@@ -1,8 +1,8 @@
 {
   "name": "2build",
   "description": {
-    "vi": "Quy trình làm sản phẩm của 2build: lên kế hoạch, viết code, review, kiểm thử và phát hành từng việc một. Các skill gọi CLI bbs.",
-    "en": "Product engineering workflows from 2build: plan, build, review, test and ship one ticket at a time. Skills shell out to the bbs CLI."
+    "vi": "Quy trình làm sản phẩm của 2factory: lên kế hoạch, viết code, review, kiểm thử và phát hành từng việc một. Các skill gọi CLI bbs.",
+    "en": "Product engineering workflows from 2factory: plan, build, review, test and ship one ticket at a time. Skills shell out to the bbs CLI."
   },
   "keywords": {
     "vi": [

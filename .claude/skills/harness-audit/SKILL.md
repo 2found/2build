@@ -1,6 +1,6 @@
 ---
 name: harness-audit
-description: Audit AGENTS.md, CLAUDE.md and linked project instructions against repository code, scripts, CI and agent configuration. Use to find stale commands, broken references, conflicting rules or missing verification paths; setup-project owns initial 2build configuration.
+description: Audit AGENTS.md, CLAUDE.md and linked project instructions against repository code, scripts, CI and agent configuration. Use to find stale commands, broken references, conflicting rules or missing verification paths; setup-project owns initial 2factory configuration.
 disable-model-invocation: true
 ---
 # harness-audit
@@ -17,7 +17,7 @@ by path, not as `skill://`.
 Audit is read-only by default, apart from normal skill telemetry and a report
 when requested. An explicit request to fix or optimize the harness authorizes
 scoped edits; do not turn “check AGENTS.md” into setup, policy changes or a
-rewrite of every linked doc. No ticket or 2build configuration is required.
+rewrite of every linked doc. No ticket or 2factory configuration is required.
 Do not create branches, commit, push, deploy, install tools, rotate credentials
 or change global settings as part of an audit.
 
@@ -76,7 +76,7 @@ Then inspect the following where relevant or present:
 | Browser automation hygiene | Browser/QA bullets in the entrypoint against `/bbs:browse` § Browser hygiene; scripts, CI or docs that launch Chrome | Entrypoint tells agents to use the installed Chrome, `pkill`/`kill`/`close --all` as cleanup, or an ad-hoc session name; a browser-using project with no close-the-browser instruction |
 | Related repo/workspace pointers | Only relevant entries in `~/.babysit/config.yaml`, named local paths and `RELATED_*_REPO` fallback | Referenced repo unavailable, roles disagree, machine paths committed, project-local `.babysit/config.yaml` mistaken for the registry |
 
-Read [git flow](../references/git-flow.md) only for 2build git checks.
+Read [git flow](../references/git-flow.md) only for 2factory git checks.
 Missing `.babysit` files or workspace registration in a repo that does not use
 those features is not a finding. For CLI/library repos, validate their actual
 check path instead of requiring a browser URL. An unavailable submodule or
@@ -102,7 +102,7 @@ broken code. Separate factual drift from policy decisions that need an owner.
 ## Validate without executing the instructions blindly
 Check file existence, anchors and script/target definitions first. Parse YAML
 with an available parser; CLI output is additional evidence, not a complete
-schema validator. Inspect these read-only resolvers when 2build is configured:
+schema validator. Inspect these read-only resolvers when 2factory is configured:
 ```sh
 bbs secrets qa default-env
 bbs secrets qa probe --env <local-name>
@@ -135,7 +135,7 @@ unverified claims. Do not invent a numerical harness score.
 If fixes are authorized, patch the owning file, preserve unrelated user edits
 and existing policy, then recheck affected links/config/commands. Reuse
 [setup-project](../setup-project/SKILL.md) when the requested fix is missing
-2build configuration or a missing architecture/release owner (skeleton with
+2factory configuration or a missing architecture/release owner (skeleton with
 `TODO(2build):` placeholders). Moving over-scoped content to its owner is a
 fix only when requested; otherwise report it. Do not silently switch release model, credential
 names or command semantics as a documentation cleanup.

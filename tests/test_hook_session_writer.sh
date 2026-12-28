@@ -8,7 +8,9 @@
 # started_at preservation, no-op without session_id.
 
 set -u
-unset CODEX_SESSION_ID CODEX_THREAD_ID
+# Every case sets HOME; an inherited state dir, ticket or session id would win
+# over it and reach the real ~/.babysit.
+unset CODEX_SESSION_ID CODEX_THREAD_ID GROK_SESSION_ID CLAUDE_CODE_SESSION_ID BABYSIT_HOME BABYSIT_TICKET
 SCRIPT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 # Build a throwaway bbs and drive its `hooks session-writer` subcommand.
 BIN_DIR="$(mktemp -d)"; trap 'rm -rf "$BIN_DIR"' EXIT
@@ -116,6 +118,39 @@ T="$(mktemp -d)"
     || { echo "started_at not preserved"; cat "$F"; exit 1; }
   grep -qx "session_id: cc-s6" "$F" || { echo "rewrite lost fields"; cat "$F"; exit 1; }
 ) && ok "preserves-started-at-across-rewrites" || fail "preserves-started-at-across-rewrites"
+rm -rf "$T"
+
+# ── records-activity-as-kind-and-time-only ─────────────────────────────
+T="$(mktemp -d)"
+(
+  HOME="$T/h"; export HOME
+  F="$HOME/.babysit/activity/cc-s7.json"
+  printf '%s' '{"session_id":"s7","cwd":"/tmp","hook_event_name":"PreToolUse","tool_name":"Edit","tool_input":{"file_path":"/srv/secret"}}' | "${HOOK[@]}"
+  grep -Eqx '\{"v":1,"kind":"edit","at":"[0-9T:-]+Z"\}' "$F" || { echo "bad activity"; cat "$F"; exit 1; }
+  # inside the 60s session throttle, activity still follows the tool
+  printf '%s' '{"session_id":"s7","cwd":"/tmp","hook_event_name":"PostToolUse","tool_name":"Bash"}' | "${HOOK[@]}"
+  grep -q '"kind":"think"' "$F" || { echo "activity not updated"; cat "$F"; exit 1; }
+) && ok "records-activity-as-kind-and-time-only" || fail "records-activity-as-kind-and-time-only"
+rm -rf "$T"
+
+# ── keeps-a-bound-ticket-on-base-branch ────────────────────────────────
+T="$(mktemp -d)"
+(
+  HOME="$T/h"; export HOME
+  git -C "$T" init -q -b main repo
+  F="$HOME/.babysit/sessions/cc-s8.yaml"
+  mkdir -p "$(dirname "$F")"
+  printf 'version: 1\nsession_id: cc-s8\nticket: bs-bound\nbound: true\nstarted_at: 2026-01-01T00:00:00Z\n' > "$F"
+  touch -t 202001010000 "$F"
+  printf '%s' "{\"session_id\":\"s8\",\"cwd\":\"$T/repo\"}" | "${HOOK[@]}"
+  grep -qx "cwd: $T/repo" "$F" || { echo "not rewritten"; cat "$F"; exit 1; }
+  grep -qx "ticket: bs-bound" "$F" || { echo "bound ticket erased"; cat "$F"; exit 1; }
+  # one read off a branch, not named, ends with that branch
+  printf 'version: 1\nsession_id: cc-s8\nticket: bs-old\nstarted_at: 2026-01-01T00:00:00Z\n' > "$F"
+  touch -t 202001010000 "$F"
+  printf '%s' "{\"session_id\":\"s8\",\"cwd\":\"$T/repo\"}" | "${HOOK[@]}"
+  grep -qx "ticket: " "$F" || { echo "stale ticket kept"; cat "$F"; exit 1; }
+) && ok "keeps-a-bound-ticket-on-base-branch" || fail "keeps-a-bound-ticket-on-base-branch"
 rm -rf "$T"
 
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"

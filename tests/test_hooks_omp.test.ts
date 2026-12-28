@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -28,7 +28,17 @@ function harness(result: ExecResult = { code: 0, killed: false, stdout: "", stde
   return { handlers, calls, ctx: fakeCtx("/tmp", "omp-test") };
 }
 
-test("OMP passes hook input as argv data and ignores other tools", async () => {
+// The extension runs the `bbs` next to its own folder first. Tests that care
+// which binary that is import a copy, because the checkout's ./bbs can be the
+// installed one (`bbs setup` links to it).
+async function isolatedExtension(): Promise<{ dir: string; extension: typeof babysit }> {
+  const dir = mkdtempSync(join(tmpdir(), "bbs-omp-ext-"));
+  mkdirSync(join(dir, "hooks"));
+  copyFileSync(join(import.meta.dir, "..", "hooks", "omp.ts"), join(dir, "hooks", "omp.ts"));
+  return { dir, extension: (await import(join(dir, "hooks", "omp.ts"))).default };
+}
+
+test("OMP passes hook input as argv data and only gates the shell", async () => {
   const { handlers, calls, ctx } = harness();
   const command = 'echo "$(touch SHOULD_NOT_EXIST)"';
   expect(await handlers.get("tool_call")!({ toolName: "bash", input: { command } }, ctx)).toBeUndefined();
@@ -37,8 +47,38 @@ test("OMP passes hook input as argv data and ignores other tools", async () => {
   expect(calls[0][1]).toEqual(["hooks", "pre-tool-gate", "--payload", expect.any(String)]);
   expect(JSON.parse(calls[0][1][3]).tool_input.command).toBe(command);
   expect(calls[0][1].join(" ")).not.toContain(command);
-  await handlers.get("tool_call")!({ toolName: "read", input: {} }, ctx);
+});
+
+test("OMP reports another tool's name once per 10 s, without its input or a wait", async () => {
+  const handlers = new Map<string, Handler>();
+  const calls: ExecCall[] = [];
+  const pi = {
+    on(name: string, handler: Handler) { handlers.set(name, handler); },
+    // Never settles: a tool call that awaited the report would time the test out.
+    exec(command: string, args: string[]): Promise<ExecResult> {
+      calls.push([command, args]);
+      return new Promise<ExecResult>(() => {});
+    },
+  };
+  babysit(pi as unknown as ExtensionAPI);
+  const ctx = fakeCtx("/tmp", "omp-test");
+  const read = () => handlers.get("tool_call")!({ toolName: "read", input: { path: "/srv/secret" } }, ctx);
+  expect(await read()).toBeUndefined();
   expect(calls).toHaveLength(1);
+  expect(calls[0][1][1]).toBe("session-writer");
+  expect(calls[0][1].join(" ")).not.toContain("secret");
+  expect(JSON.parse(calls[0][1][3])).toEqual({
+    agent: "omp", session_id: "omp-test", cwd: "/tmp", tool_input: {},
+    tool_name: "read", hook_event_name: "PreToolUse",
+  });
+  await read();
+  expect(calls).toHaveLength(1);
+  await handlers.get("tool_call")!({ toolName: "edit", input: {} }, ctx);
+  expect(calls).toHaveLength(2);
+  const now = Date.now;
+  Date.now = () => now() + 10_001;
+  try { await read(); } finally { Date.now = now; }
+  expect(calls).toHaveLength(3);
 });
 
 for (const permissionDecision of ["deny", "ask"]) {
@@ -69,6 +109,7 @@ test("OMP refreshes session identity at start and after shell tools", async () =
   expect(calls).toHaveLength(2);
   expect(JSON.parse(calls[0][1][3])).toMatchObject({ agent: "omp", session_id: "omp-test" });
   expect(calls[0][1][1]).toBe("session-writer");
+  expect(JSON.parse(calls[1][1][3])).toMatchObject({ tool_name: "bash", hook_event_name: "PostToolUse" });
 });
 
 test("OMP checks worker reports at session_stop and preserves native block decisions", async () => {
@@ -77,9 +118,10 @@ test("OMP checks worker reports at session_stop and preserves native block decis
   try {
     const { handlers, calls, ctx } = harness({ code: 0, killed: false, stderr: "",
       stdout: JSON.stringify({ decision: "block", reason: "Report ctx-current through Orca" }) });
-    for (const stop_hook_active of [false, true]) {
-      expect(await handlers.get("session_stop")!({ stop_hook_active }, ctx))
-        .toEqual({ decision: "block", reason: "Report ctx-current through Orca" });
+    // One reminder per stop: the continuation ends freely, the next stop asks again.
+    const reminder = { decision: "block", reason: "Report ctx-current through Orca" };
+    for (const want of [reminder, undefined, reminder]) {
+      expect(await handlers.get("session_stop")!({}, ctx)).toEqual(want);
     }
     expect(calls[0][1][1]).toBe("worker-report-gate");
     const settled = harness();
@@ -90,7 +132,7 @@ test("OMP checks worker reports at session_stop and preserves native block decis
   }
 });
 
-test("OMP report checks block failures and malformed decisions", async () => {
+test("OMP never blocks a stop on a failed or malformed report check", async () => {
   const previous = process.env.ORCA_TERMINAL_HANDLE;
   process.env.ORCA_TERMINAL_HANDLE = "term-worker";
   try {
@@ -102,7 +144,7 @@ test("OMP report checks block failures and malformed decisions", async () => {
       { code: 0, killed: false, stdout: '{"decision":"block","reason":""}', stderr: "" },
     ]) {
       const { handlers, ctx } = harness(result);
-      expect(await handlers.get("session_stop")!({}, ctx)).toMatchObject({ decision: "block" });
+      expect(await handlers.get("session_stop")!({}, ctx)).toBeUndefined();
     }
   } finally {
     if (previous === undefined) delete process.env.ORCA_TERMINAL_HANDLE;
@@ -123,15 +165,12 @@ test("OMP skips the stop gate outside Orca", async () => {
 });
 
 test("OMP executes the compiled hooks without a model or release command", async () => {
-  // The extension prefers the sibling build at ../bbs; build it if absent.
-  const bbsPath = join(import.meta.dir, "..", "bbs");
-  if (!existsSync(bbsPath)) {
-    const build = spawnSync("go", ["build", "-o", bbsPath, "./cmd/bbs"],
+  const { dir, extension } = await isolatedExtension();
+  try {
+    const build = spawnSync("go", ["build", "-o", join(dir, "bbs"), "./cmd/bbs"],
       { cwd: join(import.meta.dir, ".."), encoding: "utf8" });
     if (build.status !== 0) return; // no Go toolchain — skip the exec half
-  }
-  const state = mkdtempSync(join(tmpdir(), "bbs-omp-hooks-"));
-  try {
+    const state = join(dir, "state");
     const handlers = new Map<string, Handler>();
     const pi = {
       on(name: string, handler: Handler) { handlers.set(name, handler); },
@@ -141,36 +180,47 @@ test("OMP executes the compiled hooks without a model or release command", async
         return { code: result.status ?? 1, killed: !!result.signal, stdout: result.stdout, stderr: result.stderr };
       },
     };
-    babysit(pi as unknown as ExtensionAPI);
-    const ctx = fakeCtx(state, "real-omp");
+    extension(pi as unknown as ExtensionAPI);
+    const ctx = fakeCtx(dir, "real-omp");
     await handlers.get("session_start")!({}, ctx);
     expect(existsSync(join(state, "sessions/omp-real-omp.yaml"))).toBe(true);
     expect(await handlers.get("tool_call")!({ toolName: "bash", input: { command: "echo harmless" } }, ctx))
       .toBeUndefined();
+    const activity = join(state, "activity/omp-real-omp.json");
+    expect((await Bun.file(activity).json()).kind).toBe("run");
+    await handlers.get("tool_call")!({ toolName: "read", input: {} }, ctx);
+    await Bun.sleep(100); // the report is not awaited by the extension
+    expect((await Bun.file(activity).json()).kind).toBe("read");
   } finally {
-    rmSync(state, { recursive: true });
+    rmSync(dir, { recursive: true });
   }
-});
+}, 300_000);
 
 test("OMP falls back to PATH when the sibling bbs disappears mid-session", async () => {
   // Plugin cache dirs are versioned (`…___<version>`): `bbs install` deletes
   // the old sibling binary while a live session keeps running. The sibling
   // lookup must re-evaluate per call instead of replaying a stale path.
-  const sibling = join(import.meta.dir, "..", "bbs");
-  const existed = existsSync(sibling);
-  const state = mkdtempSync(join(tmpdir(), "bbs-omp-fallback-"));
-  if (!existed) await Bun.write(sibling, ""); // placeholder sibling
+  const { dir, extension } = await isolatedExtension();
   try {
-    const { handlers, calls, ctx } = harness();
+    const sibling = join(dir, "bbs");
+    await Bun.write(sibling, ""); // placeholder sibling
+    const handlers = new Map<string, Handler>();
+    const commands: string[] = [];
+    extension({
+      on(name: string, handler: Handler) { handlers.set(name, handler); },
+      async exec(command: string): Promise<ExecResult> {
+        commands.push(command);
+        return { code: 0, killed: false, stdout: "", stderr: "" };
+      },
+    } as unknown as ExtensionAPI);
+    const ctx = fakeCtx("/tmp", "omp-test");
     await handlers.get("tool_call")!({ toolName: "bash", input: {} }, ctx);
-    expect(calls[0][0]).toBe(sibling);
+    // The extension resolves symlinks (macOS /var), so compare by suffix.
+    expect(commands[0].endsWith(join(dir, "bbs"))).toBe(true);
     rmSync(sibling);
     await handlers.get("tool_call")!({ toolName: "bash", input: {} }, ctx);
-    expect(calls[1][0]).toBe("bbs");
+    expect(commands[1]).toBe("bbs");
   } finally {
-    if (!existed && existsSync(sibling)) rmSync(sibling);
-    else if (existed && !existsSync(sibling))
-      spawnSync("go", ["build", "-o", sibling, "./cmd/bbs"], { cwd: join(import.meta.dir, "..") });
-    rmSync(state, { recursive: true });
+    rmSync(dir, { recursive: true });
   }
 });

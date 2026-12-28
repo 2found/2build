@@ -1,12 +1,12 @@
-# 2build
+# 2factory
 
 [English](README.md) | Tiếng Việt | [中文](README.zh.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-![2build: từ kế hoạch đến bàn giao đã kiểm chứng. Hình minh họa ý tưởng.](docs/assets/2build-banner.jpg)
+![Xưởng 2factory với các ticket giả định: mỗi chặng là một phòng, mỗi phiên đang chạy là một con robot, kèm danh sách việc đang chờ bạn.](docs/assets/2factory-floor.png)
 
-<img src="assets/2build-mascot-transparent.png" alt="Mascot 2build: nhân vật khối cam đội mũ bảo hộ, cầm khối đã kiểm chứng." width="128" height="128" align="right">
+<img src="assets/2build-mascot-transparent.png" alt="Mascot 2factory: nhân vật khối cam đội mũ bảo hộ, cầm khối đã kiểm chứng." width="128" height="128" align="right">
 
-**Coding agent viết được code. 2build giúp nó làm cho xong việc.**
+**Coding agent viết được code. 2factory giúp nó làm cho xong việc.**
 
 Bạn nói mình muốn gì trong một câu rồi bấm thử prototype. Agent viết code, tự review, sửa lỗi và kiểm thử. Bạn nhận lại thứ dùng thử được ngay, kèm ghi chép đã kiểm tra những gì.
 
@@ -16,7 +16,7 @@ Mã nguồn mở (MIT). Dùng được với **Claude Code, Codex, Antigravity, 
 
 ## Bạn đỡ được gì
 
-| Bây giờ | Khi có 2build |
+| Bây giờ | Khi có 2factory |
 |---------|---------------|
 | Phải nhắc agent test, review, sửa lỗi hết lần này tới lần khác. | Agent tự đi hết các bước đó. |
 | Code viết xong mới biết agent hiểu sai ý. | Bấm thử prototype, sửa ý trước khi viết code. |
@@ -30,14 +30,14 @@ Mã nguồn mở (MIT). Dùng được với **Claude Code, Codex, Antigravity, 
 Dán đoạn này vào coding agent của bạn:
 
 ```text
-Cài 2build cho coding agent tôi đang dùng, làm theo
+Cài 2factory cho coding agent tôi đang dùng, làm theo
 https://raw.githubusercontent.com/2found/2build/main/docs/install.md.
 Kiểm tra cả lệnh bbs lẫn các skill đều chạy được. Thiếu gì thì nói rõ thiếu gì,
 đừng báo là đã xong. Sau đó cho tôi biết có cần khởi động lại không
 và gõ chính xác câu gì để làm việc đầu tiên.
 ```
 
-Bạn dùng luôn agent và gói đang có, 2build không đòi tài khoản riêng. Chi phí dùng agent vẫn tính như bình thường.
+Bạn dùng luôn agent và gói đang có, 2factory không đòi tài khoản riêng. Chi phí dùng agent vẫn tính như bình thường.
 
 <details>
 <summary>Muốn tự gõ lệnh?</summary>
@@ -85,6 +85,20 @@ Vài tùy chọn hay dùng: `--stop-after=plan` dừng khi có kế hoạch. `--
 
 </details>
 
+## Xem xưởng đang làm gì
+
+```bash
+bbs dashboard
+```
+
+Trang đầu vẽ công việc thành một nhà xưởng. Mỗi chặng trong quy trình là một phòng, mỗi phiên agent đang chạy là một con robot, mỗi ticket là một kiện hàng. Việc đang chờ bạn xếp lên đầu. Dữ liệu đã lưu không đổi thì hình đứng yên. Cái gì `bbs` không biết thì ghi là không rõ.
+
+- **Chặng của riêng bạn.** Khai báo vai, chặng và chỗ cần hỏi ý người trong `.babysit/factory/`, rồi chạy `bbs factory check`. Mấy tệp này đổi hình vẽ của xưởng, không đổi cách agent làm việc.
+- **Nhịp giao việc.** `bbs factory flow` so 7 ngày gần nhất với 7 ngày trước đó: số thay đổi đã vào nhánh chính, thời gian từ commit đầu tiên tới lúc vào, và tỷ lệ việc sửa lỗi.
+- **Bảo dưỡng.** Gõ `bbs factory upkeep on` thì mỗi tuần một agent sửa một chỗ đang làm tốn công tốn tiền. Mặc định là tắt. Agent làm một mình, chạy lệnh không hỏi xin quyền, sửa xong để chưa commit cho bạn xem.
+
+[Tệp factory, flow và upkeep](docs/factory.md) (tiếng Anh)
+
 ## Mới chỉ có ý tưởng?
 
 Mở một thư mục trống rồi gõ ý tưởng. Chưa có ý tưởng thì bỏ trống, agent hỏi về bạn rồi gợi ý ba cái.
@@ -109,6 +123,7 @@ Bạn trả lời nhiều nhất ba câu là có prototype để bấm thử. T�
 | Thêm tính năng hoặc sửa lỗi | `/bbs:autopilot "<điều bạn muốn>"` |
 | Bấm thử một màn hình trước khi build | `/bbs:design-ui "<màn hình>"` |
 | Biết vì sao app chậm | `/bbs:perf-audit` |
+| Sửa một chỗ đang làm tốn công tốn tiền trong code | `/bbs:autopilot upkeep` |
 | Đưa lên mạng | `/bbs:release` |
 | Làm video marketing ngắn | `/bbs:marketing-video "<mục tiêu>"` |
 | Giao cả một dự án | `/bbs:team "<dự án>"` |
@@ -134,8 +149,8 @@ Một chuyện có thật: 2novel, sản phẩm của chính 2found, từng đ�
 
 - **Bạn vẫn là người quyết.** Autopilot không tự commit tính năng, không push, không deploy. Commit duy nhất nó tạo là bộ khung của một project mới tinh.
 - **Bị kẹt thì agent nói.** Thiếu mật khẩu, trình duyệt hay test thì được báo là đang bị chặn, không tính là xong.
-- **Dữ liệu sử dụng ở lại máy bạn.** 2build chỉ ghi lịch sử chạy trên máy bạn, trong `~/.babysit/`. Code của bạn đi tới nhà cung cấp model mà agent vốn đang dùng.
-- **Hỏi nhanh hay sửa một dòng** thì cứ hỏi thẳng agent, không cần tới 2build.
+- **Dữ liệu sử dụng ở lại máy bạn.** 2factory chỉ ghi lịch sử chạy trên máy bạn, trong `~/.babysit/`. Code của bạn đi tới nhà cung cấp model mà agent vốn đang dùng.
+- **Hỏi nhanh hay sửa một dòng** thì cứ hỏi thẳng agent, không cần tới 2factory.
 
 ## Công cụ khác của 2found
 
@@ -152,12 +167,12 @@ Một chuyện có thật: 2novel, sản phẩm của chính 2found, từng đ�
 Coding agent có thể đọc từ [llms.txt](llms.txt).
 
 <details>
-<summary>Dành cho lập trình viên: 2build gồm những gì</summary>
+<summary>Dành cho lập trình viên: 2factory gồm những gì</summary>
 
-2build có hai phần: **skill** là các quy trình agent làm theo, còn **`bbs`** là công cụ dòng lệnh đi kèm, lưu kế hoạch, tiến độ và bằng chứng trên đĩa.
+2factory có hai phần: **skill** là các quy trình agent làm theo, còn **`bbs`** là công cụ dòng lệnh đi kèm, lưu kế hoạch, tiến độ và bằng chứng trên đĩa.
 
 ```bash
-bbs dashboard                    # xem tiến độ trên trình duyệt
+bbs dashboard                    # mở xưởng trên trình duyệt
 bbs update                       # cập nhật công cụ và skill
 bbs autopilot snapshot --json    # ticket hiện tại: trạng thái, chế độ, bằng chứng
 bbs autopilot recover --json     # như trên, thêm trích đoạn để làm tiếp
@@ -168,14 +183,14 @@ Chạy `bbs <lệnh> --help` để xem cách dùng, hoặc đọc [tài liệu b
 
 - `.claude/skills/`: skill và tài liệu quy trình.
 - `cmd/`, `internal/`: mã nguồn Go của `bbs`, gồm cả hook (`bbs hooks <name>`). Build bằng `go build -o bbs ./cmd/bbs`.
-- `web/`: dashboard, nhúng sẵn trong bản phát hành.
+- `web/`: dashboard và giao diện xưởng ([contract](docs/factory-ui.md)), nhúng sẵn trong bản phát hành.
 - `tests/`, `docs/`: bộ test và tài liệu.
 
 Những đánh giá như việc to hay nhỏ, ảnh hưởng test nào đều là một bước rõ ràng, có ghi lại: xem [semantic-decision](.claude/skills/references/semantic-decision.md). Lịch sử chạy lưu dạng JSONL trong `~/.babysit/analytics/`.
 
 </details>
 
-2build trước đây tên là babysit. Lệnh `bbs`, các skill `bbs:` và thư mục `.babysit` giữ nguyên tên để bản cài cũ vẫn chạy. Xem [quy chuẩn tên gọi](BRANDING.md) (tiếng Anh).
+2factory trước đây tên là 2build, trước nữa là babysit. Lệnh `bbs`, các skill `bbs:`, thư mục `.babysit`, repository `2found/2build` và plugin `2build` giữ nguyên tên để bản cài cũ vẫn chạy. Xem [quy chuẩn tên gọi](BRANDING.md) (tiếng Anh).
 
 ## Giấy phép
 

@@ -16,8 +16,8 @@ const babysitMarketplace = "2found/2build"
 func newInstallCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:       "install [claude|codex|antigravity|omp]",
-		Short:     "install 2build into one harness, or all detected harnesses",
-		Long:      "Install 2build for the current user. With no argument, detect Claude Code, Codex, Antigravity and OMP from PATH, Antigravity config directories, and Codex/Antigravity apps. Claude Code, Codex and OMP require their CLI on PATH. Restart the affected harness after installation.",
+		Short:     "install 2factory into one harness, or all detected harnesses",
+		Long:      "Install 2factory for the current user. With no argument, detect Claude Code, Codex, Antigravity and OMP from PATH, Antigravity config directories, and Codex/Antigravity apps. Claude Code, Codex and OMP require their CLI on PATH. Restart the affected harness after installation.",
 		ValidArgs: []string{"claude", "codex", "antigravity", "omp"},
 		Args:      cobra.MatchAll(cobra.MaximumNArgs(1), cobra.OnlyValidArgs),
 		RunE: func(_ *cobra.Command, args []string) error {
@@ -34,7 +34,7 @@ func newInstallCmd() *cobra.Command {
 			}
 			var failures []string
 			for _, target := range targets {
-				fmt.Printf("→ Installing 2build for %s...\n", target)
+				fmt.Printf("→ Installing 2factory for %s...\n", target)
 				if target == "antigravity" {
 					err = installAntigravity(home)
 				} else if target == "omp" {
@@ -47,7 +47,7 @@ func newInstallCmd() *cobra.Command {
 					failures = append(failures, target)
 					continue
 				}
-				fmt.Printf("✓ 2build installed for %s. Restart %s to load the skills.\n", target, target)
+				fmt.Printf("✓ 2factory installed for %s. Restart %s to load the skills.\n", target, target)
 			}
 			if len(failures) > 0 {
 				return fmt.Errorf("installation failed for %s — fix the errors above, then retry 'bbs install <harness>'", strings.Join(failures, ", "))
@@ -228,7 +228,7 @@ func upgradeAntigravityPlugin() (bool, error) {
 	if len(destinations) == 0 {
 		return false, nil
 	}
-	fmt.Println("→ Updating the 2build skills (antigravity)...")
+	fmt.Println("→ Updating the 2factory skills (antigravity)...")
 	return true, installAntigravityAt(destinations)
 }
 
@@ -248,7 +248,7 @@ func installAntigravityAt(destinations []string) error {
 			}
 		}
 		if v == "unknown" {
-			return fmt.Errorf("cannot determine the CLI version — install a released bbs or set BABYSIT_DIR to a 2build checkout")
+			return fmt.Errorf("cannot determine the CLI version — install a released bbs or set BABYSIT_DIR to a 2factory checkout")
 		}
 		tmp, err := os.MkdirTemp("", "bbs-antigravity-source-")
 		if err != nil {
@@ -257,12 +257,12 @@ func installAntigravityAt(destinations []string) error {
 		defer os.RemoveAll(tmp)
 		checkout := filepath.Join(tmp, "source")
 		if err := runVisible("git", "clone", "--depth", "1", "--branch", "v"+v, "https://github.com/"+babysitMarketplace+".git", checkout); err != nil {
-			return fmt.Errorf("download 2build v%s skills: %w", v, err)
+			return fmt.Errorf("download 2factory v%s skills: %w", v, err)
 		}
 		source = filepath.Join(checkout, ".claude", "skills")
 	}
 	if !fileExists(filepath.Join(source, "autopilot", "SKILL.md")) || !isDir(filepath.Join(source, "references")) {
-		return fmt.Errorf("incomplete 2build skill pack at %s", source)
+		return fmt.Errorf("incomplete 2factory skill pack at %s", source)
 	}
 	for _, dst := range destinations {
 		if err := installAntigravityBundle(source, dst); err != nil {
@@ -294,7 +294,7 @@ func installAntigravityBundle(source, dst string) error {
 	if err := os.CopyFS(filepath.Join(bundle, "skills"), os.DirFS(source)); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(bundle, "plugin.json"), []byte("{\"name\":\"bbs\",\"description\":\"2build autonomous product-building skills\"}\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(bundle, "plugin.json"), []byte("{\"name\":\"bbs\",\"description\":\"2factory autonomous product-building skills\"}\n"), 0o644); err != nil {
 		return err
 	}
 	if err := os.WriteFile(filepath.Join(bundle, antigravityInstallMarker), []byte("bbs install\n"), 0o644); err != nil {

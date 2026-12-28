@@ -20,6 +20,7 @@ const PRIORITY_COLOR: Record<Priority, string> = {
 export function PriorityDot({ priority, size = 8 }: PriorityDotProps) {
   return (
     <span
+      role="img"
       aria-label={`${PRIORITY_LABEL[priority]} priority`}
       title={`${PRIORITY_LABEL[priority]} priority`}
       style={{

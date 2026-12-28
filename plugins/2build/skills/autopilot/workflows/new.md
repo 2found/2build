@@ -1,7 +1,7 @@
 ---
 workflow: new
 version: 1
-description: Turn an idea, or none yet, into an approved prototype and stop there so it can be shown to people; when the owner says build, turn it into a runnable repository — minimal architecture, services scaffolded from starters, local infrastructure, deploy and release documents, the 2build harness and a feature backlog, ending with one skeleton commit. Creates no cloud resource and deploys nothing.
+description: Turn an idea, or none yet, into an approved prototype and stop there so it can be shown to people; when the owner says build, turn it into a runnable repository — minimal architecture, services scaffolded from starters, local infrastructure, deploy and release documents, the 2factory harness and a feature backlog, ending with one skeleton commit. Creates no cloud resource and deploys nothing.
 needs-state:
   requirement_md: optional
 ---

@@ -1,9 +1,9 @@
-# Install 2build
+# Install 2factory
 
 One prompt, and your agent sets itself up. You need a coding agent that can run commands on your computer, and nothing else to sign up for.
 
 ```text
-Install 2build for the coding agent I am using, following
+Install 2factory for the coding agent I am using, following
 https://raw.githubusercontent.com/2found/2build/main/docs/install.md.
 Check that both the bbs command and the skills work. If something is missing,
 tell me what it is instead of saying it worked. Then tell me whether to restart
@@ -14,11 +14,11 @@ Restart the agent when it asks you to, then [give it a first task](../README.md#
 
 **What gets installed:** the skills your agent follows, and `bbs`, a small command-line tool that remembers plans and progress. The prompt changes only the agent you are using.
 
-**Which computers:** macOS and Linux. On Windows, run your agent and 2build inside WSL.
+**Which computers:** macOS and Linux. On Windows, run your agent and 2factory inside WSL.
 
 **Which agents:** Claude Code, Codex, Antigravity, OMP, Grok, and others that support Claude Code skills. Claude Code, Codex and OMP need their command-line version; the desktop app alone is not enough.
 
-Coding agents installing 2build for someone: follow the [installation contract](#installation-contract-for-agents).
+Coding agents installing 2factory for someone: follow the [installation contract](#installation-contract-for-agents).
 
 ## Install it yourself
 
@@ -135,7 +135,7 @@ checkout, then run the local marketplace registration commands it prints.
    |-------|-------|
    | CLI | `bbs --version` reports a release version and `bbs install --help` works from the user's shell. |
    | Claude Code | `claude plugin list --json` shows `bbs@babysit` installed and enabled. |
-   | Codex | `codex plugin list --json` shows 2build installed and enabled; do not confuse an available marketplace listing with an installed plugin. |
+   | Codex | `codex plugin list --json` shows the `bbs` plugin installed and enabled; do not confuse an available marketplace listing with an installed plugin. |
    | Antigravity | Its managed plugin has `plugin.json`, `skills/autopilot/SKILL.md` and `skills/references/preamble.md` in the locations below. |
    | OMP | `omp plugin list --json` shows `bbs@babysit` installed. |
    | Grok / other compatible agents | The agent discovers `autopilot/SKILL.md` and can read the sibling `references/preamble.md` by filesystem path. |
@@ -158,11 +158,11 @@ checkout, then run the local marketplace registration commands it prints.
 Completion means the CLI is runnable and the pack is installed for the intended
 agent. A restart still pending means **installed, restart required**, not a
 verified first run. The user's existing agent/model account supplies inference;
-2build adds no separate model service requirement. Normal agent usage costs apply.
+2factory adds no separate model service requirement. Normal agent usage costs apply.
 
 ## Technical details
 
-The rest of this page is for people who maintain an installation or 2build itself.
+The rest of this page is for people who maintain an installation or 2factory itself.
 
 ### What `bbs install` does
 
@@ -170,7 +170,7 @@ Detection checks CLI executables, Antigravity's `.gemini/antigravity*`
 directories, and Codex / Antigravity macOS apps. Leftover `~/.claude` or
 `~/.gemini/config` directories are not treated as an installed harness.
 Claude Code, Codex and OMP require their CLI on PATH:
-`bbs install` registers the 2build marketplace and installs `bbs@babysit`.
+`bbs install` registers the `babysit` marketplace and installs `bbs@babysit`.
 The marketplace keeps its legacy ID `babysit` for compatibility; the source is
 `2found/2build`. An existing marketplace is refreshed, so rerunning the command is supported.
 Failures name the harness and return a nonzero exit code; installation still
@@ -193,7 +193,7 @@ plugin. Skills load from the plugin's `skills/` directory (a symlink to
 `.claude/skills`); `hooks/omp.ts` loads as the plugin extension. Invoke
 `/autopilot` — OMP does not apply the `bbs:` skill prefix.
 
-For 2build development, `go run ./cmd/bbs setup --full` builds the CLI and
+For 2factory development, `go run ./cmd/bbs setup --full` builds the CLI and
 prints the commands for registering the checkout as a local marketplace.
 
 ### How `bbs update` works
@@ -249,7 +249,7 @@ is a no-op; CI does not generate versions from commit messages.
 
 CI validates the mirrors and runs the full test workflow before tagging the
 verified commit. It builds macOS/Linux amd64+arm64 CLI archives with the dashboard
-SPA embedded, the versioned 2build pack, and a documentation archive. The release
+SPA embedded, the versioned 2factory pack, and a documentation archive. The release
 also carries `release.json`, `DOWNLOADS.md` and `checksums.txt`; the release body
 is the current download page and links the documentation at that tag.
 

@@ -1,0 +1,74 @@
+# What 2factory does without factory files: autopilot's builder workflow for one
+# ticket, Team's phases for a project. `steps` are the checkpoint steps and Task
+# kinds that stand on a stage; build takes every step nothing else names.
+blueprint:
+  start: { to: intake }
+  stages:
+    intake:
+      displayName: { en: Intake, vi: Chờ làm }
+      to:
+        - { stage: brief, when: the request still needs a requirement }
+        - { stage: build, when: the requirement and plan are already there }
+        - { stage: review, when: the change exists and only needs checking }
+    brief:
+      displayName: { en: Brief, vi: Yêu cầu }
+      worker: brief
+      steps: [brief, requirement, init, triage]
+      to:
+        - { stage: design, when: people will see the change }
+        - { stage: plan, when: nothing new to look at }
+        - { stage: build, when: the change is small enough to need no plan }
+    design:
+      displayName: { en: Design, vi: Thiết kế }
+      worker: design
+      steps: [design, "design-*", basic-design, "prototype*", walkthrough, "market*"]
+      to: plan
+    plan:
+      displayName: { en: Plan, vi: Kế hoạch }
+      worker: plan
+      steps: [plan, "plan-*", spec]
+      to: build
+    build:
+      displayName: { en: Build, vi: Làm }
+      worker: build
+      steps: ["implement*", build, repair, redirect, refresh, investigate, skeleton-commit, "*"]
+      to:
+        - { stage: assemble, when: the ticket is one of a phase's tickets }
+        - { stage: review, when: the ticket stands alone }
+    assemble:
+      displayName: { en: Assemble, vi: Ghép }
+      worker: join
+      steps: [integration, "integrate*", "land*", assemble]
+      to: review
+    review:
+      displayName: { en: Review, vi: Soát }
+      worker: review
+      steps: [review, "review-*", product-review, card-audit, ui-audit]
+      to:
+        - { stage: qa, when: the findings are fixed }
+        - { stage: build, when: a finding needs the builder }
+    qa:
+      displayName: { en: QA, vi: Kiểm thử }
+      worker: qa
+      steps: [qa, "qa-*", phase-qa]
+      to:
+        - { stage: release, when: every acceptance point passes with evidence }
+        - { stage: build, when: a failure needs the builder }
+    release:
+      displayName: { en: Release, vi: Phát hành }
+      worker: release
+      steps: ["release*", handoff, report, built, done, in_review]
+      to: end
+  gates:
+    design-go:
+      displayName: { en: Design approval, vi: Duyệt thiết kế }
+      after: plan
+      when: a run without --auto has a plan or a prototype
+      prompt: Is this what should be built?
+      approval: [plan, project-plan, spec, design, brief]
+    release-go:
+      displayName: { en: Release go, vi: Đồng ý phát hành }
+      after: qa
+      when: a release is due
+      prompt: Release it?
+      approval: [release]

@@ -1,0 +1,5 @@
+name: { en: Tester, vi: Người kiểm thử }
+does: Tries the change against each acceptance point and fixes what fails
+edits: ["**"]
+reviews: true
+never: [{ en: Passes without evidence, vi: Cho qua khi chưa có bằng chứng }]

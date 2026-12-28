@@ -61,3 +61,37 @@ func TestTaskDispatchLifecycle(t *testing.T) {
 		t.Fatal("list filter")
 	}
 }
+
+func TestListTasksInReadsAnotherHome(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("BABYSIT_HOME", home)
+	task, err := CreateTask("fm-a", "bs-a", "ticket", []byte("spec"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("BABYSIT_HOME", t.TempDir())
+	if got := ListTasksIn(home, ""); len(got) != 1 || got[0].ID != task.ID {
+		t.Fatalf("ListTasksIn = %+v", got)
+	}
+	if len(ListTasksIn(home, "fm-b")) != 0 || len(ListTasks("")) != 0 {
+		t.Fatal("filter, or the current home leaked")
+	}
+
+	// Open means the current Dispatch: one not launched, or settled, is not.
+	if len(OpenTasksIn(home)) != 0 {
+		t.Fatal("a task without a dispatch is open")
+	}
+	t.Setenv("BABYSIT_HOME", home)
+	if _, err := UpdateTask(task.ID, func(tk *Task) error { _, err := tk.OpenDispatch(Dispatch{}); return err }); err != nil {
+		t.Fatal(err)
+	}
+	if got := OpenTasksIn(home); len(got) != 1 || got[0].ID != task.ID {
+		t.Fatalf("OpenTasksIn = %+v", got)
+	}
+	if _, err := UpdateTask(task.ID, func(tk *Task) error { return tk.Current().Settle(DispatchCompleted, "") }); err != nil {
+		t.Fatal(err)
+	}
+	if len(OpenTasksIn(home)) != 0 {
+		t.Fatal("a settled dispatch is open")
+	}
+}

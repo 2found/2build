@@ -1,0 +1,4 @@
+name: { en: Planner, vi: Người lập kế hoạch }
+does: Writes the technical plan the build follows
+edits: [plan.md]
+never: [{ en: Edits code, vi: Sửa mã }]

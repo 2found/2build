@@ -8,7 +8,7 @@ What we learned from our own sessions:
 - **Unused skills are not free.** Their descriptions are loaded in every session, so turn off the ones you never use.
 - **More effort did not solve more** in our small test of six real bugs: Opus at `high`, `xhigh` and `max` solved all six, at $5.37, $9.14 and $15.67. The bugs were small, so this says little about hard work.
 
-The rest of this page is the measurement log for people who maintain 2build.
+The rest of this page is the measurement log for people who maintain 2factory.
 
 ## About these measurements
 
@@ -90,7 +90,7 @@ Friction found in the same window:
 ## Background context: what every session loads
 
 Measured with `token_audit.py context` in the kiem-lai checkout (the
-2build-consuming repo) on 2026-10-25.
+2factory-consuming repo) on 2026-10-25.
 
 | Item | Before | After |
 |---|---|---|
@@ -149,7 +149,7 @@ checks the script against synthetic Claude Code, Codex and OMP logs.
 | 17 | `simple` ticket workers route to `flash` (`simple`×`critical`); a phase diff ≤ ~200 lines off the sensitive paths is reviewed at `low` | `internal/config/foreman_models.go`, `team/references/phase-qa.md` | ticket-worker model price; small phase reviews |
 | 18 | Team references split by reader: phase-QA material moved to `phase-qa.md`, OMP launch to `worker-routing-omp.md`, duplicated rules given one owner; the lead's entry reading set fell from 68.6 KB to 59.1 KB | `team/references/` | lead context at entry and after each compaction |
 | 19 | `plan-draft` on `flash` for `S`, or up to `M` with a design `Code map`, off the floor paths; `implement` at medium effort on `XS`/`S`; each milestone's acceptance reads hunks of files the plan does not name (silent scope drift fails it) | `autopilot/SKILL.md` | plan model price, thinking output |
-| 20 | **File size budget** (800 lines per hand-written source file, or the entrypoint's own): new responsibilities in new files, an over-budget file never grows, big files read by range. Stated in the 2build pointer every session loads; checked at each milestone and by review-pr's File size angle; native ESLint/SwiftLint ratchet seeded by setup-project; oversized files reported by harness-audit | `references/file-size.md`, `implement`, `plan-draft`, `autopilot`, `review-pr`, `setup-project`, `harness-audit` | whole-file reads of 2–5k-line files (~25–60k tokens each, re-read every turn) |
+| 20 | **File size budget** (800 lines per hand-written source file, or the entrypoint's own): new responsibilities in new files, an over-budget file never grows, big files read by range. Stated in the 2factory pointer every session loads; checked at each milestone and by review-pr's File size angle; native ESLint/SwiftLint ratchet seeded by setup-project; oversized files reported by harness-audit | `references/file-size.md`, `implement`, `plan-draft`, `autopilot`, `review-pr`, `setup-project`, `harness-audit` | whole-file reads of 2–5k-line files (~25–60k tokens each, re-read every turn) |
 | 21 | review-pr **Plan conformance** angle (`--plan`, in the cleanup finder; no new subagent) | `review-pr/SKILL.md` `F1n`, autopilot gate | quality: silent departures from the plan's Approach and contracts |
 
 ## Changes made on 2026-12-23

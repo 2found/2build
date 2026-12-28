@@ -2,7 +2,7 @@
 
 While you were away, the team made choices. The handover page lists each one with its evidence and how to undo it, and puts the ones to look at under **Check first**. `bbs team recap <project>` builds that page at any time.
 
-The rest of this page is the design record, for people who maintain 2build.
+The rest of this page is the design record, for people who maintain 2factory.
 
 Status: partly implemented in 1.115.0. Owner: `team` (lead + `bbs team`).
 

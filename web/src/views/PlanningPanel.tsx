@@ -3,7 +3,7 @@
 // decide and record actual. Edits go through POST /fields, the same
 // validators and writer as `bbs ticket set-*`; only changed fields log.
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PlanRow } from '../lib/data';
 import { LOOP_STAGES, PLAN_ROLES } from '../lib/data';
 import { setTicketFields, type FieldsPatch } from '../lib/api';
@@ -90,9 +90,27 @@ function EditModal({ project, p, onClose }: { project: string; p: PlanRow; onClo
   );
 }
 
-export function PlanningPanel({ project, p, title }: { project: string; p: PlanRow; title: (id: string) => string }) {
+export function PlanningPanel({ project, p, title, ask = null, onAsked }: {
+  project: string; p: PlanRow; title: (id: string) => string;
+  /** `?focus=decide|actual`: open that dialog. */
+  ask?: 'decide' | 'actual' | null;
+  onAsked?: () => void;
+}) {
   const { reason } = useControlPlane();
   const [modal, setModal] = useState<'' | 'edit' | 'decide' | 'actual'>('');
+  const section = useRef<HTMLElement>(null);
+  // The button takes the focus first, so closing the dialog returns it there.
+  // Without one to press (read-only, or nothing left to record) the panel does.
+  useEffect(() => {
+    if (!ask) return;
+    const button = section.current!.querySelector<HTMLButtonElement>(`[data-ask="${ask}"]`);
+    section.current!.scrollIntoView?.({ block: 'nearest' });
+    if (button && !button.disabled) {
+      button.focus({ preventScroll: true });
+      setModal(ask);
+    } else section.current!.focus({ preventScroll: true });
+    onAsked?.();
+  }, [ask, onAsked]);
   const l = p.loop ?? {};
   const target = { project, id: p.id, title: p.title, target: l.target_outcome, expected: l.expected_delta };
   const link = (id: string) => id ? <span title={title(id)}><Id id={id} /> <span style={muted}>{title(id) !== id ? title(id) : ''}</span></span> : '—';
@@ -113,13 +131,13 @@ export function PlanningPanel({ project, p, title }: { project: string; p: PlanR
     ['Actual', l.actual ? <span><Tag tone={l.actual.result === 'hit' ? 'ok' : l.actual.result === 'partial' ? 'warn' : 'err'}>{l.actual.result}</Tag> <span className="text-xs" style={sec}>{l.actual.delta} · {l.actual.by}</span></span> : '—'],
   ];
   return (
-    <section aria-label="Planning" className="p-3" style={{ border: '1px solid var(--border-hairline)', borderRadius: 'var(--radius-md)' }}>
+    <section ref={section} aria-label="Planning" data-focus-home="self" tabIndex={-1} className="p-3 min-w-0" style={{ border: '1px solid var(--border-hairline)', borderRadius: 'var(--radius-md)' }}>
       <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
-        <span className="text-xs font-medium uppercase" style={{ ...muted, letterSpacing: 'var(--tracking-caption)' }}>Planning</span>
+        <span className="text-xs font-medium" style={muted}>Planning</span>
         <div className="flex gap-2">
           <Button size="sm" variant="ghost" {...gateProps(reason)} onClick={() => setModal('edit')}>Edit</Button>
-          <Button size="sm" variant="ghost" {...gateProps(reason)} onClick={() => setModal('decide')}>Decide</Button>
-          {l.decision?.value === 'go' && <Button size="sm" variant="ghost" {...gateProps(reason)} onClick={() => setModal('actual')}>Record actual</Button>}
+          <Button size="sm" variant="ghost" {...gateProps(reason)} data-ask="decide" onClick={() => setModal('decide')}>Decide</Button>
+          {(l.decision?.value === 'go' || p.check_overdue) && <Button size="sm" variant="ghost" {...gateProps(reason)} data-ask="actual" onClick={() => setModal('actual')}>Record actual</Button>}
         </div>
       </div>
       <dl className="grid gap-y-1.5 gap-x-4 text-sm" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>

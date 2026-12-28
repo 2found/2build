@@ -57,6 +57,7 @@ func newHooksCmd() *cobra.Command {
 				runSessionWriter(payload)
 			case "worker-report-gate":
 				runWorkerReportGate(payload, os.Stdout)
+				recordStopActivity(payload)
 			default:
 				fmt.Fprintf(os.Stderr, "unknown hook: %s\n", args[0])
 				os.Exit(2)
@@ -71,8 +72,9 @@ func hooksUsage() {
 
   pre-tool-gate   PreToolUse(Bash) release gate — reads hook JSON, emits a
                   native deny decision, or nothing when it has no objection
-  session-writer  SessionStart + PostToolUse session tracker — refreshes
-                  ~/.babysit/sessions/<agent>-<id>.yaml, always exits 0
+  session-writer  session tracker — refreshes
+                  ~/.babysit/sessions/<agent>-<id>.yaml and records what the
+                  session is doing (a kind and a time), always exits 0
   worker-report-gate  Stop check — reminds an Orca worker once per stop to
                   report its open Dispatch; never sends a report itself
   pre-commit      git pre-commit check — lints staged workflow files and
@@ -250,6 +252,8 @@ func runPreToolGate(payload []byte, stdout, stderr io.Writer) {
 	d := evaluateGate(payload)
 	if d.action == "pass" {
 		fmt.Fprintf(stderr, "pre-tool-gate: %s\n", d.reason)
+		// After the decision is out, so recording can change neither.
+		recordGateActivity(payload)
 		return
 	}
 	grok := os.Getenv("GROK_HOOK_EVENT") != ""
@@ -411,42 +415,43 @@ func jsonScalar(v any) string {
 // to one write per 60s per session. Always exits 0 — tracking is advisory and
 // must never block tool execution.
 func runSessionWriter(payload []byte) {
+	// A panic exits 2, which a host running this before a tool reads as deny.
+	defer func() { _ = recover() }()
 	var body map[string]any
 	if len(payload) > 0 {
 		_ = json.Unmarshal(payload, &body)
 	}
-	// jq -r prints scalars verbatim — accept a numeric session id the way
-	// `jq -r '.session_id'` would print it.
-	sid := jsonScalar(body["session_id"])
-	if sid == "" {
-		sid = jsonScalar(body["sessionId"])
-	}
-	if sid == "" || sid == "." || sid == ".." || !sessionIDRe.MatchString(sid) {
+	key := payloadSessionKey(body)
+	if key == "" {
 		return
 	}
+	// Before the session throttle: activity has its own, shorter one.
+	recordActivity(key, toolActivity(body), time.Now())
 	cwd, _ := body["cwd"].(string)
 
 	sessDir := filepath.Join(identity.BabysitHome(), "sessions")
-	sf := filepath.Join(sessDir, sessionPrefix(body)+"-"+sid+".yaml")
+	sf := filepath.Join(sessDir, key+".yaml")
 	if err := os.MkdirAll(sessDir, 0o755); err != nil {
 		return
 	}
 
-	// Throttle: PostToolUse fires on every shell call; once a minute is plenty
+	// Throttle: this hook fires on every tool call; once a minute is plenty
 	// for a last-seen heartbeat.
 	if info, err := os.Stat(sf); err == nil && time.Since(info.ModTime()) < 60*time.Second {
 		return
 	}
 
-	writeSessionRecord(sessDir, sessionPrefix(body)+"-"+sid, cwd, deriveSessionTicket(cwd))
+	writeSessionRecord(sessDir, key, cwd, deriveSessionTicket(cwd), false)
 	// Same once-a-minute cadence: every working agent doubles as the
 	// watcher's check-in while a Foreman batch is open.
 	ensureWatcher()
 	startAutoUpdate()
 }
 
-// writeSessionRecord also serves skill bootstrap, which refreshes without throttling.
-func writeSessionRecord(sessDir, sid, cwd, ticketID string) {
+// writeSessionRecord also serves skill bootstrap and checkpoint binding, which
+// refresh without throttling. bind says the ticket was named, not read off the
+// folder or branch.
+func writeSessionRecord(sessDir, sid, cwd, ticketID string, bind bool) {
 	if sid == "" || sid == "." || sid == ".." || !sessionIDRe.MatchString(sid) {
 		return
 	}
@@ -455,16 +460,25 @@ func writeSessionRecord(sessDir, sid, cwd, ticketID string) {
 	}
 	sf := filepath.Join(sessDir, sid+".yaml")
 
-	// Preserve started_at across refreshes; mint it on first write.
+	// Preserve started_at across refreshes; mint it on first write. A session on
+	// a base branch derives no ticket, so keep the one it was bound to; one read
+	// off a branch ends with that branch.
 	now := time.Now().UTC().Format("2006-01-02T15:04:05Z")
-	started := now
+	started, last, bound := now, "", false
 	if b, err := os.ReadFile(sf); err == nil {
 		for _, ln := range strings.Split(string(b), "\n") {
+			if v, ok := strings.CutPrefix(ln, "ticket: "); ok {
+				last = strings.TrimSpace(v)
+			}
+			bound = bound || ln == "bound: true"
 			if strings.HasPrefix(ln, "started_at:") {
 				started = ln
 				break
 			}
 		}
+	}
+	if bound && (ticketID == "" || ticketID == last) {
+		ticketID, bind = last, true
 	}
 	if !strings.HasPrefix(started, "started_at:") {
 		started = "started_at: " + now
@@ -474,6 +488,9 @@ func writeSessionRecord(sessDir, sid, cwd, ticketID string) {
 	sb.WriteString("version: 1\n")
 	sb.WriteString("session_id: " + sid + "\n")
 	sb.WriteString("ticket: " + ticketID + "\n")
+	if bind {
+		sb.WriteString("bound: true\n")
+	}
 	sb.WriteString(started + "\n")
 	sb.WriteString("last_seen_at: " + now + "\n")
 	sb.WriteString("pid: \n")
@@ -504,4 +521,5 @@ func writeSessionRecord(sessDir, sid, cwd, ticketID string) {
 	}
 
 	sweepStaleSessions(sessDir, time.Now())
+	sweepStaleActivity(time.Now())
 }

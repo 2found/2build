@@ -106,7 +106,7 @@ The cache hit rate was already near its ceiling. The real costs were:
 ## Re-check
 
 Run this after a few Foreman projects have gone through the new flow. The
-cutoff must be after the 2build build containing these changes was installed.
+cutoff must be after the 2factory build containing these changes was installed.
 
 ```bash
 python3 scripts/foreman-cache-report.py --since <install date>

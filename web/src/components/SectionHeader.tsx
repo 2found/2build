@@ -46,10 +46,10 @@ export function SectionHeader({
             <Chevron size={12} strokeWidth={2} aria-hidden="true" />
           )}
           <span
-            className="font-medium uppercase"
+            className="font-medium"
             style={{
-              fontSize: '11px',
-              letterSpacing: 'var(--tracking-caption)',
+              fontSize: '12px',
+             
               color: 'var(--text-muted)',
             }}
           >
@@ -59,7 +59,7 @@ export function SectionHeader({
             <span
               className="font-mono"
               style={{
-                fontSize: '11px',
+                fontSize: '12px',
                 padding: '0 6px',
                 lineHeight: '16px',
                 borderRadius: 'var(--radius-sm)',

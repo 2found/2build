@@ -397,6 +397,25 @@ func TestCrossOriginMutationIsRefused(t *testing.T) {
 	}
 }
 
+// The mock is a worker's own page: opened in a tab it may run its scripts, but
+// in an origin of its own, or it could approve itself.
+func TestPrototypeHasNoAuthority(t *testing.T) {
+	s, home := sandboxServer(t)
+	mustWrite(t, filepath.Join(home, "prototype.html"), "<script>1</script>")
+	w := send(t, s, "GET", "/api/tickets/proj/bs-aaaa1111/prototype")
+	csp := w.Header().Get("Content-Security-Policy")
+	if w.Code != 200 || !strings.HasPrefix(csp, "sandbox allow-scripts") || strings.Contains(csp, "allow-same-origin") || strings.Contains(csp, "escape-sandbox") {
+		t.Fatalf("%d, policy %q", w.Code, csp)
+	}
+	r := httptest.NewRequest("POST", "/api/tickets/proj/bs-aaaa1111/control", strings.NewReader(`{"action":"cancel"}`))
+	r.Header.Set("Origin", "null") // what a sandboxed page sends
+	refused := httptest.NewRecorder()
+	s.mux().ServeHTTP(refused, r)
+	if refused.Code != http.StatusForbidden {
+		t.Errorf("a sandboxed page wrote: %d", refused.Code)
+	}
+}
+
 func TestSameOriginMutationIsAllowed(t *testing.T) {
 	s, _ := sandboxServer(t)
 	r := httptest.NewRequest("POST", "/api/tickets/proj/bs-aaaa1111/control",

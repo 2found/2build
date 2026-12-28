@@ -1,0 +1,4 @@
+name: { en: Releaser, vi: Người phát hành }
+does: Hands the work over and releases it on your go
+records: [VERSION, CHANGELOG.md]
+never: [{ en: Ships without your go, vi: Phát hành khi bạn chưa đồng ý }]

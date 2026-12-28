@@ -66,7 +66,8 @@ class Hooks(unittest.TestCase):
             "BABYSIT_TICKET": "bs-test",
         }
         for k in ("BBS_TICKET", "CODEX_SESSION_ID", "CODEX_THREAD_ID",
-                  "GROK_SESSION_ID", "GROK_HOOK_EVENT", "CLAUDE_CODE_SESSION_ID"):
+                  "GROK_SESSION_ID", "GROK_HOOK_EVENT", "CLAUDE_CODE_SESSION_ID",
+                  "PI_SESSION_ID", "BABYSIT_SESSION"):
             self.env.pop(k, None)
         self.hooks = json.loads((ROOT / "hooks/hooks.json").read_text())["hooks"]
 
@@ -78,8 +79,8 @@ class Hooks(unittest.TestCase):
         for f in (self.ticket_home / "verdicts").glob("*.md"):
             f.unlink()
 
-    def run_hook(self, event="PreToolUse", payload=None, env=None):
-        command = self.hooks[event][0]["hooks"][0]["command"]
+    def run_hook(self, event="PreToolUse", payload=None, env=None, group=0):
+        command = self.hooks[event][group]["hooks"][0]["command"]
         return subprocess.run(
             ["/bin/sh", "-c", command],
             input=json.dumps(payload or {
@@ -111,12 +112,36 @@ class Hooks(unittest.TestCase):
             "Stop": "bbs hooks worker-report-gate",
         }
         for event, want in commands.items():
-            got = self.hooks[event][0]["hooks"][0]["command"]
-            self.assertEqual(got, want)
-            self.assertNotRegex(got, r"[$`;&|<>]")
+            self.assertEqual(self.hooks[event][0]["hooks"][0]["command"], want)
+        for groups in self.hooks.values():
+            for group in groups:
+                for hook in group["hooks"]:
+                    self.assertNotRegex(hook["command"], r"[$`;&|<>]")
 
     def test_single_gate_and_no_audit_hooks(self):
-        self.assertEqual(len(self.hooks["PreToolUse"][0]["hooks"]), 1)
+        gate, activity = self.hooks["PreToolUse"]
+        self.assertEqual(gate, {"matcher": "Bash", "hooks": [
+            {"type": "command", "command": "bbs hooks pre-tool-gate", "timeout": 15}]})
+        # The second entry records activity for other tools in the background.
+        # It reuses `session-writer`: an older bbs exits 2 on an unknown hook
+        # name, and exit 2 blocks the tool call.
+        self.assertEqual(activity["hooks"], [
+            {"type": "command", "command": "bbs hooks session-writer", "async": True, "timeout": 10}])
+        # Only exact names: any other character turns a matcher into a regex.
+        self.assertRegex(activity["matcher"], r"^[A-Za-z_|]+$")
+        tools = activity["matcher"].split("|")
+        self.assertNotIn("Bash", tools)
+        for tool in ("Edit", "Write", "Read", "Grep", "Glob", "Agent", "apply_patch"):
+            self.assertIn(tool, tools)
+
+    def test_activity_hook_records_a_kind_and_prints_nothing(self):
+        result = self.run_hook(group=1, payload={
+            "session_id": "s-act", "hook_event_name": "PreToolUse", "tool_name": "Read",
+            "tool_input": {"file_path": "/srv/secret.env"}, "cwd": str(self.repo)})
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+        record = json.loads((self.state / "activity" / "cc-s-act.json").read_text())
+        self.assertEqual(sorted(record), ["at", "kind", "v"])
+        self.assertEqual((record["v"], record["kind"]), (1, "read"))
 
     # ── release decisions ────────────────────────────────────────
     def record_gate(self, gate: str):

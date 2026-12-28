@@ -164,4 +164,4 @@ with a lens `not measured` → at best `DONE_WITH_CONCERNS`.
 
 Sources: PURE — Rohrer et al., CHI 2016; Nielsen severity ratings and
 response-time limits (nngroup.com); Core Web Vitals (web.dev/vitals); WCAG
-2.2. Other thresholds are 2build defaults in the UI bar.
+2.2. Other thresholds are 2factory defaults in the UI bar.

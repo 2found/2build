@@ -1,32 +1,52 @@
 import { Kbd } from './Kbd';
+import { Segmented } from './Segmented';
 import { BUCKET_LABEL, BUCKET_ORDER } from '../lib/priority';
+import type { Meta } from '../lib/data';
+import { formatDate } from '../lib/format';
+import { chooseLocale, LANGUAGES, useLocale } from '../lib/locale';
 
 interface ShortcutsHelpProps {
   open: boolean;
   onClose: () => void;
+  meta: Meta | null;
 }
+
+const go = (key: string) => <><Kbd>G</Kbd> <Kbd>{key}</Kbd></>;
 
 const BINDINGS: { keys: React.ReactNode; desc: string }[] = [
   { keys: <><Kbd>Cmd</Kbd>+<Kbd>K</Kbd></>, desc: 'Open command palette' },
   { keys: <><Kbd>?</Kbd></>,                desc: 'Toggle this help overlay' },
   { keys: <><Kbd>Esc</Kbd></>,              desc: 'Close overlay or palette' },
-  { keys: <><Kbd>G</Kbd> <Kbd>H</Kbd></>,   desc: 'Go to Home' },
-  { keys: <><Kbd>G</Kbd> <Kbd>T</Kbd></>,   desc: 'Go to Tickets' },
-  { keys: <><Kbd>G</Kbd> <Kbd>L</Kbd></>,   desc: 'Go to Home (was Live)' },
-  { keys: <><Kbd>G</Kbd> <Kbd>F</Kbd></>,   desc: 'Go to Teams' },
-  { keys: <><Kbd>G</Kbd> <Kbd>D</Kbd></>,   desc: 'Go to Decisions' },
-  { keys: <><Kbd>G</Kbd> <Kbd>S</Kbd></>,   desc: 'Go to Skill events' },
-  { keys: <><Kbd>G</Kbd> <Kbd>M</Kbd></>,   desc: 'Go to Timeline' },
-  { keys: <><Kbd>G</Kbd> <Kbd>A</Kbd></>,   desc: 'Go to Analytics' },
-  { keys: <><Kbd>G</Kbd> <Kbd>N</Kbd></>,   desc: 'Go to Needs you' },
-  { keys: <><Kbd>G</Kbd> <Kbd>P</Kbd></>,   desc: 'Go to Plan' },
-  { keys: <><Kbd>G</Kbd> <Kbd>I</Kbd></>,   desc: 'Go to Milestones' },
-  { keys: <><Kbd>G</Kbd> <Kbd>C</Kbd></>,   desc: 'Go to Company' },
+  { keys: go('H'), desc: 'Go to Factory' },
+  { keys: go('L'), desc: 'Go to Factory (was Live)' },
+  { keys: go('N'), desc: 'Go to what needs you' },
+  { keys: go('F'), desc: 'Go to Teams' },
+  { keys: go('T'), desc: 'Go to Tickets' },
+  { keys: go('P'), desc: 'Go to Plan' },
+  { keys: go('I'), desc: 'Go to Milestones' },
+  { keys: go('C'), desc: 'Go to Company numbers' },
+  { keys: go('A'), desc: 'Go to Skill numbers' },
+  { keys: go('M'), desc: 'Go to the ticket log' },
+  { keys: go('D'), desc: 'Go to the decision log' },
+  { keys: go('S'), desc: 'Go to the skill log' },
   { keys: <><Kbd>J</Kbd> / <Kbd>K</Kbd></>, desc: 'Move row focus down / up' },
   { keys: <><Kbd>↵</Kbd></>,                desc: 'Activate focused row' },
 ];
 
-export function ShortcutsHelp({ open, onClose }: ShortcutsHelpProps) {
+/** The version and the age of the data, as the old sidebar showed them. */
+export function VersionLine({ meta }: { meta: Meta }) {
+  // `unknown` is the server saying it could not resolve its own version —
+  // prefixing it with `v` made that read as a version string called "unknown".
+  const version = !meta.babysit_version ? '' : meta.babysit_version === 'unknown' ? 'version unknown · ' : `v${meta.babysit_version} · `;
+  return (
+    <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+      {meta.active_project ? `${meta.active_project} · ` : ''}{version}snapshot {formatDate(meta.generated_at || meta.snapshot_at)}
+    </p>
+  );
+}
+
+export function ShortcutsHelp({ open, onClose, meta }: ShortcutsHelpProps) {
+  const locale = useLocale();
   if (!open) return null;
   return (
     <div
@@ -38,17 +58,19 @@ export function ShortcutsHelp({ open, onClose }: ShortcutsHelpProps) {
       onClick={onClose}
     >
       <div
-        className="rounded-lg shadow-xl max-w-lg w-full p-6"
+        className="rounded-lg shadow-xl max-w-lg w-full p-6 overflow-y-auto"
         style={{
-          backgroundColor: 'var(--surface-bg)',
+          maxHeight: 'calc(100dvh - 32px)',
+          backgroundColor: 'var(--surface-card)',
           color: 'var(--text-primary)',
-          border: '1px solid var(--border-hairline)',
+          border: '2px solid var(--ink)',
         }}
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold">Keyboard shortcuts</h2>
           <button
+            type="button"
             onClick={onClose}
             className="text-sm px-2 py-1 rounded"
             style={{ color: 'var(--text-muted)' }}
@@ -68,7 +90,7 @@ export function ShortcutsHelp({ open, onClose }: ShortcutsHelpProps) {
         </ul>
 
         <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: 'var(--text-muted)' }}>
+          <h3 className="text-sm font-semibold mb-2" style={{ color: 'var(--text-secondary)' }}>
             Status buckets
           </h3>
           <ul className="grid grid-cols-2 gap-1.5 text-xs">
@@ -84,6 +106,13 @@ export function ShortcutsHelp({ open, onClose }: ShortcutsHelpProps) {
             ))}
           </ul>
         </div>
+
+        <div className="mt-5 flex items-center justify-between gap-3">
+          <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>Factory floor language</span>
+          <Segmented label="Factory floor language" value={locale} items={LANGUAGES} onSelect={key => chooseLocale(key === 'vi' ? 'vi' : 'en')} />
+        </div>
+
+        {meta && <div className="mt-4 pt-3" style={{ borderTop: '1px solid var(--border-hairline)' }}><VersionLine meta={meta} /></div>}
       </div>
     </div>
   );

@@ -1,39 +1,32 @@
 ---
 schema: babysit-design/v1
-project: reallongnguyen-babysit (babysit dashboard)
+project: 2factory (dashboard and factory UI)
 product_type: developer tool / operations dashboard
 ref: https://getdesign.md/what-is-design-md
 tokens:
   colors:
-    primary: "oklch(0.58 0.18 268)"
-    on_primary: "oklch(1 0 0)"
-    secondary: "oklch(0.48 0.012 240)"
-    accent: "oklch(0.58 0.18 268)"
-    background: "oklch(0.99 0 0)"
-    foreground: "oklch(0.14 0.008 240)"
-    muted: "oklch(0.97 0.003 240)"
-    muted_foreground: "oklch(0.60 0.010 240)"
-    border: "oklch(0.94 0.005 240)"
-    destructive: "oklch(0.48 0.17 25)"
-    ring: "oklch(0.60 0.15 220 / 0.55)"
-  brand_scale:
-    gray_00: "oklch(0.99 0 0)"
-    gray_05: "oklch(0.97 0.003 240)"
-    gray_10: "oklch(0.94 0.005 240)"
-    gray_15: "oklch(0.90 0.006 240)"
-    gray_30: "oklch(0.78 0.008 240)"
-    gray_50: "oklch(0.60 0.010 240)"
-    gray_65: "oklch(0.48 0.012 240)"
-    gray_80: "oklch(0.30 0.012 240)"
-    gray_90: "oklch(0.20 0.010 240)"
-    gray_95: "oklch(0.14 0.008 240)"
-    accent: "oklch(0.58 0.18 268)"
+    background: { day: "#eef2f1", night: "#0b161b" }
+    card: { day: "#ffffff", night: "#13232a" }
+    surface_2: { day: "#e4eae9", night: "#1b3038" }
+    foreground: { day: "#14252b", night: "#e6efee" }
+    muted_foreground: { day: "#51646b", night: "#9db1b5" }
+    border: { day: "#cfd9da", night: "#27404a" }
+    accent: { day: "#0f6b66", night: "#5ad6c6" }
+    on_accent: { day: "#ffffff", night: "#06211e" }
+    ink: { day: "#15272e", night: "#050d11" }
+    signal_you: { fill: "#ffb21c", wash: { day: "#ffefcc", night: "#3a2c0d" }, text: { day: "#7a4c00", night: "#ffcb66" } }
+    signal_stuck: { fill: "#d42f22", wash: { day: "#ffe4df", night: "#45190f" }, text: { day: "#a81c12", night: "#ff9c8f" } }
+    ok_text: { day: "#0b6b3a", night: "#7be0a4" }
+    ring: { day: "#0b5fff", night: "#8fb8ff" }
+  scene:
+    shell: { day: "#2c4b55", night: "#23414c" }
+    room_off: { day: "#93a9ae", night: "#13242b" }
+    room_lit: { day: "#f7dfa6", night: "#8a6428" }
   typography:
-    body: { family: "Inter var, Inter, system-ui", subsets: [latin], var: "--font-body" }
-    heading: { family: "Inter Display, Inter var, Inter, system-ui", var: "--font-display" }
-    mono: { family: "Berkeley Mono, JetBrains Mono, ui-monospace", var: "--font-mono" }
-    scale: [11, 12, 13, 14, 18]
-    tracking: { display: "-0.018em", title: "-0.011em", body: "0", caption: "0.04em" }
+    body: { family: "Inter var, Inter, system-ui", subsets: [latin, vietnamese], var: "--font-body" }
+    signage: { family: "DIN Alternate, Bahnschrift, Roboto Condensed, Inter", var: "--signage" }
+    mono: { family: "Berkeley Mono, JetBrains Mono, ui-monospace", var: "--mono" }
+    scale: [12, 13, 14, 16, 22]
   spacing:
     base: 4
     page: 24
@@ -42,91 +35,98 @@ tokens:
     row_h_dense: 32
     row_h_roomy: 40
     content_max: 960
-  layout: { radius: 6, radius_scale: [4, 6, 8, 9999] }
+  layout: { radius: 7, radius_scale: [2, 7, 10, 9999] }
   motion:
-    easing: { enter: "cubic-bezier(0.16, 1, 0.3, 1)", exit: "cubic-bezier(0.7, 0, 0.84, 0)", spring: "cubic-bezier(0.5, 1.25, 0.5, 1)" }
-    duration_ms: { instant: 80, micro: 120, short: 180, medium: 280 }
+    loop_s: { edit: 0.84, run: 1.9, test: 1.3, nod: 3.4, beacon: 1.8 }
+    package_ride_s: [0.7, 5.2]
+    control_ms: 180
 ---
 
-# DESIGN.md — babysit dashboard
+# DESIGN.md: 2factory
 
-> **Read this before any UI change under `web/`.** Tokens are defined once, in
-> [`web/src/styles.css`](web/src/styles.css), as a three-tier cascade:
-> primitives (`--p-*`) → semantic (`--surface-*`, `--text-*`, `--border-*`,
-> `--accent*`) → status (`--status-<bucket>-*`). Components live in
-> [`web/src/components/`](web/src/components/). **Never hardcode a color, radius,
-> duration, or spacing value** — reference the CSS variable. **Never rebuild a
-> primitive** this file lists in the inventory. Dark theme is not optional:
-> every value has a `:root[data-theme="dark"]` counterpart, so styling against
-> the variable is what makes a surface theme-correct for free.
+> **Read this before any UI change under `web/`.** Never hardcode a color,
+> radius or duration: use the CSS variable. Dashboard tokens live in
+> [`web/src/styles.css`](web/src/styles.css). The factory UI carries its own, the
+> same names plus the scene colours (`--fx-*`), in
+> [`web/src/factory/factory.css`](web/src/factory/factory.css), so it can run
+> inside another host. Components live in
+> [`web/src/components/`](web/src/components/) and
+> [`web/src/factory/`](web/src/factory/). Never rebuild a primitive listed in the
+> inventory. Both themes are required.
 
 ## Product Context
 
-The babysit dashboard is the read + control surface over `~/.babysit` state:
-tickets, foremen, sessions, decisions, skill telemetry. Its user is a single
-developer supervising autonomous Claude Code runs — often watching several
-workers at once, often glancing rather than reading. It ships two ways: a static
-`file://` snapshot (`data.js`) and an HTTP-served build with a mutation API.
-
-Density beats decoration. The user is scanning for *what changed* and *what
-needs me*, so information per pixel is the metric, and every screen should be
-legible at a glance from across the desk.
+2factory is where one person watches and runs a software factory: tickets,
+agent sessions, approvals, plans and numbers read from `~/.babysit`. They glance
+more than they read. Two questions decide every screen: *what needs me* and
+*what changed*. It ships as a served dashboard, a static `file://` snapshot and
+a [frame for other hosts](docs/factory-ui.md). The seven jobs it serves are in
+[docs/ux/flows.md](docs/ux/flows.md).
 
 ## Aesthetic Direction
 
-**Direction:** Linear-DNA — quiet, dense, monochrome-with-one-accent. Structure
-comes from hairline borders and type hierarchy, not from color, shadow, or
-cards. Decoration level: minimal.
+**Direction: the cutaway.** The home page is a factory cut open from the side.
+It is drawn, warm and a little funny. Every drawn thing is a fact. Pages for
+reading and deciding (tickets, plan, numbers, log) are plain: rows, rules, type.
+They share the factory's ink, type and three signals, and carry no scenery.
 
-**Mood:** precise, calm, professional. The UI should feel like an instrument
-panel, not a marketing page.
+**The one law: nothing moves, lights up or smokes unless real state says so.**
+If a fact is unknown, draw unknown.
 
-**Anti-patterns (banned):**
-- Card shadows for ordinary content — elevation is reserved for popovers and
-  modals (`--shadow-popover`, `--shadow-modal`) only.
-- Emoji as icons. Use `lucide-react` at 12–16px, `strokeWidth` 1.75.
-- Filled/colored buttons for anything but the single primary action on a
-  surface.
-- Saturated background fills. Status backgrounds cap at chroma ≤ 0.03; the
-  *text* carries the saturation.
-- Large hero type, gradients, illustrations, marketing copy.
-- Hardcoded hex/rgb values, hardcoded px radii, hardcoded transition durations.
-- Placeholder-only form fields — every input carries a visible label.
+**Banned:**
+- Motion or light without a fact behind it.
+- Percent-complete bars for a worker.
+- Scenery on work pages. Mascots that speak.
+- Emoji as icons.
+- Gradients as decoration on controls.
+- Red or amber for anything but their meaning.
+- A card grid as a home page.
+- Command text, file contents or conversation text on the floor.
+- A second primary button on one surface.
+- Hardcoded colours, radii or durations.
+- Placeholder-only form fields. Every input has a visible label.
 
 ## Typography
 
-One family (Inter) for everything except identifiers. Hierarchy comes from
-size + weight + color, never from a second display face.
+Inter for text. Signage (page titles, room plates, figures) is
+`"DIN Alternate", Bahnschrift, "Roboto Condensed"`, falling back to Inter. No
+font is shipped. Vietnamese uses Inter for signage too, because DIN Alternate
+lacks its accents. Identifiers (ticket ids, branches, paths, skill names) are
+monospace. Figures use tabular numbers.
 
-| Role | Size | Weight | Token |
-|---|---|---|---|
-| Page title (TopBar) | 18px | 500 | `--tracking-display` |
-| Section heading | 11px uppercase | 500 | `--tracking-caption`, `--text-muted` |
-| Body / row text | 13–14px | 400 | `--tracking-body` |
-| Meta / secondary | 12px | 400 | `--text-secondary` |
-| Caption / column head | 11–12px uppercase | 500 | `--tracking-caption`, `--text-muted` |
-
-Identifiers — ticket ids, branches, paths, workspace refs, skill names — are
-**always** `var(--font-mono)`. `font-variant-numeric: tabular-nums` is set on
-`body`, so numeric columns align without extra work.
+Sizes: 12, 13, 14, 16, 22. Nothing under 12px. Sentence case, no uppercase
+labels.
 
 ## Color
 
-Semantic tokens only; never a primitive (`--p-*`) directly in a component.
+Petrol ink and steel are the building. Lamp light is the only warm fill and
+means somebody is working. **Amber means you. Red means stuck.** Teal is
+machinery and the one primary action. A status colour always comes with an icon
+and a word.
 
-- Surfaces: `--surface-bg` (page/rows), `--surface-elevated` (header rows,
-  inline chips), `--surface-hover`, `--surface-sunken`, `--surface-nav`.
-- Text: `--text-primary` (content), `--text-secondary` (meta),
-  `--text-muted` (labels, captions), `--text-nav*` (sidebar).
-- Borders: `--border-hairline` (default rule between rows and around frames),
-  `--border-emphasis` (header rows, secondary button outline).
-- Accent: `--accent` for links, active nav, focus, and the one primary action.
-  `--accent-bg-subtle` for accent-tinted fills. Accent is never decorative.
-- Status buckets — `backlog | unstarted | started | blocked | completed |
-  cancelled` — each with `-bg` and `-text`. Map a raw status to a bucket via
-  `web/src/lib/priority.ts` (`STATUS_BUCKET`); never invent a per-status color.
+| Token | Day | Night |
+|---|---|---|
+| `--surface-bg` / `--surface-card` / `--surface-2` | `#eef2f1` / `#ffffff` / `#e4eae9` | `#0b161b` / `#13232a` / `#1b3038` |
+| `--text-primary` / `--text-secondary` | `#14252b` / `#51646b` | `#e6efee` / `#9db1b5` |
+| `--border-hairline` | `#cfd9da` | `#27404a` |
+| `--accent` / `--accent-fg` | `#0f6b66` / `#ffffff` | `#5ad6c6` / `#06211e` |
+| ink (outlines, plates, `--fx-ink`) | `#15272e` | `#050d11` |
+| `--signal-you` / `-wash` / `-text` | `#ffb21c` / `#ffefcc` / `#7a4c00` | `#ffb21c` / `#3a2c0d` / `#ffcb66` |
+| `--signal-stuck` / `-wash` / `-text` | `#d42f22` / `#ffe4df` / `#a81c12` | `#d42f22` / `#45190f` / `#ff9c8f` |
+| `--ok-text` | `#0b6b3a` | `#7be0a4` |
+| `--focus-ring` | `#0b5fff` | `#8fb8ff` |
+| scene: shell / room off / room lit | `#2c4b55` / `#93a9ae` / `#f7dfa6` | `#23414c` / `#13242b` / `#8a6428` |
 
-Contrast floor is 4.5:1 for all text on its own surface, in both themes.
+Scene colours (`--fx-*`) are used only inside the factory UI. In another host,
+the surface, text, border, accent, focus and signal tokens come from the host.
+
+Contrast is at least 4.5:1 for all text on its own surface, in both themes.
+
+## Shape
+
+Drawn outlines are 2px in ink. Radius is 7px for controls, 10px for cards and
+2px for rooms. Cards that stand in front of the building have one hard shadow
+with no blur. No soft shadows on ordinary content.
 
 ## Spacing & Layout
 
@@ -137,36 +137,47 @@ Contrast floor is 4.5:1 for all text on its own surface, in both themes.
 
 Lists are CSS-grid rows (`DenseRow`), not tables: one `grid-template-columns`
 string per list, hairline `border-bottom` between rows, one 1px frame with
-`--radius-md` around the whole list. Sidebar nav is a fixed 240px column;
-ticket detail is `1fr + 280px`, collapsing below 1024px.
-
-Radii: `--radius-sm: 4px` (buttons, chips, inputs), `--radius-md: 6px` (list
-frames, panels), `--radius-lg: 8px` (modals), `--radius-pill` (pills only).
+`--radius-md` around the whole list. The top bar holds the five
+areas; under 720px they move to a bar at the bottom. Ticket detail is `1fr + 280px`, collapsing below 1024px.
 
 ## Motion
 
-Transitions are 80–180ms with `--ease-out`; only `background-color`,
-`border-color`, `color`, `opacity`, `transform`. Popovers use
-`bbs-popover-in` (fast), modals `bbs-modal-in` (spring), route changes
-`.animate-fade-in`. **Reduced-motion is already wired:** the duration tokens
-collapse to `0ms` under `prefers-reduced-motion: reduce`, so using the tokens
-is the whole guard.
+Work loops (arm, head, gear) run only in lit rooms, with `transform` and
+`opacity` only. A package ride takes 0.7 to 5.2 s by distance and plays once per
+stage change. The beacon pulses every 1.8 s. Control feedback takes 180ms or
+less. Under reduced motion, nothing moves. Nothing moves when the connection is
+lost or the page is a saved snapshot.
 
 ## Components Inventory
 
-Import from `web/src/components/<Name>`.
+Import dashboard components from `web/src/components/<Name>`.
 
 **Layout & chrome**
-- ⭐ `Layout` — app shell: sidebar nav, keyboard scope, palette, theme toggle.
+- ⭐ `Layout`: app shell with the five areas (Factory, Tickets, Plan, Numbers,
+  Log), keyboard scope, palette, language and theme.
+- `Segmented`: switches the sub-views of one area, kept in `?tab=`.
 - ⭐ `TopBar` — sticky 44px page header: title/breadcrumb, count, `actions` slot.
-- `SectionHeader` — 11px uppercase group header, optional count badge,
+- `SectionHeader` — group header, optional count badge,
   collapsible body, right-aligned `action` slot.
 - `ProjectSwitcher`, `CommandPalette`, `ShortcutsHelp`, `ThemeToggle`, `Kbd`.
+
+**Factory UI** (`web/src/factory/`, mounted with `mount(el, host)`)
+- ⭐ `FactoryApp`: the whole page. Tabs: Floor, List, Teams, Setup.
+- `Floor`, `Room`, `Gate`, `Packages`, `Base`, `Bars`: the drawn building.
+- `Robot`, `machines`, `art`: the drawings. `art.Icon` for icons inside the unit.
+- `Needs`: what needs you. `Crew`: who is on shift. `SidePanel`: one room or one
+  ticket.
+- `ListView`, `Teams`, `Setup`: the other three tabs.
+
+**Dialogs and notices**
+- ⭐ `Modal`: every dialog. `Field`: a labelled input.
+- `TeamModals`: start and retire a team. `SnapshotWarnings`: what the snapshot
+  could not read. `Journal`: a team's log.
 
 **Data display**
 - ⭐ `DenseRow` — the list-row primitive (grid, 32px, hover, focus ring).
   `header` renders the column-head variant. Every list uses this.
-- ⭐ `Tag` — text-only label, uppercase 12px. `status="…"` derives tone from
+- ⭐ `Tag` — text-only label, 12px. `status="…"` derives tone from
   the bucket; `tone="ok|warn|err|muted|info|accent"` otherwise. No background.
 - ⭐ `StatusArc` — 14px SVG, one shape per status bucket, colored by
   `currentColor` from `--status-<bucket>-text`.
@@ -191,8 +202,8 @@ Import from `web/src/components/<Name>`.
    code. If a needed value has no token, add the token to `styles.css` first.
 4. **Both themes or it isn't done.** Style against semantic variables so
    `data-theme="dark"` is automatic; check any new surface in both.
-5. **Icons are `lucide-react`**, 12–16px, `strokeWidth` 1.75, `aria-hidden`
-   when decorative. Never emoji.
+5. **Icons are `lucide-react`** in the dashboard, 12–16px, `strokeWidth` 1.75,
+   `aria-hidden` when decorative. The factory UI draws its own. Never emoji.
 6. **Identifiers are monospace.** Ticket ids, branches, paths, refs, skill names.
 7. **Every interactive element is keyboard-reachable** with a visible
    `--focus-ring` and a real accessible name.
@@ -205,3 +216,4 @@ Import from `web/src/components/<Name>`.
 |---|---|---|
 | 2026-08-02 | Authored this file by deriving it from the shipping system (`web/src/styles.css` token cascade + `web/src/components/` inventory), not by drafting a new direction. | The dashboard already had a coherent Linear-DNA design system with no DESIGN.md, so `bbs design tokens` returned nothing for its own web app. Codifying what ships — no rebrand, no new tokens. |
 | 2026-08-02 | Control state (pause/cancel/assignment) is specified as a separate visual axis from the lifecycle status ladder. | Lifecycle status is a derived rung (`reconcile`); control state is a human override. Rendering both through `StatusArc` would conflate a derived signal with an explicit one. See `tickets/bs-bfq34gq0/design.md`. |
+| 2026-12-28 | The product is renamed 2factory. Product context, direction, type, color, shape and motion are replaced by the cutaway factory; spacing and reuse stay. | The home page had to show what needs you and what is running at a glance, and a scene where every drawn thing is a saved fact does that. See `tickets/bs-31yhag01/design.md`. |

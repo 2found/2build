@@ -3,6 +3,7 @@ package cmd
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/2found/2build/internal/identity"
@@ -10,6 +11,7 @@ import (
 
 func TestCheckpointV2MigratesWithBackupAndPreservesUnknownFields(t *testing.T) {
 	t.Setenv("BABYSIT_SKIP_COMMENT", "1")
+	isolateSessions(t)
 	repo := initSnapshotRepo(t)
 	t.Chdir(repo)
 	project := filepath.Join(t.TempDir(), "project")
@@ -46,6 +48,7 @@ func TestCheckpointV2MigratesWithBackupAndPreservesUnknownFields(t *testing.T) {
 }
 
 func TestCheckpointV2RejectsStaleWriterAndUnsupportedVersion(t *testing.T) {
+	isolateSessions(t)
 	repo := initSnapshotRepo(t)
 	t.Chdir(repo)
 	project := filepath.Join(t.TempDir(), "project")
@@ -63,6 +66,7 @@ func TestCheckpointV2RejectsStaleWriterAndUnsupportedVersion(t *testing.T) {
 	}
 }
 func TestCheckpointV2TicketInvariantNotBranch(t *testing.T) {
+	isolateSessions(t)
 	repo := initSnapshotRepo(t)
 	t.Chdir(repo)
 	project := filepath.Join(t.TempDir(), "project")
@@ -238,6 +242,7 @@ func attemptAssignment(env identity.Env, revision int64, key string) map[string]
 // checkpoint and migrates a schema_version 1 one; seedCheckpoint never touches
 // an existing checkpoint.
 func TestRefreshSeedsAndMigratesCheckpoint(t *testing.T) {
+	isolateSessions(t)
 	repo := initSnapshotRepo(t)
 	t.Chdir(repo)
 	project := filepath.Join(t.TempDir(), "project")
@@ -274,5 +279,45 @@ func TestRefreshSeedsAndMigratesCheckpoint(t *testing.T) {
 	}
 	if _, err := readCheckpointV2(home, "ap-05"); err != nil {
 		t.Fatalf("migrated checkpoint refused: %v", err)
+	}
+}
+
+// isolateSessions keeps a checkpoint from binding the session that runs the
+// tests, and returns the temp state directory.
+func isolateSessions(t *testing.T) string {
+	t.Helper()
+	home := t.TempDir()
+	t.Setenv("BABYSIT_HOME", home)
+	for _, k := range []string{"BABYSIT_SESSION", "CLAUDE_CODE_SESSION_ID", "CODEX_SESSION_ID", "CODEX_THREAD_ID", "GROK_SESSION_ID", "PI_SESSION_ID"} {
+		t.Setenv(k, "")
+	}
+	return home
+}
+
+func TestCheckpointBindsSessionToTicket(t *testing.T) {
+	t.Setenv("BABYSIT_SKIP_COMMENT", "1")
+	state := isolateSessions(t)
+	t.Setenv("CLAUDE_CODE_SESSION_ID", "s1")
+	repo := initSnapshotRepo(t)
+	t.Chdir(repo)
+	project := filepath.Join(state, "projects", "project")
+	mustMkdirAll(t, filepath.Join(project, "tickets", "ap-04"))
+	a := &apState{slug: "project", branch: "main", ticket: "ap-04", stateRoot: project}
+
+	// A refused checkpoint binds nothing.
+	stale := int64(7)
+	input := checkpointV2Input{Ticket: "ap-04", Workflow: "builder", Step: "implement", Status: "in_progress", ExpectedRevision: &stale}
+	if err := a.checkpointV2(input); err == nil {
+		t.Fatal("stale checkpoint accepted")
+	}
+	if _, err := os.Stat(filepath.Join(state, "sessions", "cc-s1.yaml")); !os.IsNotExist(err) {
+		t.Fatal("a refused checkpoint bound the session")
+	}
+	input.ExpectedRevision = nil
+	if err := a.checkpointV2(input); err != nil {
+		t.Fatal(err)
+	}
+	if got := readSession(t, state, "cc-s1.yaml"); !strings.Contains(got, "ticket: ap-04\n") {
+		t.Fatalf("checkpoint did not bind the session:\n%s", got)
 	}
 }

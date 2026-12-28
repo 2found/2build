@@ -1,7 +1,7 @@
 import type { TicketControl } from '../lib/data';
 
 const TONE = {
-  paused: { bg: 'var(--status-started-bg)', fg: 'var(--status-started-text)' },
+  paused: { bg: 'var(--signal-you-wash)', fg: 'var(--signal-you-text)' },
   cancelled: { bg: 'var(--status-cancelled-bg)', fg: 'var(--status-cancelled-text)' },
 } as const;
 
@@ -23,16 +23,16 @@ export function ControlChip({ control }: { control: TicketControl }) {
   const tone = controlTone(control.state);
   return (
     <span
-      className="inline-flex items-center font-mono uppercase align-middle"
+      className="inline-flex items-center font-mono align-middle"
       style={{
-        fontSize: 10,
+        fontSize: 12,
         lineHeight: '16px',
         padding: '0 5px',
         gap: 3,
         borderRadius: 'var(--radius-sm)',
         backgroundColor: tone.bg,
         color: tone.fg,
-        letterSpacing: 'var(--tracking-caption)',
+       
         flexShrink: 0,
       }}
       title={`${control.state} by ${control.actor || 'unknown'} at ${control.at}${control.note ? ` — ${control.note}` : ''}`}

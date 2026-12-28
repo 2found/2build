@@ -98,7 +98,7 @@ def jobs_by_id(cd: Path) -> dict:
 # ---------- engines ----------
 
 def image_gen_dir() -> Path:
-    """The image-gen skill ships beside this one (2build); $MVF_IMAGE_GEN points at another generate-image."""
+    """The image-gen skill ships beside this one (2factory); $MVF_IMAGE_GEN points at another generate-image."""
     env = os.environ.get("MVF_IMAGE_GEN")
     return Path(env).expanduser().parent if env else SKILL.parent / "image-gen" / "scripts"
 

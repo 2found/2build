@@ -9,6 +9,7 @@ import { EmptyState } from '../components/EmptyState';
 import { ErrorBox } from '../components/ErrorBox';
 import { Bar, Id, HC, HS, frame, mono, muted, sec } from '../components/PlanParts';
 import { useFilter } from '../contexts/FilterContext';
+import { keep, withParams } from '../lib/routes';
 import { fmtDay, fmtWindow, localToday, milestoneProgress, planItems, ticketHref, type PlanItem } from '../lib/plan';
 
 const STATE_TONE: Record<DagState, TagTone> = { done: 'ok', running: 'warn', ready: 'accent', waiting: 'muted', not_found: 'err' };
@@ -19,7 +20,7 @@ function go(hash: string) {
 
 function MilestoneList({ items, today }: { items: PlanItem[]; today: string }) {
   const ms = items.filter(i => i.p.kind === 'milestone').sort((a, b) => (b.p.start || '').localeCompare(a.p.start || ''));
-  const cols = '20px 112px minmax(0,1fr) 90px 150px 160px';
+  const cols = '20px 112px minmax(180px,1fr) 90px 150px 160px';
   if (!ms.length) return <EmptyState title="No milestones" body="Import a plan with `kind: milestone` and `kind: phase` entries: `bbs ticket import plan.yaml`." />;
   return (
     <div className="overflow-x-auto" style={frame}>
@@ -30,7 +31,7 @@ function MilestoneList({ items, today }: { items: PlanItem[]; today: string }) {
       {ms.map(m => {
         const pr = milestoneProgress(items, m.p.id, today)!;
         return (
-          <DenseRow key={m.p.id} columns={cols} onClick={() => go(`#/milestones/${m.p.id}`)} tabIndex={0} role="link">
+          <DenseRow key={m.p.id} columns={cols} onClick={() => go(keep(withParams('#/plan?tab=milestones', { id: m.p.id }), window.location.hash))} tabIndex={0} role="link">
             <span className="pl-2 flex items-center"><StatusArc status={m.p.status as TicketStatus} /></span>
             <span className="px-3"><Id id={m.p.id} /></span>
             <span className="px-3 text-sm truncate" title={m.p.title}>{m.p.title}</span>
@@ -72,7 +73,7 @@ function Waves({ project, id, title, embedded }: { project: string; id: string; 
       <div className="mt-2 grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
         {waves.map((w, i) => (
           <div key={i} style={frame}>
-            <div className="px-3 py-2 text-xs uppercase" style={{ ...muted, letterSpacing: 'var(--tracking-caption)', background: 'var(--surface-elevated)', borderBottom: '1px solid var(--border-hairline)' }}>
+            <div className="px-3 py-2 text-xs" style={{ ...muted, background: 'var(--surface-elevated)', borderBottom: '1px solid var(--border-hairline)' }}>
               Wave {i} · {w.length}
             </div>
             {w.map(nid => {
@@ -112,7 +113,7 @@ function MilestoneDetail({ items, id, today, embedded }: { items: PlanItem[]; id
     <div className="space-y-8" style={{ maxWidth: 'var(--content-max)' }}>
       <section className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
         {facts.map(([k, v]) => (
-          <div key={k}><div className="text-xs uppercase" style={{ ...muted, letterSpacing: 'var(--tracking-caption)' }}>{k}</div><div className="text-sm mt-1">{v}</div></div>
+          <div key={k}><div className="text-xs" style={{ ...muted }}>{k}</div><div className="text-sm mt-1">{v}</div></div>
         ))}
       </section>
       <section>
@@ -125,11 +126,11 @@ function MilestoneDetail({ items, id, today, embedded }: { items: PlanItem[]; id
       <SectionHeader title="Phases" count={pr.phases.length}>
         {pr.phases.length === 0 ? <p className="text-xs mt-1" style={muted}>No phase tickets under this milestone.</p> : (
           <div className="mt-1 overflow-x-auto" style={frame}>
-            <DenseRow columns="20px 112px minmax(0,1fr) 150px 180px" header>
+            <DenseRow columns="20px 112px minmax(180px,1fr) 150px 180px" header>
               <span className={HC} /><span className={HC} style={HS}>ID</span><span className={HC} style={HS}>Phase</span><span className={HC} style={HS}>Window</span><span className={HC} style={HS}>Progress</span>
             </DenseRow>
             {pr.phases.map(ph => (
-              <DenseRow key={ph.item.p.id} columns="20px 112px minmax(0,1fr) 150px 180px" onClick={() => go(ticketHref(ph.item.p.id))} tabIndex={0} role="link">
+              <DenseRow key={ph.item.p.id} columns="20px 112px minmax(180px,1fr) 150px 180px" onClick={() => go(ticketHref(ph.item.p.id))} tabIndex={0} role="link">
                 <span className="pl-2 flex items-center"><StatusArc status={ph.item.p.status as TicketStatus} /></span>
                 <span className="px-3"><Id id={ph.item.p.id} /></span>
                 <span className="px-3 text-sm truncate" title={ph.item.p.title}>{ph.item.p.title}</span>
@@ -163,7 +164,7 @@ export function Milestones({ snapshot, id }: { snapshot: Snapshot; id: string | 
         warnings={snapshot.meta.warnings}
         breadcrumb={id ? (
           <div className="flex items-center gap-2 min-w-0">
-            <a href="#/milestones" className="hover:underline shrink-0" style={{ ...muted, fontSize: 13 }}>Milestones</a>
+            <a href={keep('#/plan?tab=milestones', window.location.hash)} className="hover:underline shrink-0" style={{ ...muted, fontSize: 13 }}>Milestones</a>
             <span style={muted}>/</span>
             <span className="truncate" style={{ fontSize: 14, fontWeight: 500 }}>{m?.p.title || id}</span>
           </div>

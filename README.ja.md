@@ -1,12 +1,12 @@
-# 2build
+# 2factory
 
 [English](README.md) | [Tiếng Việt](README.vi.md) | [中文](README.zh.md) | 日本語 | [한국어](README.ko.md)
 
-![2build：計画から検証済みの引き継ぎまで。コンセプトイラスト。](docs/assets/2build-banner.jpg)
+![架空の ticket を載せた 2factory の工場。各ステージが部屋、動いているセッションがロボットで、対応が必要な項目が一覧になっています。](docs/assets/2factory-floor.png)
 
-<img src="assets/2build-mascot-transparent.png" alt="2build マスコット：ヘルメットをかぶり、チェック付きのブロックを持つオレンジ色のビルダー。" width="128" height="128" align="right">
+<img src="assets/2build-mascot-transparent.png" alt="2factory マスコット：ヘルメットをかぶり、チェック付きのブロックを持つオレンジ色のビルダー。" width="128" height="128" align="right">
 
-**コードを書くのは coding agent。最後まで仕上げさせるのが 2build。**
+**コードを書くのは coding agent。最後まで仕上げさせるのが 2factory。**
 
 ほしいものを一文で伝え、プロトタイプを触って確かめます。agent がコードを書き、レビューし、直し、テストします。手元に届くのは、すぐ試せる成果と、何を確認したかの記録です。
 
@@ -16,7 +16,7 @@
 
 ## 何が変わるか
 
-| いま | 2build があると |
+| いま | 2factory があると |
 |------|-----------------|
 | テスト、レビュー、修正を agent に何度も指示する。 | agent が自分でそこまで進める。 |
 | コードができてから、意図の取り違えに気づく。 | 先にプロトタイプを触り、書く前に直せる。 |
@@ -30,14 +30,14 @@
 coding agent に次を貼り付けてください：
 
 ```text
-今使っている coding agent に 2build をインストールしてください。手順は
+今使っている coding agent に 2factory をインストールしてください。手順は
 https://raw.githubusercontent.com/2found/2build/main/docs/install.md に従ってください。
 bbs コマンドと skills の両方が動くことを確認し、足りないものがあれば、
 成功したことにせず何が足りないかを教えてください。
 そのあと、再起動が必要かどうかと、最初のタスクで入力する内容を正確に教えてください。
 ```
 
-いま使っている agent とプランをそのまま使います。2build 用のアカウントは不要です。agent の通常の利用料金はかかります。
+いま使っている agent とプランをそのまま使います。2factory 用のアカウントは不要です。agent の通常の利用料金はかかります。
 
 <details>
 <summary>自分でコマンドを実行する場合</summary>
@@ -85,6 +85,20 @@ agent でプロジェクトを開き、ほしいものを自分の言葉で入�
 
 </details>
 
+## 工場の様子を見る
+
+```bash
+bbs dashboard
+```
+
+最初のページは工場の断面図です。ワークフローの各ステージが部屋、動いている agent セッションがロボット、ticket が荷物です。あなたの対応が必要な項目が最初に並びます。保存された状態が変わらなければ何も動かず、`bbs` にわからないことは「不明」と表示されます。
+
+- **独自のステージ。** `.babysit/factory/` に役割、ステージ、人に確認する箇所を書いて、`bbs factory check` で検査します。このファイルで変わるのは工場の描き方で、agent の動き方は変わりません。
+- **流れの数字。** `bbs factory flow` は直近 7 日間とその前の 7 日間を比べます。ベースブランチに入った変更の数、最初の commit から取り込みまでの時間、修正の割合です。
+- **定期保守。** `bbs factory upkeep on` にすると、agent が週に一度、高くつく問題を 1 つ直します。初期状態はオフです。agent は許可を求めずに単独で作業し、修正は commit せずに残します。
+
+[Factory ファイル、flow、upkeep](docs/factory.md)（英語）
+
 ## まだアイデアだけ？
 
 空のフォルダを開いてアイデアを入力します。なければ空欄のままで構いません。agent があなたのことを尋ね、3 つ提案します。
@@ -109,6 +123,7 @@ agent でプロジェクトを開き、ほしいものを自分の言葉で入�
 | 機能を足す、バグを直す | `/bbs:autopilot "<ほしいもの>"` |
 | 作る前に画面を試す | `/bbs:design-ui "<画面>"` |
 | アプリが遅い理由を知る | `/bbs:perf-audit` |
+| コードの中の高くつく問題を 1 つ片付ける | `/bbs:autopilot upkeep` |
 | 公開する | `/bbs:release` |
 | 短い宣伝動画を作る | `/bbs:marketing-video "<目的>"` |
 | プロジェクトを丸ごと任せる | `/bbs:team "<プロジェクト>"` |
@@ -134,7 +149,7 @@ agent でプロジェクトを開き、ほしいものを自分の言葉で入�
 
 - **決めるのはあなたです。** Autopilot は機能の commit も push もデプロイもしません。唯一の commit は、まっさらなプロジェクトの骨組みです。
 - **行き詰まったら伝えます。** パスワード、ブラウザ、テストが足りないときは、完了ではなくブロックとして報告します。
-- **利用記録は手元に残ります。** 2build の実行記録は、あなたのパソコンの `~/.babysit/` にだけ保存されます。コードは、agent がもともと使っているモデル提供元に送られます。
+- **利用記録は手元に残ります。** 2factory の実行記録は、あなたのパソコンの `~/.babysit/` にだけ保存されます。コードは、agent がもともと使っているモデル提供元に送られます。
 - **ちょっとした質問や 1 行の修正**なら、agent に直接頼めば十分です。
 
 ## 2found のほかのツール
@@ -152,12 +167,12 @@ agent でプロジェクトを開き、ほしいものを自分の言葉で入�
 coding agent は [llms.txt](llms.txt) から読み始められます。
 
 <details>
-<summary>開発者向け：2build の構成</summary>
+<summary>開発者向け：2factory の構成</summary>
 
-2build は 2 つの部分からなります。**skills** は agent が従うワークフロー、**`bbs`** は計画、進み具合、証拠をディスクに残すコマンドラインツールです。
+2factory は 2 つの部分からなります。**skills** は agent が従うワークフロー、**`bbs`** は計画、進み具合、証拠をディスクに残すコマンドラインツールです。
 
 ```bash
-bbs dashboard                    # ブラウザで進み具合を見る
+bbs dashboard                    # ブラウザで工場を見る
 bbs update                       # ツールと skills を更新する
 bbs autopilot snapshot --json    # 現在の ticket：状態、モード、証拠
 bbs autopilot recover --json     # 上に加えて、再開用の抜粋
@@ -168,14 +183,14 @@ bbs team next <parent-ticket>    # プロジェクトに次に必要なこと
 
 - `.claude/skills/`：skills とワークフローの資料。
 - `cmd/`、`internal/`：`bbs` の Go ソース。hook（`bbs hooks <name>`）も含みます。ビルドは `go build -o bbs ./cmd/bbs`。
-- `web/`：dashboard。リリース版に組み込まれています。
+- `web/`：dashboard と工場の UI（[contract](docs/factory-ui.md)）。リリース版に組み込まれています。
 - `tests/`、`docs/`：テストとドキュメント。
 
 タスクの大きさやテストへの影響といった判断は、記録に残る明示的なステップです：[semantic-decision](.claude/skills/references/semantic-decision.md)。実行記録は JSONL で `~/.babysit/analytics/` に残ります。
 
 </details>
 
-2build の旧名は babysit です。`bbs` コマンド、`bbs:` skills、`.babysit` フォルダは名前を変えていないので、以前の環境もそのまま動きます。[ブランドと命名](BRANDING.md)（英語）を参照してください。
+2factory の旧名は 2build、その前は babysit です。`bbs` コマンド、`bbs:` skills、`.babysit` フォルダ、`2found/2build` リポジトリ、`2build` プラグインは名前を変えていないので、以前の環境もそのまま動きます。[ブランドと命名](BRANDING.md)（英語）を参照してください。
 
 ## ライセンス
 

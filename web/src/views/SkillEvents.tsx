@@ -12,8 +12,8 @@ function unique(vals: (string | undefined)[]): string[] {
   return [...new Set(vals.filter((v): v is string => !!v))].sort();
 }
 
-const HEAD_CLASS = 'px-3 py-1 text-xs font-medium uppercase';
-const HEAD_STYLE: React.CSSProperties = { color: 'var(--text-muted)', letterSpacing: 'var(--tracking-caption)' };
+const HEAD_CLASS = 'px-3 py-1 text-xs font-medium';
+const HEAD_STYLE: React.CSSProperties = { color: 'var(--text-muted)' };
 
 const OUTCOME_TONE: Record<string, 'ok' | 'warn' | 'err' | 'muted' | 'info'> = {
   success: 'ok',

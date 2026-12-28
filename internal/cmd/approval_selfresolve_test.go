@@ -222,3 +222,77 @@ Scope: nothing beyond the pricing-page CTA request wording
 		t.Fatal("selfResolveGate returned 0 — a Stripe design would have been auto-approved")
 	}
 }
+
+// A gate the project's factory files add is asked under its own id, and only a
+// person answers it; the same kind of approval stays self-resolvable elsewhere.
+func TestSelfResolveNeverAnswersAProjectGate(t *testing.T) {
+	repo := copyRepo(t, "a.txt", "a\n")
+	t.Chdir(repo)
+	home := t.TempDir()
+	env := identity.Env{ProjectHome: home, Ticket: "bs-gate"}
+	st := ticket.New(env)
+	st.EnsureDirs()
+	ask := func(kind string) int {
+		doc := ticket.Doc{"id": "bs-gate", "approval": map[string]interface{}{"state": "pending", "kind": kind}}
+		if err := ticket.WriteDoc(st.IndexPath(), doc); err != nil {
+			t.Fatal(err)
+		}
+		code, _, reason := selfResolveGate(st, env, foreman.Record{ID: "fm-auto", Auto: true}, `
+Coverage: AC1 maps to plan step 2, the empty list on the archive page
+Host-page consistency: borrows the existing archive page toolbar layout
+Reuse: uses the shared <Button> and <Panel> from the design kit
+Prototype inspected: read prototype.html; spacing matches DESIGN.md
+Scope: nothing beyond the archive page request wording
+`)
+		t.Logf("%s: %d %s", kind, code, reason)
+		return code
+	}
+	if code := ask("push-go"); code != 0 {
+		t.Fatalf("without factory files: code %d", code)
+	}
+	dir := filepath.Join(repo, ".babysit", "factory", "workflows")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "default.yaml"), []byte("blueprint: {"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code := ask("push-go"); code != exitGrant {
+		t.Errorf("files that cannot be read: code %d, want %d", code, exitGrant)
+	}
+	if code := ask("plan"); code != 0 {
+		t.Errorf("a plan review with unreadable files: code %d, want 0", code)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "default.yaml"), []byte(`blueprint:
+  start: { to: build }
+  stages:
+    build: { worker: build, to: end }
+  gates:
+    push-go: { after: build, prompt: "Push it?" }
+    design-go: { after: build }
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code := ask("push-go"); code != exitGrant {
+		t.Errorf("a declared gate: code %d, want %d", code, exitGrant)
+	}
+	if code := ask("design-go"); code != 0 {
+		t.Errorf("a built-in gate: code %d, want 0", code)
+	}
+	// Declared only on the ticket's branch, or only in the primary checkout.
+	worktree := filepath.Join(t.TempDir(), "wt")
+	runGit(t, repo, "worktree", "add", "-q", "--detach", worktree)
+	t.Chdir(worktree)
+	if code := ask("push-go"); code != exitGrant {
+		t.Errorf("a gate of the primary checkout, from a worktree: code %d, want %d", code, exitGrant)
+	}
+	if err := os.CopyFS(filepath.Join(worktree, ".babysit"), os.DirFS(filepath.Join(repo, ".babysit"))); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(filepath.Join(repo, ".babysit")); err != nil {
+		t.Fatal(err)
+	}
+	if code := ask("push-go"); code != exitGrant {
+		t.Errorf("a gate of the worktree alone: code %d, want %d", code, exitGrant)
+	}
+}

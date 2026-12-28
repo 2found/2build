@@ -66,7 +66,7 @@ team:  clarify → spec ─────────→ basic design → phase 1 
 6. **No control rule may strand a ticket.** A check that would keep a ticket
    from finishing is a note, not a gate, unless it guards a release or
    someone else's work; a refusal names the fix the same session makes. A
-   rule that still strands work is a 2build bug: log it (`bbs team log`) and
+   rule that still strands work is a 2factory bug: log it (`bbs team log`) and
    take the cheapest path, never extra sessions around it.
 
 ## Two hard rules: they are what makes this cheap

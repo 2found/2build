@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useCallback, useState } from 'react';
+import { keep } from './routes';
 
 // =============================================================================
 // FocusScope — tracks the currently active focusable row list across views.
@@ -69,26 +70,25 @@ export function useRegisterFocusScope(rows: HTMLElement[]) {
 }
 
 // =============================================================================
-// G-prefix router: G then H/T/F/D/S/M/A/N/P/I/C within 800 ms.
+// G-prefix router: G then H/T/L/F/D/S/M/A/N/P/I/C within 800 ms.
 //
-// `G L` is kept pointing at Home: Live was folded into it, and a key that has
-// been in muscle memory since v1.18 should land somewhere rather than do
-// nothing at all.
+// Every key that ever went somewhere still does. `G L` and `G N` land on the
+// floor: Live was folded into it, and what needs you stands first on it.
 // =============================================================================
 
-const G_ROUTES: Record<string, string> = {
+export const G_ROUTES: Record<string, string> = {
   h: '#/',
   t: '#/tickets',
   l: '#/',
-  f: '#/foremen',
-  d: '#/decisions',
-  s: '#/skill-events',
-  m: '#/timeline',
-  a: '#/analytics',
-  n: '#/needs',
+  f: '#/?tab=teams',
+  d: '#/log?tab=decisions',
+  s: '#/log?tab=skills',
+  m: '#/log?tab=tickets',
+  a: '#/numbers?tab=skills',
+  n: '#/',
   p: '#/plan',
-  i: '#/milestones',
-  c: '#/company',
+  i: '#/plan?tab=milestones',
+  c: '#/numbers?tab=company',
 };
 
 export interface GlobalKeyboardActions {
@@ -186,7 +186,7 @@ export function useGlobalKeyboard(
         if (target) {
           e.preventDefault();
           clearG();
-          window.location.hash = target;
+          window.location.hash = keep(target, window.location.hash);
           return;
         }
         // Any other key cancels pending G

@@ -1,6 +1,6 @@
 ---
 name: create-pr
-description: Prepare and create a pull request from the current branch. Use when a human requests a PR; 2build workflows never open one.
+description: Prepare and create a pull request from the current branch. Use when a human requests a PR; 2factory workflows never open one.
 disable-model-invocation: true
 ---
 # create-pr

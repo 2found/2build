@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>2factory second host</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/host.css" />
+  </head>
+  <body>
+    <header>
+      <strong>Second host</strong>
+      <label>Theme <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+      <label>Language <select id="locale"><option value="en">English</option><option value="vi">Tiếng Việt</option></select></label>
+      <label>Width <select id="width"><option value="">Full</option><option value="900px">900 px</option><option value="390px">390 px</option></select></label>
+      <label><input id="tokens" type="checkbox" /> Host colours</label>
+      <label><input id="refuse" type="checkbox" /> Refuse actions</label>
+      <label><input id="hide" type="checkbox" /> Hide frame</label>
+      <button id="move" type="button">Move a ticket</button>
+      <output id="said" aria-live="polite"></output>
+    </header>
+    <main><iframe id="frame" sandbox="allow-scripts" title="Factory"></iframe></main>
+    <script type="module" src="/host.js"></script>
+  </body>
+</html>

@@ -30,7 +30,7 @@ export function Field({
       </label>
       {children(id, hintId)}
       {hint && (
-        <div id={hintId} style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{hint}</div>
+        <div id={hintId} style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>{hint}</div>
       )}
     </div>
   );

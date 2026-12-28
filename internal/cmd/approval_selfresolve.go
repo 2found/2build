@@ -9,7 +9,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/2found/2build/internal/factory"
 	"github.com/2found/2build/internal/foreman"
+	"github.com/2found/2build/internal/git"
 	"github.com/2found/2build/internal/identity"
 	"github.com/2found/2build/internal/learnings"
 	"github.com/2found/2build/internal/ticket"
@@ -394,6 +396,11 @@ func selfResolveGate(st *ticket.Store, env identity.Env, rec foreman.Record, rub
 	if ticket.ReadDoc(st.IndexPath()).Get("approval.kind") == "spec" {
 		return exitGrant, nil, "a spec confirmation is the requester's decision; relay it, never self-resolve it"
 	}
+	// A gate the project declares in its factory files is asked under its own id
+	// (references/factory-gates.md), and only a person answers it.
+	if kind := ticket.ReadDoc(st.IndexPath()).Get("approval.kind"); isProjectGate(kind) {
+		return exitGrant, nil, fmt.Sprintf("%q is a gate this project declares for a person; relay it, never self-resolve it", kind)
+	}
 	if ticket.ReadDoc(st.IndexPath()).Get("approval.kind") == "project-plan" && !rec.Auto {
 		return exitGrant, nil, "project design review requires a human; explicit --auto delegates this checkpoint"
 	}
@@ -406,6 +413,30 @@ func selfResolveGate(st *ticket.Store, env identity.Env, rec foreman.Record, rub
 		return exitGrant, nil, why
 	}
 	return 0, filled, ""
+}
+
+// isProjectGate reports whether kind is the id of a gate this repository's
+// factory files add to the built-in ones. When those files cannot be read, any
+// kind bbs does not know itself counts as one.
+func isProjectGate(kind string) bool {
+	builtin, _ := factory.Load("")
+	if g, ok := builtin.GateFor(kind); ok && g.ID == kind {
+		return false
+	}
+	_, known := builtin.GateFor(kind)
+	// The floor reads the primary checkout; a ticket's worktree can hold a
+	// newer line. A gate in either one is the owner's.
+	primary, _ := git.PrimaryWorktreeIn("")
+	for _, dir := range []string{primary, gitOutIn("", "rev-parse", "--show-toplevel")} {
+		f, _ := factory.Load(dir)
+		if g, ok := f.GateFor(kind); ok && g.ID == kind {
+			return true
+		}
+		if f.Dir != "" && len(f.Floor().Stages) == 0 && !known {
+			return true
+		}
+	}
+	return false
 }
 
 // humanApprovedDesignCovers: this is a ticket plan, and an ancestor project's

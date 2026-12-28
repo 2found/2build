@@ -69,8 +69,8 @@ export function Analytics({ snapshot }: { snapshot: Snapshot }) {
               {analytics.outcome.map(o => (
                 <div key={o.outcome} className="flex items-baseline gap-2">
                   <span
-                    className="text-xs font-medium uppercase"
-                    style={{ color: 'var(--text-muted)', letterSpacing: 'var(--tracking-caption)' }}
+                    className="text-xs font-medium"
+                    style={{ color: 'var(--text-muted)' }}
                   >
                     {o.outcome}
                   </span>
@@ -102,7 +102,7 @@ export function Analytics({ snapshot }: { snapshot: Snapshot }) {
           <div className="overflow-x-auto mt-1" style={FRAME_STYLE}>
             <DenseRow columns="1fr 70px 90px 70px 70px" header>
               {(['Skill', 'Runs', 'Total time', 'Success', 'Error'] as const).map(h => (
-                <span key={h} className="px-3 py-1 text-xs font-medium uppercase" style={{ color: 'var(--text-muted)', letterSpacing: 'var(--tracking-caption)' }}>{h}</span>
+                <span key={h} className="px-3 py-1 text-xs font-medium" style={{ color: 'var(--text-muted)' }}>{h}</span>
               ))}
             </DenseRow>
             {analytics.per_skill.map(s => (

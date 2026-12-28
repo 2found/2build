@@ -18,6 +18,7 @@ import {
   serializeFilter,
   type FilterAction,
   type FilterState,
+  namesFilter,
 } from '../lib/filter';
 import { parseHash, replaceHashQuery } from '../lib/hash';
 
@@ -84,13 +85,13 @@ export function FilterProvider({
   useEffect(() => {
     const onHashChange = () => {
       const { query } = parseHash(window.location.hash);
-      if (!query) {
-        const serialized = serializeFilter(state);
-        if (serialized) replaceHashQuery(serialized);
+      // `?tab=` and `?focus=` alone say nothing about the filters: keep them.
+      if (!namesFilter(query)) {
+        replaceHashQuery(mergeFilterQuery(query, state));
         return;
       }
       const incoming = normalizeProjectState(
-        parseFilterQuery(query, activeProject ?? 'all'),
+        parseFilterQuery(query, state.project),
         projectSlugs,
       );
       const serialized = serializeFilter(state);
@@ -104,7 +105,7 @@ export function FilterProvider({
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, [state, activeProject, projectSlugs, dispatch]);
+  }, [state, projectSlugs, dispatch]);
   return (
     <FilterContext.Provider value={{ state, dispatch }}>
       {children}

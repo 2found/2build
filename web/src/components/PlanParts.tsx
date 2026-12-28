@@ -11,12 +11,12 @@ import { gateProps, useControlPlane, useMutation } from '../contexts/ControlCont
 import { decideTicket, recordActual } from '../lib/api';
 import { ticketHref } from '../lib/plan';
 
-export const frame: CSSProperties = { border: '1px solid var(--border-hairline)', borderRadius: 'var(--radius-md)', overflow: 'hidden', backgroundColor: 'var(--surface-bg)' };
+export const frame: CSSProperties = { border: '1px solid var(--border-hairline)', borderRadius: 'var(--radius-md)', overflow: 'auto', backgroundColor: 'var(--surface-bg)' };
 export const mono: CSSProperties = { fontFamily: 'var(--font-mono)', fontSize: 12 };
 export const muted: CSSProperties = { color: 'var(--text-muted)' };
 export const sec: CSSProperties = { color: 'var(--text-secondary)' };
-export const HC = 'px-3 py-1 text-xs font-medium uppercase flex items-center';
-export const HS: CSSProperties = { color: 'var(--text-muted)', letterSpacing: 'var(--tracking-caption)' };
+export const HC = 'px-3 py-1 text-xs font-medium flex items-center';
+export const HS: CSSProperties = { color: 'var(--text-muted)' };
 
 export function Id({ id }: { id: string }) {
   return (
@@ -29,7 +29,7 @@ export function Id({ id }: { id: string }) {
 export function Bar({ done, total, label }: { done: number; total: number; label?: string }) {
   const pct = total ? Math.round((100 * done) / total) : 0;
   return (
-    <div className="flex items-center gap-2" role="meter" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={label}>
+    <div className="flex items-center gap-2" role="meter" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={label ?? 'progress'}>
       <div style={{ flex: 1, height: 4, borderRadius: 'var(--radius-pill)', background: 'var(--surface-sunken)' }}>
         <div style={{ width: `${pct}%`, height: 4, borderRadius: 'var(--radius-pill)', background: 'var(--status-completed-text)' }} />
       </div>
@@ -43,7 +43,7 @@ export function Facet({ label, value, options, onChange }: {
 }) {
   return (
     <label className="text-xs flex items-center gap-1" style={sec}>
-      <span className="uppercase" style={{ letterSpacing: 'var(--tracking-caption)', ...muted }}>{label}</span>
+      <span style={{ ...muted }}>{label}</span>
       <select value={value} onChange={e => onChange(e.target.value)} style={{ ...inputStyle, minHeight: 24, padding: '2px 6px', width: 'auto', fontSize: 12, maxWidth: 220 }}>
         <option value="">any</option>
         {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}

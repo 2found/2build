@@ -1,4 +1,4 @@
-# 2build's agent-browser
+# 2factory's agent-browser
 
 The `browse` skill drives the current Chrome for Testing with
 [agent-browser](https://github.com/vercel-labs/agent-browser) (Vercel,
@@ -42,7 +42,7 @@ replaced, so a changed patch needs a higher `revision` in `agent-browser.json`.
 2. Commit and push `browser/`.
 3. `node browser/build.mjs --publish` makes the GitHub release, downloads every
    file again to compare it, and writes the pin into the browse skill.
-4. Commit the pin and release 2build. `node browser/build.mjs --check` fails while
+4. Commit the pin and release 2factory. `node browser/build.mjs --check` fails while
    the pin and the patch do not belong together.
 5. Soot: copy `.claude/skills/browse/agent-browser.json` to the Forge adapter
    (`plugins/browser-use/adapter/agent-browser.json`), then publish its browser.
