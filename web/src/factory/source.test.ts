@@ -3,10 +3,11 @@
 import { describe, expect, it } from 'vitest';
 
 const files = import.meta.glob(['./*.{ts,tsx}', '!./*.test.{ts,tsx}', '!./testing.tsx'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-/* Vitest hands CSS over empty, so the stylesheet is read from disk */
+/* Vitest hands CSS over empty, so the stylesheets are read from disk */
 // @ts-expect-error the web package has no Node types
 const { readFileSync } = await import('node:fs');
-files['./factory.css'] = readFileSync('src/factory/factory.css', 'utf8');
+for (const name of ['factory.css', 'scene.css']) files[`./${name}`] = readFileSync(`src/factory/${name}`, 'utf8');
+const sprites: string = readFileSync('src/factory/sprites/sprites.css', 'utf8');
 
 const BANNED: [string, RegExp][] = [
   ['network', /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon/],
@@ -26,6 +27,13 @@ describe('source', () => {
 
   it.each(BANNED)('uses no %s', (_, pattern) => {
     expect(Object.entries(files).filter(([, text]) => pattern.test(text)).map(([name]) => name)).toEqual([]);
+  });
+
+  /* the only place that names a picture: always a file beside it, never an address or data: */
+  it('takes pictures from beside the sprite sheet only', () => {
+    const urls = [...sprites.matchAll(/url\(([^)]*)\)/g)].map(m => m[1]);
+    expect(urls.length).toBeGreaterThan(5);
+    for (const url of urls) expect(url).toMatch(/^['"]?(\.\/)?[a-z-]+\.webp['"]?$/);
   });
 
   it('keeps every file under 800 lines', () => {

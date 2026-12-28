@@ -15,8 +15,8 @@ what you are about to do before doing it.
 | `docs/BACKLOG.md` with an unticked item | `builder` on the first unticked one, as its own ticket |
 | every item ticked | nothing to build: name `/bbs:release`, and `market` for the next audience |
 
-A project with none of these files is not on this path: SKILL.md init step 3
-decides.
+A project with none of these files is not on this path: [init](references/init.md)
+step 3 decides.
 
 - Text after the command wins over the table. Before a service exists, text
   that reports reactions goes to `market` § results, and text that asks for a

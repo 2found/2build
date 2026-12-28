@@ -19,6 +19,8 @@ SCRIPT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 WF_DIR="$SCRIPT_DIR/.claude/skills/autopilot/workflows"
 BBS_AUTOPILOT="$SCRIPT_DIR/bbs"
 AUTOPILOT_SKILL="$SCRIPT_DIR/.claude/skills/autopilot/SKILL.md"
+AUTOPILOT_INIT="$SCRIPT_DIR/.claude/skills/autopilot/references/init.md"
+AUTOPILOT_GATES="$SCRIPT_DIR/.claude/skills/autopilot/references/gates.md"
 [ -x "$BBS_AUTOPILOT" ] || { echo "FAIL: $BBS_AUTOPILOT not executable" >&2; exit 1; }
 
 PASS=0
@@ -64,8 +66,8 @@ check_workflow market 'MARKET_READY | MARKET_LIVE | MARKET_DECIDED'
 # routes here, the human is asked once about the product, nothing that costs
 # money is created, and the one commit autopilot makes is bounded.
 N="$WF_DIR/new.md"
-if grep -q 'checkout holds no project' "$AUTOPILOT_SKILL" \
-   && grep -q 'never routes there on its own' "$AUTOPILOT_SKILL" \
+if grep -q 'checkout holds no project' "$AUTOPILOT_INIT" \
+   && grep -q 'there on its own' "$AUTOPILOT_INIT" \
    && grep -q '^| `docs/REQUIREMENT.md` with requirement IDs | idea |' "$N"; then
   ok "new-routes-from-empty-checkout"
 else
@@ -120,7 +122,7 @@ else
   fail "market-publishes-only-on-a-yes-and-judges-by-the-rule"
 fi
 
-if grep -q 'references/next-step.md' "$AUTOPILOT_SKILL" \
+if grep -q 'references/next-step.md' "$AUTOPILOT_INIT" \
    && grep -q '| `market`' "$NEXT_STEP" \
    && grep -q 'docs/BACKLOG.md` with an unticked item | `builder`' "$NEXT_STEP"; then
   ok "bare-autopilot-does-the-next-step"
@@ -160,7 +162,7 @@ fi
 # ── review execution boundary + persisted QA verdict ────────────────
 
 if grep -q 'gate is ever dispatched to a child, a second session, or an external process' "$AUTOPILOT_SKILL" \
-   && grep -q 'making it a child creates nested delegation' "$AUTOPILOT_SKILL"; then
+   && grep -q 'creates nested delegation' "$AUTOPILOT_GATES"; then
   ok "review-pr-stays-in-current-session"
 else
   fail "review-pr-stays-in-current-session"

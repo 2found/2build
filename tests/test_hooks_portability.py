@@ -104,11 +104,12 @@ class Hooks(unittest.TestCase):
         # The whole point of the compiled seam: the manifest command must be a
         # bare `bbs hooks <name>` — no $VARS, conditionals, or quoting that a
         # non-POSIX shell could misread.
-        self.assertEqual(set(self.hooks), {"PreToolUse", "PostToolUse", "SessionStart", "Stop"})
+        self.assertEqual(set(self.hooks), {"PreToolUse", "PostToolUse", "SessionStart", "SubagentStart", "Stop"})
         commands = {
             "PreToolUse": "bbs hooks pre-tool-gate",
             "PostToolUse": "bbs hooks session-writer",
             "SessionStart": "bbs hooks session-writer",
+            "SubagentStart": "bbs hooks session-writer",
             "Stop": "bbs hooks worker-report-gate",
         }
         for event, want in commands.items():
@@ -218,6 +219,17 @@ class Hooks(unittest.TestCase):
                     "session_id": f"s-{agent}", "agent": agent, "cwd": str(self.repo)})
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertTrue((self.state / "sessions" / f"{prefix}-s-{agent}.yaml").exists())
+
+    def test_rules_reach_a_session_and_a_subagent(self):
+        rules = subprocess.run([str(self.bbs), "hooks", "session-rules"], env=self.env,
+                               capture_output=True, text=True, timeout=15).stdout.strip()
+        self.assertIn("bbs check --run", rules)
+        for event in ("SessionStart", "SubagentStart"):
+            result = self.run_hook(event, payload={
+                "session_id": "s-rules", "hook_event_name": event, "cwd": str(self.repo)})
+            self.assertEqual((result.returncode, result.stderr), (0, ""))
+            self.assertEqual(json.loads(result.stdout), {"hookSpecificOutput": {
+                "hookEventName": event, "additionalContext": rules}})
 
     def test_session_id_rejects_traversal(self):
         for sid in ("../outside", "a/b", ".."):

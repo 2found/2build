@@ -4,6 +4,7 @@
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 AUTOPILOT="$ROOT/.claude/skills/autopilot/SKILL.md"
+INIT="$ROOT/.claude/skills/autopilot/references/init.md"
 BUILDER="$ROOT/.claude/skills/autopilot/workflows/builder.md"
 TEAM_DIR="$ROOT/.claude/skills/team"
 
@@ -32,8 +33,8 @@ else
   fail "team-owns-worktree-lifecycle"
 fi
 
-if grep -q 'A parent a team lead owns' "$AUTOPILOT" \
-   && grep -q 'never dispatch or merge its' "$AUTOPILOT" \
+if grep -q 'A parent a team lead owns' "$INIT" \
+   && grep -q 'never dispatch or merge its' "$INIT" \
    && grep -q 'Never stop, block, defer or ask the user to switch to `team`' "$AUTOPILOT"; then
   ok "team-parent-returns-to-lead-else-autopilot-runs-it"
 else

@@ -7,6 +7,8 @@ const TARGET = 'http://127.0.0.1:4310';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   base: './',
+  /* the floor's pictures stay files: a sandboxed page may refuse data: addresses */
+  build: { assetsInlineLimit: 0 },
   /* a dashboard on its usual port answers the dev server */
   server: {
     proxy: {

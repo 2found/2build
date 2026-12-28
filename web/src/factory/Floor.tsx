@@ -1,6 +1,6 @@
 /* The floor: what needs you, who is on shift, and the factory cut open from the side. */
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Roof, Sign } from './art';
+import { Sign, Sprite } from './art';
 import { Base } from './Base';
 import { useFx } from './context';
 import { Crew } from './Crew';
@@ -11,7 +11,7 @@ import { Packages } from './Packages';
 import { Room } from './Room';
 import { workerState } from './state';
 
-const BASE_H = 138;
+const BASE_H = 138, PLINTH = 24;
 
 interface Props { width: number; height: number; rove: string; setRove: (key: string) => void }
 
@@ -37,21 +37,22 @@ function Building({ width, height, rove, setRove }: Props) {
 
   const plan = layout(snapshot.factory.stages, snapshot.factory.gates, Math.max(w, 280), height);
   const awake = live && snapshot.workers.some(x => workerState(x, now) === 'acting');
-  const half = plan.roofH - 6;
+  const half = narrow ? 40 : 60, tooth = w / Math.max(3, Math.round(w / 118));      // the roof, and one saw tooth of it
   const rooms = plan.cells.map(c => (c.type === 'room' ? c.stage.id : `gate:${c.gate.id}`));
   const current = rooms.includes(rove) ? rove : rooms[0];
   const gated = new Set(plan.cells.filter(c => c.type === 'gate').map(c => c.stage.id));
 
   return (
-    <div ref={box} className={`fx-building${awake ? ' is-awake' : ''}`} style={{ height: narrow ? plan.bottom + baseH : plan.bottom + Math.max(BASE_H, baseH + 2) }}>
+    <div ref={box} className={`fx-building${awake ? ' is-awake' : ''}`} style={{ height: plan.bottom + (narrow ? baseH : Math.max(BASE_H, baseH + 2)) + PLINTH }}>
       {w > 0 && <>
-        <div className="fx-chimney" style={{ right: Math.max(26, w * .07), height: half }} aria-hidden="true">{awake && <><i /><i /><i /></>}</div>
-        <div className="fx-roofbox" aria-hidden="true"><Roof width={w} height={half} /></div>
-        <div className="fx-signbox"><Sign height={narrow ? 26 : 36} /><span>{t.l(snapshot.factory.name)}</span></div>
-        <div className="fx-shell" style={{ top: plan.roofH - 8, bottom: 0 }} aria-hidden="true" />
+        <div className="fx-chimney" style={{ right: w * .075 }} aria-hidden="true"><Sprite name="chimney" />{awake && <><i /><i /><i /></>}</div>
+        <div className="fx-shell" style={{ top: half - 6 }} aria-hidden="true" />
+        <div className="fx-roof fx-s-roof" style={{ height: half, backgroundSize: `${tooth}px 100%` }} aria-hidden="true" />
+        {awake && <div className="fx-roof is-on fx-s-roof-on" style={{ height: half, backgroundSize: `${tooth}px 100%` }} aria-hidden="true" />}
+        <div className="fx-signbox" style={{ top: half - 6 }}><span className="fx-roofsign"><Sign /></span><span className="fx-name">{t.l(snapshot.factory.name)}</span></div>
         {[...Array(plan.rows - 1).keys()].map(i => (
-          <div key={i} className="fx-return" style={{ top: plan.roofH + (i + 1) * plan.H + i * plan.slab, height: plan.slab }} aria-hidden="true">
-            {[0, 1, 2].map(n => <svg key={n} viewBox="0 0 20 14"><path d="M8 2L2 7l6 5M18 2l-6 5 6 5" /></svg>)}
+          <div key={i} className="fx-return fx-s-belt" style={{ top: plan.roofH + (i + 1) * plan.H + i * plan.slab + 1, height: plan.slab - 2 }} aria-hidden="true">
+            {(narrow ? [0, 1] : [0, 1, 2]).map(n => <svg key={n} viewBox="0 0 26 14"><path d="M10 2L4 7l6 5M21 2l-6 5 6 5" /></svg>)}
           </div>
         ))}
         <ol className="fx-rooms" aria-label={t('floor')}>
@@ -61,6 +62,7 @@ function Building({ width, height, rove, setRove }: Props) {
         </ol>
         <Packages plan={plan} width={width} />
       </>}
+      <div className="fx-plinth fx-s-plinth" aria-hidden="true" />
       <div ref={base} className={`fx-base${snapshot.upkeep ? '' : ' no-up'}${!narrow && w < 680 ? ' is-slim' : ''}`} style={{ top: plan.bottom - (narrow ? 0 : 6) }}><Base /></div>
     </div>
   );
@@ -71,7 +73,10 @@ export function Floor(props: Props) {
   return (
     <div className="fx-main">
       <div className="fx-sky" aria-hidden="true">
-        <svg viewBox="0 0 1200 160" preserveAspectRatio="xMidYMax slice"><path d="M0 160V112h60V84h34v28h70V70h16V40h8v30h16v42h90V94l40-18v18l40-18v18l40-18v36h120v-26h44v26h70V88h20V52h10v36h20v24h90l60-22 60 22h110V80h40v32h72v48z" /></svg>
+        <svg viewBox="0 0 1200 190" preserveAspectRatio="xMidYMax slice">
+          <path className="fx-far" d="M0 190V120c80-30 150-34 240-6s150 10 250-18 190-22 280 6 160 22 240-6 130-20 190-8v102z" />
+          <path className="fx-near" d="M0 190v-46h60v-20h34v20h60V96h12V62h9v34h14v44h90v-30l40-16v16l40-16v16l40-16v46h120v-24h44v24h60v-46h18V72h10v30h18v24h90l60-20 60 20h110v-40h40v28h72v66z" />
+        </svg>
       </div>
       <div className="fx-side"><Needs width={width} />{width >= 1000 && <Crew />}</div>
       <div className="fx-scene"><Building {...props} /></div>

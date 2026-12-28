@@ -4,8 +4,8 @@ import { Icon } from './art';
 import { Age, joined, Oops, queuedWords, useFx, workerName, workerWords, type Target } from './context';
 import { Doing } from './Crew';
 import { StateTag, WorkerLine } from './ListView';
-import { Robot } from './Robot';
 import { byTicketState, type Need, type Ticket, type Worker } from './state';
+import { Worker as Figure } from './Worker';
 
 interface Shown { title: string; sub: ReactNode; body: ReactNode; foot?: ReactNode }
 
@@ -89,12 +89,12 @@ function NeedBox({ need }: { need: Need }) {
   );
 }
 
-function WorkerBox({ w, role }: { w: Worker; role?: string }) {
+function WorkerBox({ w }: { w: Worker }) {
   const { t, now } = useFx();
   const words = workerWords(w, now, t);
   return (
     <div className={`fx-pw is-${words.state}`}>
-      <span><Robot role={w.role ?? role} state={words.state} kind={w.activity?.kind} /></span>
+      <span><Figure seed={w.id} state={words.state} kind={w.activity?.kind} /></span>
       <div>
         <strong>{words.state === 'stuck' && w.activity ? t(`a_${w.activity.kind}` as 'a_edit') : words.long}</strong>
         <small>{w.activity ? <>{t('lastSeen')}: <Age since={w.activity.at} wrap={age => t('ago', { t: age })} /></> : t('unknownWhy')}</small>
@@ -140,7 +140,7 @@ function TicketBody({ ticket, need }: { ticket: Ticket; need?: Need }) {
     {need?.kind !== 'stuck' && w?.stuck?.why && (
       <div className="fx-pneed is-stuck"><Icon name="stuck" size={18} /><div><strong>{t('k_stuck')}</strong><small>{t.l(w.stuck.why)}</small></div></div>
     )}
-    {w && <WorkerBox w={w} role={stages[at]?.role} />}
+    {w && <WorkerBox w={w} />}
     <h3>{t('path')}</h3>
     <ol className="fx-way">
       {stages.map((s, i) => (

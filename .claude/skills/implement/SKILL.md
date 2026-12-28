@@ -27,8 +27,7 @@ guardrails.
   and `## Deviations`.
 - File size ([budget](../references/file-size.md)): put a new responsibility
   in a new file; never grow a file past the budget, or at all once it is
-  past it, unless the plan accepted it. Read a file over ~400 lines by range
-  (`rg -n`, then offset/limit), never whole.
+  past it, unless the plan accepted it.
 - Reuse before writing: before creating any util, helper, or component, check
   the reuse notes in the plan's **Approach**, then grep shared/lib/util dirs and the
   nearest similar feature. A new shared util or abstraction is a plan
@@ -74,9 +73,14 @@ guardrails.
   a test to obtain green. It owns affected-case selection through
   `semantic-decision`; retain mandatory repo checks and regression reproducers.
   Whole-suite `audit` and `optimize` are not routine implement steps.
-- Verify with the narrowest meaningful command (tests, typecheck, lint,
-  build, or browser check; suites through
-  [`bbs check`](../references/preamble.md#long-commands)) and summarize changed files, verification, and
+- Verify in two steps. While you edit, run only the tests that cover what you
+  changed, directly. When the whole change is written, run the typecheck, lint
+  and full test suite once, in one
+  [`bbs check`](../references/preamble.md#long-commands) call; after a failure,
+  fix it with the failing test alone, then run that call again. A caller that
+  keeps the full suite for later (any autopilot ticket, a Team ticket) gets
+  the typecheck, lint and tests of the touched code instead: name the suite as
+  not run. Then summarize changed files, verification, and
   remaining risk. In the handoff, identify the tested code state (including
   uncommitted changes), commands, environment/prerequisites, selected lanes
   and results so QA can assess freshness and reuse valid automated evidence.

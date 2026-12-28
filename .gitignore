@@ -26,6 +26,9 @@ __pycache__
 web/node_modules/
 web/dist/
 web/dist-frame/
+# Renders waiting to be packed (web/art/build.sh)
+web/art/.raw/
+web/art/__pycache__/
 web/data.js
 web/public/data.js
 web/*.tsbuildinfo

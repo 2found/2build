@@ -20,7 +20,7 @@ Re-read ticket state, checkpoint, and git status; choose the **first** match:
 A parent a team lead owns (its `assignee` names a team) is not a builder
 mode: stop with `BLOCKED` and hand it back to that lead. Any other
 `manifest.md` is build/implement mode — its rows are ordered milestones of
-this one ticket (SKILL.md init step 3). If no mode matches and there is no
+this one ticket ([init](references/init.md) step 3). If no mode matches and there is no
 ticket/requirement, stop with `NEEDS_CONTEXT`.
 ## run
 > produces: verdict:builder + qa:checked
@@ -41,7 +41,8 @@ ticket/requirement, stop with `NEEDS_CONTEXT`.
 3. **build / implement / child modes:** run `implement` against the
    requirement, plan, and (child mode) only the child scope — normally in a
    `flash`-tier subagent, an `M`/`L` plan one milestone per dispatch, independent ones in pairs
-   (SKILL.md § Subagent steps). `implement`
+   (SKILL.md § Subagent steps). The full suite is not part of a milestone:
+   it runs once, in step 5. `implement`
    leaves its output uncommitted, and so does this workflow: gates bind the
    tree's content, and committing belongs to the human or the lead.
 4. **Not child mode** — a Team ticket leaves steps 4–5 to its phase and

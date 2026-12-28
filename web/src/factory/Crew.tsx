@@ -1,7 +1,7 @@
-/* "On shift": the text form of the robots. */
-import { Icon } from './art';
+/* "On shift": the workers in words, each with its face. */
 import { Age, joined, useFx, workerName, workerWords } from './context';
 import { WORKER_ORDER, workerState, type Worker } from './state';
+import { WorkerFace } from './Worker';
 
 /** state and age of one worker, in words */
 export function Doing({ w }: { w: Worker }) {
@@ -30,7 +30,7 @@ export function Crew() {
             <li key={w.id}>
               <button type="button" data-worker={w.id} className={`is-${words.state}`} title={joined(ticket && w.group, workerName(w, ticket, t))}
                 onClick={e => open(ticket ? { ticket: ticket.id } : { worker: w.id }, e.currentTarget)}>
-                <span className="fx-act-ic"><Icon name={words.icon} /></span>
+                <span className="fx-face"><WorkerFace seed={w.id} state={words.state} /></span>
                 <span className="fx-need-t">
                   <strong>{workerName(w, ticket, t)}</strong>
                   <small><Doing w={w} /></small>

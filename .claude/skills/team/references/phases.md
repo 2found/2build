@@ -151,7 +151,8 @@ A phase that does not compose — tickets against each other or against a
 base that moved since they started — is laid out in the phase worktree with
 markers; resolve it there and integrate again
 ([git flow](../references/git-flow.md) steps 5–6 own the rules). The
-resolution needs no review of its own: it is part of the phase diff §4
+subagent that resolved a conflict also takes a repeat of it (Claude Code:
+`SendMessage`). The resolution needs no review of its own: it is part of the phase diff §4
 reviews.
 
 ### 3. Land

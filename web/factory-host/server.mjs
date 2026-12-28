@@ -16,7 +16,7 @@ const folder = `${ORIGIN}/frame/`;
 
 export const CSP = `sandbox allow-scripts; default-src ${folder}; img-src ${folder} data: blob:; media-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self' tauri: http://tauri.localhost`;
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp' };
 /* the host page is not sandboxed: it needs the unit's fixtures, compiled as it asks */
 const PAGE = { '/': 'index.html', '/host.js': 'host.js', '/host.css': 'host.css' };
 const SOURCE = { '/fixtures.js': 'fixtures.ts', '/contract': 'contract.ts' };

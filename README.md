@@ -1,10 +1,11 @@
-# 2factory
+<h1><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/2factory-wordmark-dark.svg">
+  <img src="assets/2factory-wordmark.svg" alt="2factory" width="272" height="60">
+</picture></h1>
 
 English | [Tiếng Việt](README.vi.md) | [中文](README.zh.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-![The 2factory floor with made-up tickets: each stage is a room, each running session a robot, and a list shows what needs you.](docs/assets/2factory-floor.png)
-
-<img src="assets/2build-mascot-transparent.png" alt="2factory mascot: an orange builder with a hardhat and a checked building block." width="128" height="128" align="right">
+![The 2factory floor with made-up tickets: each stage is a room, each running session a ball of fur at work, and a list shows what needs you.](docs/assets/2factory-floor.png)
 
 **Your coding agent can write the code. 2factory has it finish the job.**
 
@@ -95,7 +96,7 @@ Useful options: `--stop-after=plan` stops once the plan is ready. `--auto` asks 
 bbs dashboard
 ```
 
-The first page is a factory floor. Each stage of the workflow is a room, each running agent session a robot, each ticket a package. What needs you comes first, and the box above takes your next request. When the project's folder is busy the request waits its turn and says why. Nothing moves unless the saved state says so, and what `bbs` does not know is shown as unknown.
+The first page is a factory floor. Each stage of the workflow is a room, each running agent session a ball of fur at work, each ticket a package. What needs you comes first, and the box above takes your next request. When the project's folder is busy the request waits its turn and says why. Nothing moves unless the saved state says so, and what `bbs` does not know is shown as unknown.
 
 - **Your own stages.** Describe roles, stages and the places where a person is asked in `.babysit/factory/`, then run `bbs factory check`. These files change what the floor draws. They do not change what the agent does.
 - **Flow.** `bbs factory flow` compares the last 7 days with the 7 before: changes landed on the base branch, time from first commit to landed, and share of repairs.

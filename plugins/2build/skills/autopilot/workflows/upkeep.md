@@ -7,7 +7,7 @@ needs-state:
 ---
 # upkeep
 One round, one fix, one ticket. This file is the requirement: no `plan.md`, no
-design and no approval (SKILL.md init step 4 and § Design approval do not
+design and no approval (init step 4 and SKILL.md § Design approval do not
 apply), and nothing waits on a person.
 
 The ticket carries the label `upkeep` (`bbs ticket label add upkeep`); the

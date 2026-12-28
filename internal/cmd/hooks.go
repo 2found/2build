@@ -46,6 +46,10 @@ func newHooksCmd() *cobra.Command {
 			if args[0] == "pre-push" {
 				os.Exit(runPrePushHook(".", os.Stdin, os.Stderr))
 			}
+			if args[0] == "session-rules" {
+				fmt.Print(sessionRules)
+				return nil
+			}
 			payload := hookPayload(args[1:])
 			switch args[0] {
 			case "-h", "--help", "help":
@@ -54,6 +58,7 @@ func newHooksCmd() *cobra.Command {
 			case "pre-tool-gate":
 				runPreToolGate(payload, os.Stdout, os.Stderr)
 			case "session-writer":
+				injectSessionRules(payload, os.Stdout)
 				runSessionWriter(payload)
 			case "worker-report-gate":
 				runWorkerReportGate(payload, os.Stdout)
@@ -74,7 +79,9 @@ func hooksUsage() {
                   native deny decision, or nothing when it has no objection
   session-writer  session tracker — refreshes
                   ~/.babysit/sessions/<agent>-<id>.yaml and records what the
-                  session is doing (a kind and a time), always exits 0
+                  session is doing (a kind and a time), always exits 0; at a
+                  session or subagent start it also returns the working rules
+  session-rules   print those working rules
   worker-report-gate  Stop check — reminds an Orca worker once per stop to
                   report its open Dispatch; never sends a report itself
   pre-commit      git pre-commit check — lints staged workflow files and

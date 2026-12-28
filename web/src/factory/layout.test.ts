@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fixture, SCENARIOS } from './fixtures';
-import { crewPlan, layout, packages, waitingAt, type GateCell, type RoomCell } from './layout';
+import { crewPlan, layout, packages, posts, waitingAt, type GateCell, type RoomCell } from './layout';
 import { facts, type Gate, type Stage } from './state';
 
 const stages = (n: number): Stage[] => {
@@ -81,6 +81,21 @@ describe('two gates after one stage', () => {
     const at = (id: string) => packs.find(p => p.ticket.id === id)!.x;
     expect(at(a.id)).toBeGreaterThanOrEqual(cell('push-go').x);
     expect(at(b.id)).toBeLessThan(cell('push-go').x);
+  });
+});
+
+describe('a lone worker', () => {
+  it.each(WIDTHS)('stands right of its machine with its package beside its legs, %i wide', (width, height) => {
+    const snap = fixture('busy'), l = layout(snap.factory.stages, snap.factory.gates, width, height), f = facts(snap);
+    const { packs } = packages(l, f, width);
+    for (const c of l.cells) {
+      const crew = c.type === 'room' ? f.rooms.get(c.stage.id)!.workers : [];
+      if (c.type !== 'room' || crew.length !== 1) continue;
+      const plan = crewPlan(c, 1, 0), [at] = posts(c, plan), middle = at.x + at.slot / 2;
+      expect(middle, c.stage.id).toBeGreaterThan(c.w / 2);
+      const pack = packs.find(p => p.ticket.id === crew[0].ticket);
+      if (pack && f.ticket.get(pack.ticket.id)!.state !== 'gate') expect(pack.x + pack.w, c.stage.id).toBeLessThanOrEqual(c.x + middle - 16 * plan.s);
+    }
   });
 });
 

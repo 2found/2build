@@ -129,7 +129,7 @@ export function Layout({
         <div className="shell">
           <div ref={head} className="shell-head">
             <header className="tb">
-              <a className="tb-mark" href={link('#/')} aria-label="2factory, home"><Sign height={24} /></a>
+              <a className="tb-mark" href={link('#/')} aria-label="2factory, home"><Sign height={22} /></a>
               {snapshot && <ProjectSwitcher snapshot={snapshot} />}
               <nav className="tb-nav" aria-label="Main">{links(16)}</nav>
               <div className="tb-tools">

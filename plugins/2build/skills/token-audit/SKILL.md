@@ -31,7 +31,7 @@ python3 <skill-dir>/scripts/token_audit.py usage --days 14 [--project <slug-subs
 python3 <skill-dir>/scripts/token_audit.py context --repo <repo> --days 30
 ```
 
-- `usage`: weighted tokens (input-token equivalents; see the script header)
+- `usage`: tokens weighted by list price (model and component; see the script header)
   split by main thread vs subagents, token component (input, cache write
   5m/1h, cache read, output), active skill, model@effort (Claude Code; an
   effort no skill asked for is drift), subagent label, tool-result

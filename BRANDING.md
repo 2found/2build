@@ -28,6 +28,25 @@ product is defined by the engineering work and its verified outcomes.
 
 Write `2factory` in lowercase. No separate product domain or persona is defined.
 
+## The logo
+
+An arched shed with two roof teeth cut out of it; what is left standing is a 2.
+The owner chose it on 2026-12-29.
+
+| File | Use |
+| --- | --- |
+| [`2factory-icon.svg`](assets/2factory-icon.svg) | Browser tab, app icon, avatar |
+| [`2factory-wordmark.svg`](assets/2factory-wordmark.svg) | The word on a light page |
+| [`2factory-wordmark-dark.svg`](assets/2factory-wordmark-dark.svg) | The word on a dark page |
+
+- One shape in one colour. No outline, gradient, second colour or tilt.
+- The lamp colour `#ffd27a` belongs to the icon and to the lit sign on the
+  factory's roof. Elsewhere the word is ink or paper: beside the amber that
+  means "this needs you" it would read as a signal.
+- The dashboard draws the word from one path, `Sign` in
+  `web/src/factory/art.tsx`. The word is a picture of the name, so its text
+  alternative is "2factory".
+
 ## The previous name, 2build
 
 The product was called **2build**. The GitHub repository has not been renamed

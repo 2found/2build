@@ -63,6 +63,22 @@ expect "--help lookup counted" 1 "$(jq .friction.help_lookups <<<"$U")"
 expect "errored call keyed by command" '["bash:bbs ticket get",1]' "$(jq -c '.friction.errored_calls[0]' <<<"$U")"
 expect "no message text in usage output" 0 "$(grep -c "$SECRET" <<<"$U")"
 
+# --- prices: each model's own input price and cache-read share, in Opus 5.6 input
+# tokens. A dated or [1m] id is the same model; Haiku 5.5 costs more past 100k.
+priced() { # $1=model $2=input $3=cache read $4=output -> weighted total
+  local home="$TMP/priced"; rm -rf "$home"; mkdir -p "$home/.claude/projects/-p"
+  echo '{"type":"assistant","timestamp":"'"$TODAY"'","message":{"id":"p1","model":"'"$1"'","usage":{"input_tokens":'"$2"',"cache_read_input_tokens":'"$3"',"output_tokens":'"$4"'},"content":[]}}' \
+    > "$home/.claude/projects/-p/s.jsonl"
+  HOME="$home" python3 "$SCRIPT" usage --days 2 --harness claude --json | jq .weighted_total
+}
+expect "opus 5.6 cache read is 0.05" 1500 "$(priced claude-opus-5-6 0 10000 200)"
+expect "sonnet 5.6 costs half of opus 5.6" 750 "$(priced claude-sonnet-5-6 0 10000 200)"
+expect "fable 5.2 cache read is 0.025 of twice the price" 500 "$(priced 'claude-fable-5-2[1m]' 0 10000 0)"
+expect "older model keeps 0.1" 2500 "$(priced claude-sonnet-4-5-20250929 1000 23333 0)"
+expect "haiku 5.5 short prompt" 25 "$(priced claude-haiku-5-5 1000 0 0)"
+expect "haiku 5.5 long prompt" 25000 "$(priced claude-haiku-5-5 200000 0 0)"
+expect "unknown model counts as opus input, read 0.1" 1100 "$(priced claude-opus-9 100 10000 0)"
+
 # --- context: listing, manual-only, override, stale root, memory limits
 REPO="$TMP/repo"; mkdir -p "$REPO/.claude/skills/ops" "$REPO/.claude/skills/dev" "$HOME/.claude/skills/stale-copy"
 printf -- '---\nname: ops\ndescription: Operate things.\ndisable-model-invocation: true\n---\n' > "$REPO/.claude/skills/ops/SKILL.md"

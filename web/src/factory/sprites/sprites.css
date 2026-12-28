@@ -1,0 +1,62 @@
+/* written by web/art/pack.py */
+.fx-s-m-ship,.fx-s-m-build,.fx-s-m-inspect,.fx-s-m-brief,.fx-s-m-test,.fx-s-m-design,.fx-s-m-join,.fx-s-m-generic,.fx-s-m-plan,.fx-s-m-test-on,.fx-s-m-build-arm,.fx-s-m-generic-on,.fx-s-m-inspect-on,.fx-s-m-build-on,.fx-s-m-join-on,.fx-s-m-ship-on,.fx-s-m-plan-on,.fx-s-m-brief-on{background-image:url(machines.webp)}
+.fx-s-m-ship{left:2.93%;top:0%;width:81.685%;height:100%;background-size:246.637% 454.848%;background-position:0% 0%}
+.fx-s-m-build{left:0.446%;top:0%;width:99.107%;height:99.169%;background-size:165.165% 458.659%;background-position:0% 28.271%}
+.fx-s-m-inspect{left:5.714%;top:0%;width:92.619%;height:98.892%;background-size:282.776% 459.944%;background-position:93.952% 28.249%}
+.fx-s-m-brief{left:1.325%;top:0.277%;width:98.013%;height:98.338%;background-size:371.622% 462.535%;background-position:0% 56.177%}
+.fx-s-m-test{left:12.619%;top:2.216%;width:83.571%;height:95.014%;background-size:313.39% 478.717%;background-position:39.786% 55.658%}
+.fx-s-m-design{left:3.974%;top:4.986%;width:94.371%;height:93.906%;background-size:385.965% 484.366%;background-position:79.877% 55.487%}
+.fx-s-m-join{left:6.667%;top:4.986%;width:86.667%;height:93.352%;background-size:302.198% 487.24%;background-position:0% 82.759%}
+.fx-s-m-generic{left:15.238%;top:10.526%;width:79.524%;height:87.812%;background-size:329.341% 517.981%;background-position:47.781% 81.509%}
+.fx-s-m-plan{left:2.98%;top:11.357%;width:91.06%;height:87.812%;background-size:400% 517.981%;background-position:85.091% 81.509%}
+.fx-s-m-test-on{left:56.19%;top:9.141%;width:36.905%;height:61.773%;background-size:709.677% 736.323%;background-position:0% 100%}
+.fx-s-m-build-arm{left:18.378%;top:1.554%;width:52.432%;height:92.746%;background-size:1134.021% 917.318%;background-position:15.653% 96.992%}
+.fx-s-m-generic-on{left:25.714%;top:39.058%;width:38.571%;height:24.654%;background-size:679.012% 1844.944%;background-position:27.292% 91.372%}
+.fx-s-m-inspect-on{left:75.476%;top:22.438%;width:19.048%;height:16.066%;background-size:1375% 2831.034%;background-position:41.176% 89.583%}
+.fx-s-m-build-on{left:82.44%;top:22.992%;width:8.78%;height:12.188%;background-size:1864.407% 3731.818%;background-position:48.223% 88.798%}
+.fx-s-m-join-on{left:35.476%;top:14.681%;width:28.81%;height:5.817%;background-size:909.091% 7819.048%;background-position:57.508% 87.539%}
+.fx-s-m-ship-on{left:81.868%;top:75.623%;width:2.381%;height:5.54%;background-size:8461.538% 8210%;background-position:63.109% 87.485%}
+.fx-s-m-plan-on{left:81.788%;top:18.006%;width:5.629%;height:4.709%;background-size:6470.588% 9658.824%;background-position:64.728% 87.323%}
+.fx-s-m-brief-on{left:59.603%;top:55.956%;width:4.636%;height:3.878%;background-size:7857.143% 11728.571%;background-position:66.298% 87.162%}
+.fx-s-m-brief-sh,.fx-s-m-build-sh,.fx-s-m-inspect-sh,.fx-s-m-ship-sh,.fx-s-m-test-sh,.fx-s-m-join-sh,.fx-s-m-design-sh,.fx-s-m-generic-sh,.fx-s-m-plan-sh,.fx-s-gate-sh{background-image:url(shade.webp)}
+.fx-s-m-brief-sh{left:0%;top:0%;width:100%;height:100%;background-size:560% 300%;background-position:0% 0%}
+.fx-s-m-build-sh{left:1.786%;top:0%;width:96.429%;height:100%;background-size:259.259% 300%;background-position:29.845% 0%}
+.fx-s-m-inspect-sh{left:1.905%;top:0%;width:98.095%;height:100%;background-size:407.767% 300%;background-position:76.025% 0%}
+.fx-s-m-ship-sh{left:0%;top:0%;width:94.853%;height:100%;background-size:325.581% 300%;background-position:0% 51.111%}
+.fx-s-m-test-sh{left:4.762%;top:0%;width:95.238%;height:100%;background-size:420% 300%;background-position:40.938% 51.111%}
+.fx-s-m-join-sh{left:3.81%;top:1.111%;width:92.381%;height:98.889%;background-size:432.99% 303.371%;background-position:72.136% 50.829%}
+.fx-s-m-design-sh{left:0%;top:4.444%;width:100%;height:95.556%;background-size:560% 313.953%;background-position:96.232% 50%}
+.fx-s-m-generic-sh{left:1.905%;top:4.444%;width:97.143%;height:95.556%;background-size:411.765% 313.953%;background-position:0% 100%}
+.fx-s-m-plan-sh{left:0%;top:5.556%;width:98.667%;height:94.444%;background-size:567.568% 317.647%;background-position:30.058% 99.459%}
+.fx-s-gate-sh{left:0%;top:0%;width:100%;height:100%;background-size:1050% 415.385%;background-position:47.368% 89.756%}
+.fx-s-t-broom,.fx-s-t-stuck,.fx-s-t-edit,.fx-s-t-run-lever,.fx-s-t-browse,.fx-s-t-test,.fx-s-t-read,.fx-s-t-run-box{background-image:url(tools.webp)}
+.fx-s-t-broom{left:68.401%;top:0%;width:20.446%;height:99.614%;background-size:872.727% 127.132%;background-position:0% 0%}
+.fx-s-t-stuck{left:58.736%;top:11.969%;width:28.996%;height:49.421%;background-size:615.385% 256.25%;background-position:14.179% 0%}
+.fx-s-t-edit{left:59.108%;top:37.066%;width:29.74%;height:46.718%;background-size:600% 271.074%;background-position:34.25% 0%}
+.fx-s-t-run-lever{left:51.301%;top:49.035%;width:26.394%;height:34.749%;background-size:676.056% 364.444%;background-position:53.545% 0%}
+.fx-s-t-browse{left:23.792%;top:64.865%;width:42.007%;height:32.046%;background-size:424.779% 395.181%;background-position:79.564% 0%}
+.fx-s-t-test{left:65.056%;top:32.432%;width:23.792%;height:30.502%;background-size:750% 415.19%;background-position:97.837% 0%}
+.fx-s-t-read{left:20.818%;top:66.023%;width:47.955%;height:26.255%;background-size:372.093% 482.353%;background-position:0% 100%}
+.fx-s-t-run-box{left:23.792%;top:71.042%;width:34.572%;height:21.622%;background-size:516.129% 585.714%;background-position:33.85% 95.588%}
+.fx-s-gate,.fx-s-gate-l,.fx-s-gate-r,.fx-s-chimney,.fx-s-lamp,.fx-s-pack,.fx-s-pack-amber,.fx-s-box,.fx-s-box-amber,.fx-s-box-paused,.fx-s-box-red,.fx-s-beacon,.fx-s-beacon-red,.fx-s-gate-on{background-image:url(parts.webp)}
+.fx-s-gate{left:0%;top:0%;width:100%;height:100%;background-size:562.5% 130.385%;background-position:0% 0%}
+.fx-s-gate-l{left:9.375%;top:25.385%;width:39.375%;height:70.769%;background-size:1428.571% 184.239%;background-position:19.355% 0%}
+.fx-s-gate-r{left:41.25%;top:25.385%;width:49.375%;height:70.769%;background-size:1139.241% 184.239%;background-position:27.649% 0%}
+.fx-s-chimney{left:13.861%;top:2.273%;width:72.277%;height:97.727%;background-size:1232.877% 197.093%;background-position:37.243% 0%}
+.fx-s-lamp{left:3.96%;top:0%;width:92.079%;height:95.05%;background-size:967.742% 353.125%;background-position:47.46% 0%}
+.fx-s-pack{left:8.257%;top:14.894%;width:83.486%;height:85.106%;background-size:989.011% 423.75%;background-position:59.085% 0%}
+.fx-s-pack-amber{left:8.257%;top:14.894%;width:83.486%;height:85.106%;background-size:989.011% 423.75%;background-position:70.581% 0%}
+.fx-s-box{left:6.931%;top:18.085%;width:86.139%;height:81.915%;background-size:1034.483% 440.26%;background-position:81.673% 0%}
+.fx-s-box-amber{left:6.931%;top:18.085%;width:86.139%;height:81.915%;background-size:1034.483% 440.26%;background-position:92.62% 0%}
+.fx-s-box-paused{left:6.931%;top:18.085%;width:86.139%;height:81.915%;background-size:1034.483% 440.26%;background-position:0% 100%}
+.fx-s-box-red{left:6.931%;top:18.085%;width:86.139%;height:81.915%;background-size:1034.483% 440.26%;background-position:10.947% 100%}
+.fx-s-beacon{left:9.859%;top:12.698%;width:80.282%;height:87.302%;background-size:1578.947% 616.364%;background-position:21.115% 92.254%}
+.fx-s-beacon-red{left:9.859%;top:12.698%;width:80.282%;height:87.302%;background-size:1578.947% 616.364%;background-position:28.114% 92.254%}
+.fx-s-gate-on{left:1.25%;top:11.154%;width:97.5%;height:7.692%;background-size:576.923% 1695%;background-position:39.785% 82.132%}
+.fx-s-room{border-image-source:url(room.webp)}
+.fx-s-belt{background-image:url(belt.webp)}
+.fx-s-plinth{background-image:url(plinth.webp)}
+.fx-s-roof{background-image:url(roof.webp)}
+.fx-s-roof-on{background-image:url(roof-on.webp)}
+.fx-s-rack{background-image:url(rack.webp)}
+.fx-s-load{background-image:url(load.webp)}

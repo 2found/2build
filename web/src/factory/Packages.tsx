@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { PackageBox } from './art';
 import { joined, queuedWords, useFx } from './context';
 import { packages, ridePath, type Layout, type Spot } from './layout';
+import { workerState } from './state';
 
 function ride(node: HTMLElement, path: [number, number][]) {
   let length = 0;
@@ -18,7 +19,7 @@ function ride(node: HTMLElement, path: [number, number][]) {
 }
 
 export function Packages({ plan, width }: { plan: Layout; width: number }) {
-  const { t, store, facts, live, open } = useFx();
+  const { t, store, facts, now, live, open } = useFx();
   const { packs, pluses } = packages(plan, facts, width);
   const nodes = useRef(new Map<string, HTMLElement>());
   const last = useRef<{ seq: number; spots: Map<string, Spot & { stage: string }> } | null>(null);
@@ -49,10 +50,13 @@ export function Packages({ plan, width }: { plan: Layout; width: number }) {
     }
   });
 
+  /* a package in a room with its light out is dark too */
+  const dark = (stage: string) => facts.rooms.get(stage)!.workers.every(w => workerState(w, now) === 'unknown');
+
   return (
     <div className="fx-pks" aria-hidden="true">
       {packs.map(k => (
-        <div key={k.ticket.id} className={`fx-pk is-${k.ticket.state}`} data-ticket={k.ticket.id} title={joined(k.ticket.group, t.l(k.ticket.title), queuedWords(k.ticket, t))}
+        <div key={k.ticket.id} className={`fx-pk is-${k.ticket.state}${k.ticket.state !== 'gate' && dark(k.ticket.stage) ? ' is-dark' : ''}`} data-ticket={k.ticket.id} title={joined(k.ticket.group, t.l(k.ticket.title), queuedWords(k.ticket, t))}
           style={{ transform: `translate(${k.x.toFixed(1)}px,${k.y.toFixed(1)}px)` }} onClick={() => open({ ticket: k.ticket.id })}
           ref={node => { if (!node) return; nodes.current.set(k.ticket.id, node); return () => { nodes.current.delete(k.ticket.id); }; }}>
           <PackageBox size={k.size} state={k.ticket.state} pack={k.ticket.pack} />

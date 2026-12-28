@@ -11,7 +11,7 @@ The repository's Git pre-commit hook remains separate.
 | Hook | When | Purpose |
 | --- | --- | --- |
 | `pre-tool-gate` | Before shell tools | Check ticket review/QA artifacts before push, PR creation, or PR merge |
-| `session-writer` | Session start, after shell tools, and in the background before other tools | Refresh dashboard session identity (throttled to once per minute) and record [activity](#activity) |
+| `session-writer` | Session and subagent start, after shell tools, and in the background before other tools | Refresh dashboard session identity (throttled to once per minute), record [activity](#activity), and at a start add the [working rules](#working-rules) |
 | `worker-report-gate` | `Stop` / OMP `session_stop` | Remind a worker once per stop to report its open Orca Dispatch, except while a subagent it started is still running |
 
 ## Installation and agent contracts
@@ -43,6 +43,21 @@ For OMP, `bbs install omp` (or `omp plugin install bbs@babysit`) loads both
 skills and the extension. Restart the agent after installing or upgrading;
 `/reload-plugins` refreshes skills but not extension modules. Avoid loading
 `hooks/omp.ts` a second time via `--extension` or `~/.omp/agent/extensions`.
+
+## Working rules
+
+A session and each of its subagents start with about ten short rules that keep
+token use down: batch reads, read by range, short output, scoped tests, one full
+suite at the end, no polling. `internal/cmd/session_rules.txt` is their only copy,
+and `bbs hooks session-rules` prints it.
+
+| Agent | How they arrive |
+| --- | --- |
+| Claude Code, Codex | `SessionStart` (also after a compaction) and `SubagentStart` return `hookSpecificOutput.additionalContext` |
+| OMP | `hooks/omp.ts` adds a hidden message at `session_start`, `session_compact` and `session_clear`; subagent sessions load the extension too |
+| Grok Build | Not added: whether it reads this output is unconfirmed. Skills point at the printed copy |
+
+They block nothing, and a failed hook leaves the session without them.
 
 ## Release behavior
 

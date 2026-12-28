@@ -13,7 +13,7 @@ product that is already live can run it for a new feature or audience too.
 
 One round is one ticket: the first run ends when the round is ready or
 published, and the run that brings results is a second, short one. No
-`plan.md` is needed (SKILL.md init step 4 does not apply). It writes no
+`plan.md` is needed (init step 4 does not apply). It writes no
 product code, so the production gates do not run; § page has its own check.
 Every question and stop follows [owner language](../references/owner-language.md).
 

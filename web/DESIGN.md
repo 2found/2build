@@ -10,8 +10,8 @@ more than they read. Two questions decide every screen: *what needs me* and
 
 ## Direction: the cutaway
 
-The home page is a factory cut open from the side. It is drawn, warm and a
-little funny. Every drawn thing is a fact. Pages for reading and deciding
+The home page is a factory cut open from the side. It is a lit
+miniature with a crew of black balls of fur. Every drawn thing is a fact. Pages for reading and deciding
 (tickets, plan, numbers, log) are plain: rows, rules, type. They share the
 factory's ink, type and three signals, and carry no scenery.
 
@@ -33,15 +33,15 @@ and the one primary action. Status colour always comes with an icon or a word.
 | `--text-secondary`, `--text-muted` | `#51646b` | `#9db1b5` |
 | `--border-hairline` | `#cfd9da` | `#27404a` |
 | `--accent` / `--accent-fg` | `#0f6b66` / `#ffffff` | `#5ad6c6` / `#06211e` |
-| `--ink` (top bar, outlines, plates) | `#15272e` | `#050d11` |
+| `--ink` (top bar, plates) | `#15272e` | `#050d11` |
 | `--signal-you` / `-wash` / `-text` | `#ffb21c` / `#ffefcc` / `#7a4c00` | `#ffb21c` / `#3a2c0d` / `#ffcb66` |
 | `--signal-stuck` / `-wash` / `-text` | `#d42f22` / `#ffe4df` / `#a81c12` | `#d42f22` / `#45190f` / `#ff9c8f` |
 | `--ok-text` | `#0b6b3a` | `#7be0a4` |
 | `--focus-ring` | `#0b5fff` | `#8fb8ff` |
 
 Ticket status tags read these: in progress and in review are teal, blocked is
-red, done is green, the rest are steel. The scene colours (`--fx-*`, shell,
-room off, room lit) exist only inside `src/factory/`.
+red, done is green, the rest are steel. The scene colours (`--fx-*`,
+`--soot-*`) exist only inside `src/factory/`.
 
 ## Type
 
@@ -53,9 +53,11 @@ Sentence case, no uppercase labels.
 
 ## Shape
 
-Drawn outlines are 2 px in `--ink`. Radius 7 for controls (`--radius-md`), 10
+Radius 7 for controls (`--radius-md`), 10
 for cards and popovers (`--radius-lg`), 2 for rooms. One hard 4 px shadow under
-what stands in front (`--shadow-popover`, `--shadow-modal`); no soft shadows.
+what stands in front (`--shadow-popover`, `--shadow-modal`). Soft shadows belong
+to the floor page only. The worker and the scene are in
+[../DESIGN.md](../DESIGN.md#the-worker).
 
 ## Spacing
 
@@ -146,3 +148,4 @@ eye. Focus is always visible. Nothing is said by colour alone.
 | 2026-12-28 | Rename to 2factory; the cutaway replaces the Linear-tier direction | The page is for glancing: what needs me, what changed (bs-31yhag01) |
 | 2026-12-28 | Top bar with five areas replaces the sidebar; sub-views in `?tab=` | The floor needs the width, and ten entries were too many to scan |
 | 2026-12-28 | Add `FactoryUI` (`src/factory/`) and `Segmented` | One embeddable floor; one control for every sub-view |
+| 2026-12-29 | The floor is rendered (`art/`, `src/factory/sprites/`) and its workers are Soots | A miniature with the owner's own character; one evenly lit picture serves every light (bs-lsovthbf) |

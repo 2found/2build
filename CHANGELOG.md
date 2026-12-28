@@ -2,6 +2,17 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.156.0 — 2026-12-29
+
+- **dashboard: the factory floor is a lit miniature.** Every room has its own machine; a room is bright while somebody works in it, and a red lamp turns on where something is stuck. It works by day and by night, on a computer and on a phone, and stays still if your system asks for less motion.
+- **dashboard: the workers are Soots.** Each session keeps one face everywhere it is shown, and holds what it is doing: a pencil, a terminal, a flask, a page. Closed eyes mean quiet, crossed eyes and a red sign mean stuck.
+- **2factory has a logo**: an arched shed with two roof teeth cut out, which leaves a 2. [Logo files and rules](BRANDING.md#the-logo)
+- **dashboard: a busy machine no longer reads as "Orca is not open".** Orca now has 4 seconds to answer instead of 2.
+- **Agents start with ten short rules that save tokens**: read in batches, read only the lines needed, run only the tests a change touches and the full suite once at the end. Claude Code, Codex and OMP get them in every session and subagent. They block nothing. Read them with `bbs hooks session-rules`.
+- **autopilot, qa, review-pr and team start with 35 to 75% less text.** The rest is read at the step that needs it. Their gates and stops are the same, and now survive when Claude Code shortens a long conversation. How much this saves is not measured yet.
+- **token-audit weighs each turn by its model's list price.** Cache reads used to look larger than they are, so new reports do not compare with old ones.
+- **Upgrade: restart your coding agent.** Codex asks you to trust the changed hook once, in `/hooks`.
+
 ## 1.155.0 — 2026-12-28
 
 - **dashboard: say what you want in one box.** It sits above the factory floor. Type the request in your own words, pick the project, and choose "Ask me first" (you see the plan before anything is built) or "Just build it". An agent starts on it in [Orca](https://www.onorca.dev), with permission prompts off.

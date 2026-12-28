@@ -1,10 +1,11 @@
-# 2factory
+<h1><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/2factory-wordmark-dark.svg">
+  <img src="assets/2factory-wordmark.svg" alt="2factory" width="272" height="60">
+</picture></h1>
 
 [English](README.md) | [Tiếng Việt](README.vi.md) | [中文](README.zh.md) | 日本語 | [한국어](README.ko.md)
 
-![架空の ticket を載せた 2factory の工場。各ステージが部屋、動いているセッションがロボットで、対応が必要な項目が一覧になっています。](docs/assets/2factory-floor.png)
-
-<img src="assets/2build-mascot-transparent.png" alt="2factory マスコット：ヘルメットをかぶり、チェック付きのブロックを持つオレンジ色のビルダー。" width="128" height="128" align="right">
+![架空の ticket を載せた 2factory の工場。各ステージが部屋、動いているセッションが働く毛玉で、対応が必要な項目が一覧になっています。](docs/assets/2factory-floor.png)
 
 **コードを書くのは coding agent。最後まで仕上げさせるのが 2factory。**
 
@@ -91,7 +92,7 @@ agent でプロジェクトを開き、ほしいものを自分の言葉で入�
 bbs dashboard
 ```
 
-最初のページは工場の断面図です。ワークフローの各ステージが部屋、動いている agent セッションがロボット、ticket が荷物です。あなたの対応が必要な項目が最初に並びます。保存された状態が変わらなければ何も動かず、`bbs` にわからないことは「不明」と表示されます。
+最初のページは工場の断面図です。ワークフローの各ステージが部屋、動いている agent セッションが働く毛玉、ticket が荷物です。あなたの対応が必要な項目が最初に並びます。保存された状態が変わらなければ何も動かず、`bbs` にわからないことは「不明」と表示されます。
 
 - **独自のステージ。** `.babysit/factory/` に役割、ステージ、人に確認する箇所を書いて、`bbs factory check` で検査します。このファイルで変わるのは工場の描き方で、agent の動き方は変わりません。
 - **流れの数字。** `bbs factory flow` は直近 7 日間とその前の 7 日間を比べます。ベースブランチに入った変更の数、最初の commit から取り込みまでの時間、修正の割合です。

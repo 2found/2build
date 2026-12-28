@@ -199,9 +199,19 @@ func TestUpkeepRunKillsTheWholeGroup(t *testing.T) {
 	oldLimit, oldGrace := upkeepTimeLimit, upkeepGrace
 	t.Cleanup(func() { upkeepTimeLimit, upkeepGrace = oldLimit, oldGrace })
 	upkeepTimeLimit, upkeepGrace = 2*time.Second, 500*time.Millisecond
+	// macOS checks a new program at its first start, for seconds on a busy
+	// machine: that start must not count against the limits below.
+	script := func(body string) {
+		f.script(t, "claude", "[ -z \"$WARM\" ] || exit 0\n"+body)
+		c := exec.Command(filepath.Join(f.bin, "claude"))
+		c.Env = append(os.Environ(), "WARM=1")
+		if out, err := c.CombinedOutput(); err != nil {
+			t.Fatalf("warm: %v %s", err, out)
+		}
+	}
 	pidFile := filepath.Join(f.bin, "child.pid")
 	// The agent and its child both ignore SIGTERM.
-	f.script(t, "claude", "trap '' TERM\nsleep 60 &\necho $! > "+shellQuote(pidFile)+"\nwait")
+	script("trap '' TERM\nsleep 60 &\necho $! > " + shellQuote(pidFile) + "\nwait")
 
 	code, _, errOut := upkeepCLI("run", "--dir", f.repo)
 	if code != 1 || !strings.Contains(errOut, "limit") || !strings.Contains(errOut, "cancelled") {
@@ -215,7 +225,7 @@ func TestUpkeepRunKillsTheWholeGroup(t *testing.T) {
 
 	// A child left running after a clean exit goes too, as does one of a
 	// round stopped by a signal.
-	f.script(t, "claude", "sleep 60 &\necho $! > "+shellQuote(pidFile))
+	script("sleep 60 &\necho $! > " + shellQuote(pidFile))
 	p, err := agent.ByName("claude")
 	if err != nil {
 		t.Fatal(err)
@@ -225,7 +235,7 @@ func TestUpkeepRunKillsTheWholeGroup(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitDead(t, pidFile)
-	f.script(t, "claude", "sleep 60 &\necho $! > "+shellQuote(pidFile)+"\nwait")
+	script("sleep 60 &\necho $! > " + shellQuote(pidFile) + "\nwait")
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 	if err := upkeepAgentRun(ctx, p, f.repo, os.Environ()); err == nil || !strings.Contains(err.Error(), "signal") {

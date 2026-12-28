@@ -27,7 +27,21 @@ export default function babysit(pi: ExtensionAPI) {
 
   async function heartbeat(ctx: ExtensionContext, event = {}) {
     // Session tracking is advisory; failure must not prevent tool execution.
-    try { await run("session-writer", ctx, {}, event); } catch { /* best effort */ }
+    try { return await run("session-writer", ctx, {}, event); } catch { /* best effort */ }
+  }
+
+  // The working rules join the context as a hidden message that starts no turn,
+  // and again once a compaction or /clear removed them. OMP binds the extension
+  // to every subagent session too.
+  async function addRules(ctx: ExtensionContext) {
+    const hook_event_name = ctx.agent?.kind === "sub" ? "SubagentStart" : "SessionStart";
+    const result = await heartbeat(ctx, { hook_event_name });
+    try {
+      if (!result || result.killed || result.code !== 0 || !result.stdout.trim()) return;
+      const content = JSON.parse(result.stdout).hookSpecificOutput?.additionalContext;
+      if (typeof content !== "string" || !content) return;
+      pi.sendMessage({ customType: "bbs-session-rules", content, display: false, attribution: "agent" }, { deliverAs: "nextTurn" });
+    } catch { /* a session without the rules still works */ }
   }
 
   // Activity for the factory floor: the tool's name, never its input, at most
@@ -59,7 +73,9 @@ export default function babysit(pi: ExtensionAPI) {
     }
   });
 
-  pi.on("session_start", async (_event, ctx) => heartbeat(ctx));
+  pi.on("session_start", async (_event, ctx) => addRules(ctx));
+  pi.on("session_compact", async (_event, ctx) => addRules(ctx));
+  pi.on("session_clear", async (_event, ctx) => addRules(ctx));
   pi.on("tool_result", async (event, ctx) => {
     if (event.toolName === "bash") await heartbeat(ctx, { tool_name: "bash", hook_event_name: "PostToolUse" });
   });

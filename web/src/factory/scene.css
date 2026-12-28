@@ -1,0 +1,195 @@
+/* The drawn factory: sky, building, rooms, light, workers, packages. Pictures
+   come from sprites.css and are lit evenly; the light here is what differs
+   between day and night. These colours (--fx-*) are the factory's own: a host
+   never overrides them. */
+.fx{
+  --fx-ink:#15272e;--fx-edge:rgba(21,39,46,.14);--fx-facade:#3d5a65;--fx-facade-lo:#2f4a54;--fx-sky-a:#b9d3dc;--fx-sky-b:#f1efe2;--fx-far:#a5c0c8;--fx-near:#8dadb6;--fx-ground:#c9b994;--fx-ground-lo:#a8956c;
+  --fx-off-a:#7f99a3;--fx-off-b:#a6bac0;--fx-dim-a:#b3a888;--fx-dim-b:#d6c9a4;--fx-lit-a:#fff;--fx-lit-b:#ffeec6;--fx-lit-c:#eebd74;--fx-gate-a:#fff8e4;--fx-gate-b:#ffe3a4;--fx-gate-c:#e2a848;
+  --fx-plate:#15272e;--fx-plate-tx:#fffdf6;--fx-paper:#fffdf6;--fx-paper-ink:#15272e;--fx-lamp-on:#ffd66b;--fx-teal:#12998c;--fx-red:#d42f22;--fx-amber:#ffb21c;--fx-dark-a:#1b3038;--fx-dark-b:#13242b;--fx-blue-a:#2d678f;--fx-blue-b:#214f74;--fx-cell-a:#8fa7ae;--fx-cell-b:#b4c5c8;
+  /* a black ball of fur: the light on it, and the edge that keeps it apart from what is behind */
+  --soot-ink:#191512;--soot-fur:#8b7a68;--soot-eye:#fffaf0;--soot-blush:#f08a8a;--fx-rim:#6f6256;--fx-aura:transparent;
+  --fx-part:1}
+.fx[data-theme=dark]{
+  --fx-ink:#050d11;--fx-edge:rgba(0,0,0,.5);--fx-facade:#1c333c;--fx-facade-lo:#12242b;--fx-sky-a:#07121a;--fx-sky-b:#1c3642;--fx-far:#142a34;--fx-near:#0f212a;--fx-ground:#24302f;--fx-ground-lo:#131d1f;
+  --fx-off-a:#2a424e;--fx-off-b:#426470;--fx-dim-a:#5a4f3a;--fx-dim-b:#7a6a48;--fx-lit-a:#fff4d8;--fx-lit-b:#f0c88c;--fx-lit-c:#85603c;--fx-gate-a:#fff0c8;--fx-gate-b:#f3c065;--fx-gate-c:#7c5118;
+  --fx-plate:#050d11;--fx-blue-a:#1d4a6d;--fx-blue-b:#143450;--fx-cell-a:#1a2d36;--fx-cell-b:#29424c;--fx-rim:#8d9da0;
+  --fx-part:.62}
+
+/* outside */
+.fx-main{position:relative}
+.fx-main::before{content:"";position:absolute;inset:0;background:linear-gradient(var(--fx-sky-a),var(--fx-sky-b) 82%)}
+.fx-main::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(var(--fx-ground),var(--fx-ground-lo));box-shadow:inset 0 2px 0 rgba(255,255,255,.18)}
+.fx-sky{position:absolute;left:0;right:0;bottom:22px;height:230px;max-height:46%}.fx-sky svg{width:100%;height:100%;display:block}
+.fx-far{fill:var(--fx-far);opacity:.7}.fx-near{fill:var(--fx-near);opacity:.75}
+
+/* building */
+.fx-s{position:absolute;background-repeat:no-repeat;font-size:0}
+.fx-building{position:relative;z-index:1;width:100%;max-width:1500px;margin:0 auto}
+.fx-building::before{content:"";position:absolute;left:-26px;right:-26px;bottom:-14px;height:34px;background:radial-gradient(50% 50%,rgba(8,20,26,.55),transparent)}
+.fx-shell{position:absolute;left:0;right:0;bottom:12px;border-radius:3px;background:linear-gradient(90deg,rgba(255,255,255,.10),transparent 10px calc(100% - 12px),rgba(0,0,0,.22)),linear-gradient(var(--fx-facade),var(--fx-facade-lo));box-shadow:0 14px 30px -12px rgba(6,18,24,.6)}
+.fx-plinth{position:absolute;left:-8px;right:-8px;bottom:0;height:20px;background-size:90px 100%;border-radius:3px;filter:brightness(var(--fx-part))}
+.fx-roof{position:absolute;left:0;right:0;top:0;background-repeat:repeat-x}.fx-roof:not(.is-on){filter:brightness(var(--fx-part))}
+.fx-chimney{position:absolute;top:-14px;width:48px;height:84px}.fx-chimney .fx-s{filter:brightness(var(--fx-part))}
+.fx-chimney i{position:absolute;left:10px;top:-18px;width:26px;height:26px;border-radius:50%;background:radial-gradient(rgba(255,255,255,.85),rgba(255,255,255,0) 68%);opacity:0;animation:fx-smoke 4.8s linear infinite}
+.fx-chimney i:nth-of-type(2){animation-delay:-1.600s}.fx-chimney i:nth-of-type(3){animation-delay:-3.200s}
+.fx[data-theme=dark] .fx-chimney i{background:radial-gradient(rgba(190,215,225,.3),rgba(190,215,225,0) 68%)}
+.fx-signbox{position:absolute;left:14px;display:flex;align-items:center;gap:14px;z-index:2}
+/* the wordmark: lamplight while somebody works, plain paint otherwise */
+.fx-roofsign{height:44px;color:#d9d4c6;filter:brightness(calc(var(--fx-part)*.95))}.fx-roofsign svg{display:block;height:100%}.is-awake .fx-roofsign{color:#ffd27a;filter:drop-shadow(0 0 7px rgba(255,206,110,.6))}
+.fx-name{font:700 14px/1 var(--signage);color:var(--fx-plate-tx);background:var(--fx-plate);padding:6px 9px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40cqw}
+/* which way the belt between two floors carries: back to the left, then down */
+.fx-return{position:absolute;left:4px;right:4px;background-size:auto 100%;background-repeat:repeat-x;filter:brightness(calc(var(--fx-part)*.95));display:flex;justify-content:space-around;align-items:center}
+.fx-return svg{width:44px;height:100%;padding:3px 9px;background:#15242b;border-radius:3px;stroke:#d5e2e3;stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+/* rooms. Back to front: walls, machine, the room's light, what glows, belt; then lamp, workers, words */
+.fx-room,.fx-gate{position:absolute;isolation:isolate;contain:layout}
+.fx-wall{position:absolute;inset:-4px;border-style:solid;border-width:40px 26px 100px;border-image-slice:80 52 200 fill}
+.fx[data-theme=dark] .fx-room::before,.fx[data-theme=dark] .fx-gate::before{content:"";position:absolute;inset:-4px;border:4px solid rgba(4,14,19,.55);border-radius:3px;z-index:1;pointer-events:none}
+.fx-in-room{position:absolute;inset:0;overflow:hidden;border-radius:2px}
+.fx-mach,.fx-shade,.fx-slide,.fx-truck,.fx-load,.fx-leaf{position:absolute}
+.fx-shade{inset:0;opacity:.85}
+.fx-slide{left:52%;top:3%;width:27.5%;height:53.5%}
+.fx-rack{position:relative;display:block;background-size:100% 100%}
+.fx-load{background-repeat:repeat-x}
+.fx-truck{left:8.8%;bottom:19.500%;width:46%;height:40%}.fx-truck .fx-load{left:0;height:36%}
+.fx-tone{position:absolute;inset:0;mix-blend-mode:multiply;background:linear-gradient(var(--fx-off-a),var(--fx-off-b))}
+.is-dim .fx-tone{background:radial-gradient(120% 100% at var(--fx-lamp-x,58%) 20%,var(--fx-dim-b),var(--fx-dim-a) 90%)}
+.is-lit .fx-tone{background:radial-gradient(130% 105% at var(--fx-lamp-x,58%) 22%,var(--fx-lit-a) 8%,var(--fx-lit-b) 46%,var(--fx-lit-c) 118%)}
+.fx-cone{position:absolute;left:var(--fx-lamp-x,58%);top:52px;bottom:0;width:240px;transform:translateX(-50%);mix-blend-mode:screen;opacity:.5;background:radial-gradient(60% 88% at 50% 0,rgba(255,214,120,.95),rgba(255,190,90,.28) 48%,transparent 74%)}
+.fx-pool{position:absolute;left:var(--fx-lamp-x,58%);bottom:14px;width:92%;height:44px;transform:translateX(-50%);background:radial-gradient(50% 50%,rgba(255,226,150,.75),transparent);mix-blend-mode:screen;opacity:.6}
+.fx[data-theme=dark] .fx-cone{opacity:.62}
+.fx-alarm{position:absolute;inset:0;background:radial-gradient(75% 80% at 100% 0,rgba(224,42,28,.78),rgba(224,42,28,.24) 45%,transparent 74%)}
+.fx-belt{position:absolute;left:0;right:0;bottom:0;background-position:0 100%;background-size:28px auto;background-repeat:repeat-x}.fx[data-theme=dark] .fx-belt{filter:brightness(.72)}
+.fx-deck{position:absolute;left:0;right:0;height:9px;background:linear-gradient(#7f98a1,#4d6771);box-shadow:0 5px 8px rgba(20,18,14,.35)}
+.fx-deck::after{content:"";position:absolute;left:0;right:0;bottom:9px;height:24px;border-top:2.5px solid #5d7f8b;background:repeating-linear-gradient(90deg,#5d7f8b 0 2px,transparent 2px 26px);opacity:.7}
+.fx-lamp{position:absolute;left:var(--fx-lamp-x,58%);top:9px;width:48px;height:48px;margin-left:-24px;pointer-events:none}
+.fx-lamp::before{content:"";position:absolute;left:23px;top:-10px;width:2px;height:12px;background:#1d3138}
+.fx-room:not(.is-lit) .fx-lamp .fx-s{filter:brightness(calc(var(--fx-part)*.92))}
+.fx-halo{position:absolute;left:-46px;top:-18px;width:140px;height:116px;background:radial-gradient(50% 50%,rgba(255,236,170,.95),rgba(255,204,96,.35) 38%,transparent 70%);mix-blend-mode:screen}
+.fx-bulb{position:absolute;left:14px;top:31px;width:20px;height:11px;border-radius:3px 3px 11px 11px;background:radial-gradient(60% 90% at 50% 20%,#fffdf0,#ffd66b)}.is-dim .fx-bulb{opacity:.45}
+.fx .fx-plate{position:absolute;left:6px;top:6px;min-height:26px;max-width:calc(100% - 44px);display:flex;align-items:center;gap:5px;padding:4px 7px;background:var(--fx-plate);color:var(--fx-plate-tx);border-radius:4px;font:700 14.5px/18px var(--signage);letter-spacing:.015em;box-shadow:0 2px 5px rgba(0,0,0,.35);z-index:5}
+/* a name that does not fit takes a second line; only a really long one is cut, and stays whole in the label */
+.fx-plate span{min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:break-word}.fx-plate b{font-weight:700;color:var(--fx-lamp-on);white-space:nowrap}
+.fx-plate::after{content:"";position:absolute;inset:-6px;min-height:44px}
+.fx-plate:hover{background:#0b5c55}
+.fx-beacon{position:absolute;right:5px;top:2px;width:32px;height:28px;opacity:.72;z-index:4}.fx-beacon:not(.is-on) .fx-s{filter:brightness(var(--fx-part))}.is-lit .fx-beacon .fx-s{filter:none}
+.fx-beacon.is-on{opacity:1}.fx-beacon.is-on::before{content:"";position:absolute;inset:-22px;background:radial-gradient(rgba(255,110,84,.85),transparent 66%);animation:fx-beacon 1.800s ease-in-out infinite}
+.fx-beacon em{position:absolute;inset:7px 0 0;text-align:center;font:700 13px/14px var(--text);color:#fff}
+/* in a narrow room the lamp hangs beside the name, not behind it */
+.is-tight{--fx-lamp-x:80%}
+/* a narrow room has space for its name or a beacon: an idle one goes, and so does one a stuck worker already speaks for */
+.fx .is-tight .fx-beacon:not(.is-on),.fx .is-tight.is-told .fx-beacon{display:none}
+.fx .is-tight:not(.has-stuck) .fx-plate,.fx .is-tight.is-told .fx-plate{max-width:calc(100% - 12px)}
+
+/* gates */
+.fx-leaf{inset:0;transition:transform .5s var(--go);transform:scaleX(.2)}.fx-leaf.is-l{transform-origin:7.500% 0}.fx-leaf.is-r{transform-origin:92.500% 0}
+.fx-gate.is-on .fx-leaf{transform:none}
+.fx-gate:not(.is-on) .fx-leaf{filter:saturate(.8) brightness(calc(var(--fx-part)*.72))}
+.fx-gate.is-on .fx-tone{background:radial-gradient(120% 74% at 50% 14%,var(--fx-gate-a),var(--fx-gate-b) 50%,var(--fx-gate-c) 116%)}
+.fx .fx-gatebtn{position:absolute;inset:7px 2px auto;display:flex;flex-direction:column;align-items:center;gap:4px;z-index:5}
+.fx-you{width:36px;height:36px;border-radius:50%;background:#53707a;color:#c4d3d6;display:grid;place-items:center;box-shadow:0 0 0 2px var(--fx-ink)}
+.is-on .fx-you{background:var(--fx-paper);color:var(--fx-paper-ink);box-shadow:0 0 0 2px var(--fx-ink),0 0 26px 6px rgba(255,214,120,.9)}
+.fx-gate-t{font:700 13px/17px var(--signage);background:var(--fx-plate);color:var(--fx-plate-tx);padding:1px 7px;border-radius:4px;white-space:nowrap}
+.fx-gate-t.is-named{max-width:100%;white-space:normal;text-align:center;overflow-wrap:anywhere}
+.fx-gatebtn b{position:absolute;right:10px;top:-3px;min-width:20px;border-radius:10px;background:var(--fx-ink);color:#fff;font:700 12.5px/20px var(--text);text-align:center}
+
+/* packages */
+.fx-pks{position:absolute;inset:0;pointer-events:none;z-index:3}
+.fx-pk{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer}
+.fx-box{position:relative;display:block;filter:drop-shadow(0 2px 2px rgba(15,14,10,.35))}.fx-pk.is-dark .fx-box{filter:brightness(calc(.2 + var(--fx-part)*.8)) drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+.fx-box i{position:absolute;left:50%;bottom:-8%;transform:translateX(-50%)}
+.fx-box em{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);background:var(--fx-paper);color:var(--fx-paper-ink);font:700 12px/15px var(--mono);padding:0 4px;border-radius:3px;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.fx-pk.is-stuck .fx-box em{background:var(--fx-red);color:#fff}.fx-pk.is-paused .fx-box em{background:#5f7178;color:#fff}
+.fx-pk:hover .fx-box{transform:translateY(-3px)}.fx-pk.is-riding{z-index:9}
+.fx-pk.is-moved .fx-box{outline:3px solid var(--fx-teal);outline-offset:3px;border-radius:3px}
+.fx-plus{position:absolute;z-index:4;font:700 12.5px/20px var(--text);padding:0 5px;border-radius:5px;background:var(--fx-plate);color:var(--fx-plate-tx)}
+
+/* workers: every layer is the same 100 by 108 frame */
+.fx-worker{position:absolute;display:flex;justify-content:center;cursor:pointer;z-index:3}
+.fx-bot{display:block;flex:none;height:100%}.fx-worker:hover .fx-soot-all{translate:0 -3px}
+.fx-act{position:absolute;display:flex;align-items:center;gap:5px;max-width:calc(100% + 12px);height:21px;padding:0 7px;border-radius:5px;background:var(--fx-paper);color:var(--fx-paper-ink);font-size:12px;font-weight:600;white-space:nowrap;box-shadow:0 1px 4px rgba(10,20,26,.35)}
+.fx-act span{overflow:hidden;text-overflow:ellipsis}.fx-act.is-min{padding:0 4px;height:19px}
+.is-stuck>.fx-act{background:var(--fx-red);color:#fff}.is-unknown>.fx-act{background:#dfe6e7;border:1.5px dashed #51646b}
+.fx-soot{position:relative;display:block;width:100%;aspect-ratio:100/108}
+.fx-soot-all,.fx-soot-hand,.fx-soot svg{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible}
+.fx-soot-tool{position:absolute;left:0;top:0;width:112%;height:100%}
+.fx-soot-lit{stop-color:var(--soot-fur)}.fx-soot-lit:first-child{stop-opacity:.95}
+.fx-soot-rim{--soot-ink:var(--fx-rim);transform:translate(-.7px,-1.500px)}
+.fx-soot-feet{fill:color-mix(in srgb,var(--soot-ink) 62%,var(--fx-rim))}
+.fx-soot-ask{fill:none;stroke:#26363c;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.fx-soot-foot{position:absolute;left:22%;right:22%;bottom:-2%;height:10%;background:radial-gradient(50% 50%,rgba(20,14,8,.85),transparent)}.is-stuck>.fx-soot-foot{left:10%;right:10%;bottom:-3%;height:14%}
+.fx-soot-aura{position:absolute;inset:-6% -14% 6%;background:radial-gradient(50% 50%,var(--fx-aura),transparent)}
+.fx-soot.is-unknown,.fx-soot-head.is-unknown{--soot-ink:#87959a;--soot-fur:#dfe7e8;--fx-rim:#c5d0d3}
+.fx-soot.is-stuck .fx-soot-all{transform:translateY(13.500%)}
+.is-lit{--fx-rim:#c79a5c;--soot-fur:#a58a69;--fx-aura:rgba(255,226,160,.55)}
+.is-dim{--fx-rim:#8f836b;--soot-fur:#8b7f6b}
+.fx[data-theme=dark] .is-lit{--fx-rim:#e0aa62;--soot-fur:#a88457;--fx-aura:rgba(255,206,120,.6)}
+.fx[data-theme=dark] .is-dim{--fx-rim:#a8966e;--soot-fur:#7d6f56;--fx-aura:rgba(214,186,120,.28)}
+.fx[data-theme=dark] .is-unknown{--soot-ink:#6d7c82!important;--soot-fur:#bac6c9!important;--fx-rim:#a3b0b4!important}
+.fx-soot.is-stuck{--fx-aura:rgba(255,86,62,.5)}
+.fx-soot-dots i{position:absolute;border-radius:50%;background:radial-gradient(#fffbe6,#ffcf5a 60%,#f0a92c);box-shadow:0 0 8px 1px rgba(255,205,95,.9);aspect-ratio:1}
+.fx-soot-dots i:nth-child(1){width:5%;left:81%;top:31%}.fx-soot-dots i:nth-child(2){width:7.500%;left:86%;top:22%}.fx-soot-dots i:nth-child(3){width:10%;left:92%;top:11%}
+/* a face in a list sits on a plate the colour of its room */
+.fx-face{display:block;flex:none;width:34px;height:34px;border-radius:9px;padding:1px;background:#f2dcab}.fx-soot-head{display:block;width:100%;height:100%}
+.is-quiet .fx-face{background:var(--ui-2)}.is-stuck .fx-face{background:#f3ada1}.is-unknown .fx-face{background:none;box-shadow:inset 0 0 0 1.5px var(--ui-line)}
+.fx[data-theme=dark] .fx-face{background:#8a6a3c}.fx[data-theme=dark] .is-quiet .fx-face{background:#46606b}.fx[data-theme=dark] .is-stuck .fx-face{background:#a8392c}.fx[data-theme=dark] .is-unknown .fx-face{background:none}
+
+/* ground floor: upkeep · numbers · blueprint */
+.fx-base{position:absolute;left:8px;right:8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.500fr) minmax(0,.72fr);gap:8px;min-height:136px}
+.fx-cell{position:relative;border-radius:3px;background:linear-gradient(90deg,var(--fx-cell-a),var(--fx-cell-b));color:#14252b;padding:10px 12px;overflow:hidden;min-width:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25),inset 0 3px 8px rgba(0,0,0,.25)}
+.fx[data-theme=dark] .fx-cell{color:#e6efee}
+.fx-cell h3{font:700 14.5px/1.25 var(--signage);display:flex;align-items:center;gap:8px;justify-content:space-between}
+.fx-cell p{font-size:13px;font-weight:500;margin-top:5px}.fx-cell small{font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:3px;text-wrap:balance}
+.fx-cell small.fx-warn{display:block;line-height:1.25;margin-top:6px}
+/* the whole sentence has to be read: the worker gives up its room in a narrow cell */
+.fx-up.is-warn{container:fx-up/inline-size}.fx-up.is-warn .fx-up-bot{width:60px;height:65px}
+@container fx-up (max-width:174px){.fx-up.is-warn .fx-up-bot{display:none}}
+.fx-up{display:flex;gap:10px;align-items:flex-end}.fx .fx-up.is-lit{background:radial-gradient(110% 130% at 20% 20%,#fff6dd,#f6d391 60%,#dfa95c);color:#14252b}
+.fx-up-bot{flex:none;width:84px;height:91px;margin:0 2px -8px -4px}.fx-cell-t{flex:1;min-width:0;align-self:stretch}
+.fx .fx-switch{position:relative;width:44px;height:24px;border-radius:12px;background:#53707a;box-shadow:inset 0 2px 4px rgba(0,0,0,.35);flex:none}
+.fx-switch i{position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e2dac6);box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .18s var(--go)}
+.fx-switch[aria-checked=true]{background:var(--fx-teal)}.fx-switch[aria-checked=true] i{transform:translateX(20px)}.fx-switch::after{content:"";position:absolute;inset:-12px -4px}
+.fx .fx-flow{background:linear-gradient(var(--fx-dark-a),var(--fx-dark-b));color:#e6efee;padding:8px 12px}
+.fx-stats{display:grid;grid-template-columns:minmax(min-content,.8fr) minmax(min-content,1fr) minmax(min-content,.9fr);column-gap:12px;margin-top:5px}
+/* label, tiles and comparison share rows across the three, so long words wrap and the tiles stay level */
+.fx-stat{min-width:0;display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0;align-content:start}.fx-stat>span{display:block;font-size:12.5px;line-height:1.25;color:#b9cacb}
+.fx-stat strong{display:flex;gap:2px;margin:2px 0;height:30px;align-items:stretch}
+.fx-stat strong i{font:700 22px/28px var(--mono);font-style:normal;background:linear-gradient(#1d2f36,#0e1b20 49%,#000 49% 52%,#1a2b32 52%,#101e24);box-shadow:0 1px 0 rgba(255,255,255,.12),0 2px 4px rgba(0,0,0,.5);color:#ffe2a0;border-radius:3px;padding:0 3.5px;min-width:19px;text-align:center}
+.fx-stat strong i.sp{background:none;min-width:3px;padding:0}.fx-stat.is-few strong i{color:#9fb1b5}
+.fx .fx-stat small{display:block;margin:0;line-height:1.25;color:#b9cacb}
+.fx .fx-bp{padding:10px 12px;display:flex;flex-direction:column;align-items:flex-start;color:#e9f4fb;background:linear-gradient(rgba(207,230,245,.14) 1px,transparent 1px) 0 0/100% 16px,linear-gradient(90deg,rgba(207,230,245,.14) 1px,transparent 1px) 0 0/16px 100%,linear-gradient(var(--fx-blue-a),var(--fx-blue-b))}
+.fx-bp small{display:flex;align-items:center;gap:6px;font-weight:600;margin-top:12px}.fx-bp.is-bad small{color:#fff;background:var(--fx-red);width:max-content;padding:2px 7px;border-radius:4px}.fx-bp:hover h3{text-decoration:underline;text-underline-offset:3px}
+
+.fx-switch:disabled{opacity:.6}
+.fx-cell .fx-oops{margin-top:3px;padding:1px 6px;border-radius:4px;background:var(--stuck-wash)}
+.fx-base.no-up{grid-template-columns:minmax(0,1.5fr) minmax(0,.72fr)}
+/* a slim building: smaller tiles, so three figures stay side by side */
+.fx-base.is-slim .fx-stats{column-gap:8px}.fx-base.is-slim .fx-stat strong{gap:1px}.fx-base.is-slim .fx-stat strong i{font-size:18px;min-width:14px;padding:0 2px}
+/* a machine beside a stage's name */
+.fx-thumb{position:relative;display:flex;justify-content:center;align-items:flex-end;width:64px;height:50px}.fx-thumb i{position:relative;flex:none}.fx-thumb .fx-slide,.fx-thumb .fx-load{position:absolute}
+
+/* motion: transform and opacity only, and only on what reports work */
+.fx .is-acting>.fx-soot-all{transform-origin:50% 96%;animation:fx-breathe 3.400s ease-in-out infinite}
+.fx .is-acting .fx-soot-eyes{transform-origin:50% 49.500%;animation:fx-blink 5.600s infinite}
+.fx .is-acting .fx-soot-hand{transform-origin:78% 56%;animation:fx-tap .84s ease-in-out infinite}
+.fx .do-run .fx-soot-hand{transform-origin:62% 80%;animation-duration:1.900s}.fx .do-test .fx-soot-hand{animation-duration:1.300s}.fx .do-upkeep .fx-soot-hand{transform-origin:91% 30%;animation-duration:1.900s}
+.fx .is-acting .fx-soot-dots i{animation:fx-dots 2.400s ease-in-out infinite}.fx .fx-soot-dots i:nth-child(2){animation-delay:.3s}.fx .fx-soot-dots i:nth-child(3){animation-delay:.6s}
+.is-lit .fx-slide{animation:fx-slide 6s ease-in-out infinite}
+@keyframes fx-breathe{0%,100%{transform:none}30%{transform:rotate(1.500deg) scale(1.012,.985)}65%{transform:rotate(-1.200deg)}}
+@keyframes fx-blink{0%,94%,100%{transform:none}97%{transform:scaleY(.08)}}
+@keyframes fx-tap{0%,100%{transform:rotate(-6deg)}45%{transform:rotate(7deg)}}
+@keyframes fx-dots{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes fx-slide{0%,100%{transform:none}50%{transform:translateX(-26px)}}
+@keyframes fx-smoke{0%{opacity:0;transform:translateY(14px) scale(.5)}20%{opacity:.9}100%{opacity:0;transform:translate(34px,-52px) scale(2)}}
+@keyframes fx-beacon{0%,100%{opacity:1}50%{opacity:.25}}
+
+@container (max-width:619px){
+  .fx .fx-plate{font-size:13.5px;min-height:24px;line-height:16px;padding:4px 6px;max-width:calc(100% - 12px)}.fx .has-stuck .fx-plate{max-width:calc(100% - 46px)}
+  .fx-beacon:not(.is-on){display:none}.fx-wall{border-width:34px 22px 84px}
+  .fx-chimney{top:-26px}.fx-roofsign{height:31px}.fx-name{font-size:12.5px;padding:5px 7px}.fx-signbox{gap:10px}
+  .fx-you{width:30px;height:30px}.fx-lamp{top:-5px;transform:scale(.8)}.fx-lamp::before{display:none}.fx-cone{top:30px}
+  .fx-room{--fx-lamp-x:78%}.fx-gate-t{font-size:12px;padding:1px 4px}
+  .fx-stats{column-gap:8px}.fx-stat strong{gap:1px}.fx-stat strong i{font-size:18px;min-width:14px;padding:0 2px}
+  .fx-base{grid-template-columns:minmax(0,1fr) minmax(0,.62fr);height:auto}.fx-flow{grid-column:1/-1;grid-row:1}.fx-up-bot{width:60px;height:65px}
+  .fx-base.no-up{grid-template-columns:minmax(0,1fr)}
+}

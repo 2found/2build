@@ -1,10 +1,11 @@
-# 2factory
+<h1><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/2factory-wordmark-dark.svg">
+  <img src="assets/2factory-wordmark.svg" alt="2factory" width="272" height="60">
+</picture></h1>
 
 [English](README.md) | [Tiếng Việt](README.vi.md) | [中文](README.zh.md) | [日本語](README.ja.md) | 한국어
 
-![가상의 ticket이 놓인 2factory 공장: 각 단계는 방, 실행 중인 세션은 로봇이며, 처리할 일이 목록으로 보입니다.](docs/assets/2factory-floor.png)
-
-<img src="assets/2build-mascot-transparent.png" alt="2factory 마스코트: 안전모를 쓰고 체크 표시가 있는 블록을 든 주황색 빌더." width="128" height="128" align="right">
+![가상의 ticket이 놓인 2factory 공장: 각 단계는 방, 실행 중인 세션은 일하는 털뭉치이며, 처리할 일이 목록으로 보입니다.](docs/assets/2factory-floor.png)
 
 **코드는 coding agent가 씁니다. 2factory는 그 일을 끝까지 마치게 합니다.**
 
@@ -91,7 +92,7 @@ agent에서 프로젝트를 열고 원하는 것을 평소 말투로 입력하�
 bbs dashboard
 ```
 
-첫 화면은 공장의 단면도입니다. 워크플로의 각 단계는 방, 실행 중인 agent 세션은 로봇, ticket은 상자입니다. 당신이 처리해야 할 일이 맨 먼저 보입니다. 저장된 상태가 바뀌지 않으면 아무것도 움직이지 않고, `bbs`가 모르는 것은 알 수 없음으로 표시합니다.
+첫 화면은 공장의 단면도입니다. 워크플로의 각 단계는 방, 실행 중인 agent 세션은 일하는 털뭉치, ticket은 상자입니다. 당신이 처리해야 할 일이 맨 먼저 보입니다. 저장된 상태가 바뀌지 않으면 아무것도 움직이지 않고, `bbs`가 모르는 것은 알 수 없음으로 표시합니다.
 
 - **직접 정하는 단계.** `.babysit/factory/`에 역할, 단계, 사람에게 묻는 지점을 적고 `bbs factory check`를 실행합니다. 이 파일은 공장 그림을 바꿀 뿐 agent가 일하는 방식은 바꾸지 않습니다.
 - **흐름 지표.** `bbs factory flow`는 최근 7일과 그 전 7일을 비교합니다. 기본 브랜치에 반영된 변경 수, 첫 commit부터 반영까지 걸린 시간, 수정 작업의 비율입니다.

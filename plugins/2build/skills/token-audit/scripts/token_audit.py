@@ -13,10 +13,12 @@ repeated skill runs). `context` inventories the background context every
 session loads: listed skills per root, their use in the window, and the
 instruction/memory files with their size limits.
 
-Weighted tokens are input-token equivalents: input 1, cache write 5m 1.25,
-cache write 1h 2.0, cache read 0.1, output 5. Shares are comparable within one
-report; they are not prices. Output contains counts, paths and command keys
-only, never message text.
+Weighted tokens follow the list prices of the model that ran the turn, in Claude
+Opus 5.6 input tokens: input 1, cache write 5m 1.25, cache write 1h 2.0, output
+5, cache read 0.025 to 0.1 by model, all scaled by the model's input price. So a
+share is a share of list-price cost, not of a bill. A model outside PRICES
+(Codex, Gemini, a new Claude) counts at Opus 5.6's input price with cache reads
+at 0.1. Output contains counts, paths and command keys only, never message text.
 """
 import argparse
 import collections
@@ -28,7 +30,23 @@ import re
 import sys
 
 HOME = os.path.expanduser('~')
-W = {'input': 1.0, 'write_5m': 1.25, 'write_1h': 2.0, 'read': 0.1, 'output': 5.0}
+# Read 2026-12-29 from https://platform.claude.com/docs/en/about-claude/pricing:
+# model id -> ($ per million input tokens, cache read as a share of it). Cache
+# writes and output keep the same ratio to input on every Claude model.
+PRICES = {
+    'claude-fable-5-2': (8, 0.025), 'claude-mythos-5-2': (8, 0.025),
+    'claude-fable-5-1': (10, 0.025), 'claude-mythos-5-1': (10, 0.025),
+    'claude-fable-5': (10, 0.1), 'claude-mythos-5': (10, 0.1),
+    'claude-opus-5-6': (4, 0.05), 'claude-opus-5-5': (4, 0.05), 'claude-opus-5': (5, 0.1),
+    'claude-opus-4-8': (5, 0.1), 'claude-opus-4-7': (5, 0.1), 'claude-opus-4-6': (5, 0.1),
+    'claude-opus-4-5': (5, 0.1), 'claude-opus-4-1': (15, 0.1), 'claude-opus-4': (15, 0.1),
+    'claude-sonnet-5-6': (2, 0.05), 'claude-sonnet-5-5': (2, 0.05), 'claude-sonnet-5': (2, 0.1),
+    'claude-sonnet-4-6': (3, 0.1), 'claude-sonnet-4-5': (3, 0.1), 'claude-sonnet-4': (3, 0.1),
+    'claude-haiku-5-5': (0.1, 0.1), 'claude-haiku-4-5': (1, 0.1),
+}
+LONG_PROMPT = {'claude-haiku-5-5': (100_000, 0.5)}   # a longer prompt pays this input price
+UNIT_PRICE = 4                                       # Claude Opus 5.6 input
+RATIO = {'input': 1.0, 'write_5m': 1.25, 'write_1h': 2.0, 'output': 5.0}
 SKILL_LIST_DESC_CAP = 1536          # Claude Code skillListingMaxDescChars default
 MEMORY_LIMITS = (200, 24_400)        # auto-memory index: lines, bytes read at start
 INSTRUCTION_WARN = 40_000            # Claude Code warns above ~40k chars per CLAUDE.md
@@ -52,8 +70,15 @@ def load_jsonl(path):
     return rows
 
 
-def weighted(t):
-    return sum(W[k] * t.get(k, 0) for k in W)
+def weights(t, model):
+    """Weight per token of each component for one turn of `model`."""
+    name = re.sub(r'\[.*?\]|-\d{8}$', '', model.split('@')[0].split('/')[-1])
+    price, read = PRICES.get(name, (UNIT_PRICE, 0.1))
+    limit, long_price = LONG_PROMPT.get(name, (0, 0))
+    if limit and sum(v for k, v in t.items() if k != 'output') > limit:
+        price = long_price
+    scale = price / UNIT_PRICE
+    return {**{k: v * scale for k, v in RATIO.items()}, 'read': read * scale}
 
 
 def text_len(c):
@@ -334,11 +359,14 @@ def usage(args):
         for k, n in runs.items():
             if n > 1:
                 skill_repeat[k] += n - 1
-        # turns remaining until the next compaction, for result carry
+        # cache-read weight of the turns left until the next compaction, for result carry
         remaining, left = [0] * len(s.events), 0
         for i in range(len(s.events) - 1, -1, -1):
-            kind = s.events[i][0]
-            left = 0 if kind == 'compact' else left + (kind == 'turn')
+            e = s.events[i]
+            if e[0] == 'compact':
+                left = 0
+            elif e[0] == 'turn':
+                left += weights(e[1], e[2])['read']
             remaining[i] = left
         active = 'pre-skill'
         for i, e in enumerate(s.events):
@@ -347,13 +375,14 @@ def usage(args):
             elif e[0] == 'skill':
                 active = e[1]
             elif e[0] == 'turn':
-                w = weighted(e[1])
+                wt = weights(e[1], e[2])
+                w = sum(wt[k] * e[1].get(k, 0) for k in wt)
                 tot['main'] += w
                 by_harness[s.harness] += w
                 phase[active] += w
                 model[('main', e[2])] += w
-                for k in W:
-                    comp[('main', k)] += W[k] * e[1].get(k, 0)
+                for k in wt:
+                    comp[('main', k)] += wt[k] * e[1].get(k, 0)
             elif e[0] == 'result':
                 chars[e[1]] += e[2]
                 carry[e[1]] += e[2] * remaining[i]
@@ -362,11 +391,12 @@ def usage(args):
         for label, sturns in s.subagents:
             sw = 0
             for tk, mdl in sturns:
-                w = weighted(tk)
+                wt = weights(tk, mdl)
+                w = sum(wt[k] * tk.get(k, 0) for k in wt)
                 sw += w
                 model[('sub', mdl)] += w
-                for k in W:
-                    comp[('sub', k)] += W[k] * tk.get(k, 0)
+                for k in wt:
+                    comp[('sub', k)] += wt[k] * tk.get(k, 0)
             tot['sub'] += sw
             by_harness[s.harness] += sw
             key = re.sub(r'\s+', ' ', label.strip())[:60]
@@ -389,8 +419,8 @@ def usage(args):
         'by_model': [(f'{a}:{m}', round(v / all_w, 3)) for (a, m), v in model.most_common(top)],
         'subagents': [(k, sub_n[k], round(v / all_w, 3), round(v / sub_n[k]))
                       for k, v in sub_label.most_common(top)],
-        # carried result tokens are re-read as cache on every later turn (weight 0.1)
-        'tool_results': [(k, calls[k], round(chars[k] / 4), round(v / 4 * W['read'] / all_w, 3))
+        # carried result tokens are re-read as cache on every later turn
+        'tool_results': [(k, calls[k], round(chars[k] / 4), round(v / 4 / all_w, 3))
                          for k, v in carry.most_common(top)],
         'friction': {'errored_calls': errors.most_common(top), 'help_lookups': helps,
                      'repeated_commands': repeats.most_common(top),

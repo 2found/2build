@@ -1,108 +1,46 @@
-/* Factory art. Every drawing takes its colours from --fx-* variables, so one
-   set of shapes serves day, night and a host's own theme. Outline = --fx-ink. */
-import { memo, type SVGProps } from 'react';
+/* The rendered pictures (web/art) as elements, and the small line icons. */
+import { memo } from 'react';
 import { boxSize } from './layout';
 
-type Stroke = SVGProps<SVGElement>;
-export const S = { stroke: 'var(--fx-ink)', strokeWidth: 2, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
-export const s1 = { stroke: 'var(--fx-ink)', strokeWidth: 1.5, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
-export const NOS = { stroke: 'none' } as const;
-export const line = (width: number, stroke = 'var(--fx-ink)') => ({ stroke, strokeWidth: width, strokeLinecap: 'round' }) as const;
-export const M1 = 'var(--fx-m1)', M2 = 'var(--fx-m2)', M3 = 'var(--fx-m3)', PAPER = 'var(--fx-paper)', GL = 'var(--fx-glass)', TEAL = 'var(--fx-teal)', KR = 'var(--fx-kraft)', DK = 'var(--fx-dark)';
-
-export const r = (x: number, y: number, w: number, h: number, f: string, rx = 2, st: Stroke = S) =>
-  <rect x={x} y={y} width={w} height={h} rx={rx} fill={f} {...(st as SVGProps<SVGRectElement>)} />;
-export const c = (x: number, y: number, rad: number, f: string, st: Stroke = S) =>
-  <circle cx={x} cy={y} r={rad} fill={f} {...(st as SVGProps<SVGCircleElement>)} />;
-export const p = (d: string, f = 'none', st: Stroke = S) =>
-  <path d={d} fill={f} {...(st as SVGProps<SVGPathElement>)} />;
+/** One picture of sprites.css. It fills its place in a positioned box of the picture's frame. */
+export const Sprite = ({ name }: { name: string }) => <b className={`fx-s fx-s-${name}`} />;
 
 /* ── packages: the box is as big as the ticket ── */
+const LOOK: Record<string, string> = { stuck: 'box-red', gate: 'box-amber', paused: 'box-paused' };
 export function PackageBox({ size, state, pack }: { size?: string; state: string; pack?: number }) {
   const [w, h] = boxSize(size, pack);
-  const tape = state === 'stuck' ? 'var(--fx-red)' : state === 'gate' ? 'var(--fx-amber)' : 'var(--fx-tape)';
+  /* a picture's frame is a fifth wider than the box in it, and leaves room for its lid */
   return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" focusable="false">
-      {r(1, 1, w - 2, h - 2, state === 'paused' ? M1 : KR, 2)}
-      {pack ? <>
-        {p(`M1 ${h / 2}h${w - 2}`)}
-        <path d={`M12 1v${h - 2}M${w - 12} 1v${h - 2}`} stroke={tape} strokeWidth="4" />
-        {r(15, h / 2 - 7, 14, 14, PAPER, 1.5, s1)}
-        <text x="22" y={h / 2 + 4.5} textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--fx-paper-ink)" fontFamily="ui-monospace,Menlo,monospace">{pack}</text>
-      </> : <>
-        <rect x={w / 2 - 3} y="2" width="6" height={h - 4} fill={tape} />
-        {r(w - 11, h - 9, 7, 4.6, PAPER, .8, NOS)}
-      </>}
-      {state === 'stuck' && !pack && <path d={`M2 ${h / 2}h${w - 4}`} stroke="var(--fx-red)" strokeWidth="5" />}
-      {state === 'paused' && <path d={`M${w / 2 - 3} ${h / 2 - 4}v8M${w / 2 + 3} ${h / 2 - 4}v8`} {...line(2.4)} />}
-    </svg>
+    <span className="fx-box" style={{ width: w, height: h }}>
+      <i style={pack ? { width: w * 1.3, height: h * 1.32 } : { width: w * 1.2, height: h * 1.45 }}><Sprite name={pack ? (state === 'gate' ? 'pack-amber' : 'pack') : LOOK[state] ?? 'box'} /></i>
+      {pack && <em>{pack}</em>}
+    </span>
   );
 }
 
-/* the waiting racks: one small box per waiting ticket, three shelves */
+/** Rows of small boxes, one box a ticket: each row is one element with a repeated picture. */
+export function Load({ n, cols, rows, box: [w, h], x, y }: { n: number; cols: number; rows: number; box: [number, number]; x: number; y: (row: number) => number }) {
+  return <>{[...Array(rows).keys()].filter(i => n > i * cols).map(i => (
+    <i key={i} className="fx-load fx-s-load" style={{ left: x, bottom: y(i), width: Math.min(cols, n - i * cols) * w, height: h, backgroundSize: `${w}px 100%` }} />
+  ))}</>;
+}
+
+/* the waiting racks: three shelves, two boxes high */
+const SHELF = [.065, .378, .692];
 export const Rack = memo(function Rack({ n, width, height }: { n: number; width: number; height: number }) {
-  const cw = 15, ch = 13, cols = Math.max(0, Math.floor((width - 12) / cw)), per = 2; // two boxes high on a shelf
-  const gap = (height - 6) / 3;
-  const boxes: { x: number; y: number }[] = [];
-  let left = Math.min(n, cols * 3 * per);
-  for (let s = 2; s >= 0 && left > 0; s--) {
-    const base = 6 + gap * (s + 1) - 5, here = Math.min(left, cols * per);
-    left -= here;
-    for (let i = 0; i < here; i++) boxes.push({ x: 7 + (i % cols) * cw, y: base - ch * (Math.floor(i / cols) + 1) });
-  }
+  const g = Math.max(.66, height / 182), w = 19 * g, h = 17 * g, inner = width * .84, cols = Math.max(1, Math.floor(inner / w));
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
-      {boxes.map(b => (
-        <g key={`${b.x}:${b.y}`}>
-          <rect x={b.x} y={b.y} width={cw - 2} height={ch - 1} rx="1.5" fill={KR} {...s1} />
-          <rect x={b.x + 5} y={b.y + 1} width="3" height={ch - 3} fill="var(--fx-tape)" />
-        </g>
-      ))}
-      {[0, 1, 2].map(s => <rect key={s} x="1" y={6 + gap * (s + 1) - 5} width={width - 2} height="5" fill={TEAL} {...s1} />)}
-      <path d={`M3 4v${height - 4}M${width - 3} 4v${height - 4}`} stroke="var(--fx-ink)" strokeWidth="5" />
-    </svg>
+    <span className="fx-rack fx-s-rack" style={{ width, height }}>
+      <Load n={n} cols={cols} rows={6} box={[w, h]} x={(width - cols * w) / 2} y={row => height * SHELF[Math.floor(row / 2)] + (row % 2) * h * .86} />
+    </span>
   );
 });
 
-/* ── roof sign: drawn letters, so no font has to travel with the page ── */
-const GLYPH: Record<string, [number, string]> = { // 5 × 8 stroke letters, x-height 5 (baseline y=8)
-  '2': [6, 'M.6 2.4C.6-.6 5.4-.6 5.4 2.4 5.4 4.6.6 6 .6 8h5'], f: [4.2, 'M4 .2C2 .2 1.6 1.2 1.6 2.4V8M.2 3.6h3.4'], a: [5.6, 'M5 3.2V8M5 5.6C5 3.6 4 3 2.8 3S.6 4 .6 5.6 1.6 8 2.8 8 5 7.4 5 5.6'],
-  c: [5, 'M4.8 3.8C4.2 3.2 3.6 3 2.8 3 1.6 3 .6 4 .6 5.5S1.6 8 2.8 8c.8 0 1.4-.2 2-.8'], t: [4.2, 'M1.6 1v5.4C1.6 7.4 2.2 8 3.8 7.9M.2 3.2h3.6'], o: [5.8, 'M2.9 3C1.6 3 .6 4 .6 5.5S1.6 8 2.9 8s2.3-1 2.3-2.5S4.2 3 2.9 3z'],
-  r: [4, 'M.8 3v5M.8 5.4C.8 3.8 1.8 3 3.6 3.1'], y: [5.2, 'M.4 3l2.2 5M4.8 3L2.4 8.6C2 9.8 1.4 10.2.4 10'],
-};
+/* ── the 2factory wordmark, one shape in one colour: the roof and the dashboard's top bar ── */
+const WORDMARK = 'M60 29.5L60 30.5L33.33 50.5L60 50.5L60 62L4 62L4 55.25L37 30.5L4 30.5C4 14.76 16.54 2 32 2C47.14 2 59.47 14.22 59.98 29.5ZM127.2 20L140.2 20L140.2 62L127.2 62L127.2 60.52C124.33 61.91 121.11 62.7 117.7 62.7C105.72 62.7 96 52.98 96 41C96 29.02 105.72 19.3 117.7 19.3C121.11 19.3 124.33 20.09 127.2 21.48ZM261 41C261 52.98 251.28 62.7 239.3 62.7C227.32 62.7 217.6 52.98 217.6 41C217.6 29.02 227.32 19.3 239.3 19.3C251.28 19.3 261 29.02 261 41ZM333.5 20L348.1 20L323.46 76L308.86 76L317.5 56.36L317.5 56.36L301.5 20L316.1 20L324.8 39.77ZM63.5 20L69.54 20C70.21 9.01 79.34 0.3 90.5 0.3C92.95 0.3 95.31 0.72 97.5 1.49L97.5 16.84C96.14 14.01 93.51 12.1 90.5 12.1C86.47 12.1 83.13 15.53 82.58 20L92.5 20L92.5 31.5L82.5 31.5L82.5 62L69.5 62L69.5 31.5L63.5 31.5ZM174.45 45.92L184.61 53.54C180.68 59.08 174.21 62.7 166.9 62.7C154.92 62.7 145.2 52.98 145.2 41C145.2 29.02 154.92 19.3 166.9 19.3C174.21 19.3 180.68 22.92 184.61 28.46L174.45 36.08C172.95 33.11 170.13 31.1 166.9 31.1C162.1 31.1 158.2 35.53 158.2 41C158.2 46.47 162.1 50.9 166.9 50.9C170.13 50.9 172.95 48.89 174.45 45.92ZM194.1 16L207.1 6.25L207.1 20L215.1 20L215.1 31.5L207.1 31.5L207.1 62L194.1 62L194.1 31.5L187.1 31.5L187.1 20L194.1 20ZM266 20L278.87 20C280.5 19.54 282.22 19.3 284 19.3C290.22 19.3 295.73 22.28 299.2 26.9L289.09 34.48C288.03 32.45 286.15 31.1 284 31.1C281.91 31.1 280.07 32.38 279 34.32L279 62L266 62ZM126.4 41C126.4 35.53 122.5 31.1 117.7 31.1C112.9 31.1 109 35.53 109 41C109 46.47 112.9 50.9 117.7 50.9C122.5 50.9 126.4 46.47 126.4 41ZM248 41C248 35.53 244.1 31.1 239.3 31.1C234.5 31.1 230.6 35.53 230.6 41C230.6 46.47 234.5 50.9 239.3 50.9C244.1 50.9 248 46.47 248 41Z';
 
-export const Sign = memo(function Sign({ height }: { height: number }) {
-  let x = 0;
-  const letters = [...'2factory'].map((ch, i) => {
-    const [w, d] = GLYPH[ch], at = x;
-    x += w + .9;
-    return <g key={i} transform={`translate(${at} 0)`}><path d={d} /></g>;
-  });
-  return (
-    <svg className="fx-sign" height={height} viewBox={`-.9 -1.1 ${x + 2} 12.2`} role="img" aria-label="2factory">
-      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-        <g stroke="var(--fx-ink)" strokeWidth="2.5">{letters}</g>
-        <g stroke="var(--fx-sign)" strokeWidth="1.35">{letters}</g>
-      </g>
-    </svg>
-  );
-});
-
-/* saw-tooth roof with real glass; the glass is lit while anyone works */
-export const Roof = memo(function Roof({ width, height }: { width: number; height: number }) {
-  const n = Math.max(3, Math.round(width / 118)), tw = width / n, teeth = [...Array(n).keys()].map(i => i * tw);
-  const d = `M0 ${height}` + teeth.map(x => `L${x} ${height - 40}L${x + 9} ${height - 40}L${x + 9} ${height - 44}L${x + tw * .34} 4L${x + tw} ${height - 40}`).join('') + `L${width} ${height}z`;
-  return (
-    <svg className="fx-roof" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
-      <path d={d} fill="var(--fx-shell)" {...S} />
-      {teeth.map(x => (
-        <g key={x}>
-          <path className="fx-glass" d={`M${x + 14} ${height - 38}L${x + tw * .34 - 1} 13V${height - 38}z`} {...s1} />
-          <path d={`M${x + tw * .24} ${height - 38}V${(height - 38) * .52}`} {...s1} />
-        </g>
-      ))}
-    </svg>
-  );
+export const Sign = memo(function Sign({ height }: { height?: number }) {
+  return <svg height={height} viewBox="4 0 344.1 76" role="img" aria-label="2factory" fill="currentColor"><path d={WORDMARK} /></svg>;
 });
 
 /* ── small line icons (16 px grid) ── */

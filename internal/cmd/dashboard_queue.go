@@ -20,7 +20,7 @@ import (
 
 const (
 	orcaFreshFor = 3 * time.Second
-	orcaTimeout  = 3 * time.Second
+	orcaTimeout  = 10 * time.Second
 	queueEvery   = 10 * time.Second
 	queueRetry   = 5 * time.Minute
 )

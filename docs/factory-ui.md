@@ -23,6 +23,11 @@ ui.destroy();
 Give the element a definite height. The first render is asynchronous. The UI
 stops its timer and its motion while nobody can see it.
 
+The floor's pictures are WebP files that its stylesheet names by relative path. A
+host that compiles the source itself must emit them as files next to the CSS; in
+Vite, set `build.assetsInlineLimit` to `0` if the page forbids `data:` images.
+A worker's face is drawn from its `id`, so keep that id the same for a session.
+
 | `Host` field | Meaning |
 |---|---|
 | `snapshot` | The facts to draw, a `FactorySnapshot` |
@@ -102,7 +107,7 @@ The UI reads these variables, and a host may set them through `tokens`:
 `--text-secondary`, `--border-hairline`, `--accent`, `--accent-fg`,
 `--focus-ring`, `--signal-you`, `--signal-you-wash`, `--signal-you-text`,
 `--signal-stuck`, `--signal-stuck-wash`, `--signal-stuck-text` and `--ok-text`.
-The scene colours (`--fx-*`) are its own and are ignored if a host sends them.
+The scene colours (`--fx-*`, `--soot-*`) are its own and are ignored if a host sends them.
 The values are in [DESIGN.md](../DESIGN.md#color).
 
 ## In a sandboxed frame
@@ -155,9 +160,11 @@ Host token names are mapped, and unknown names are dropped:
 
 ## Limits and what is not proven
 
-- The bundle test fails above 64 files, 600 KiB, or 180 KiB gzipped. It also
+- The bundle test fails above 64 files, 180 KiB of gzipped script and style, or
+  260 KiB of pictures. It also
   fails on `fetch`, `XMLHttpRequest`, `WebSocket`, `localStorage`, cookies or an
   outside address in the output.
-- The frame has only run in headless Chrome with the stand-in host. It has not
-  been tried in Safari, a WebKit app view, Firefox, a real host or a real phone.
+- The frame has only run in headless Chrome and Playwright's WebKit with the
+  stand-in host. It has not been tried in Safari itself, a WebKit app view,
+  Firefox, a real host or a real phone.
 - The stand-in host grants `pause`, `resume` and `open_need` only.

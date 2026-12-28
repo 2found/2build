@@ -278,7 +278,7 @@ h1 { letter-spacing: var(--tracking-display); }
 .shell-head { position: sticky; top: 0; z-index: 40; }
 .tb { height: 52px; display: flex; align-items: center; gap: 18px; padding: 0 16px; background: var(--ink); color: var(--on-ink); }
 .tb :focus-visible, .tabbar :focus-visible { outline-color: #8fb8ff; outline-offset: -2px; }
-.tb-mark { flex: none; display: flex; --fx-ink: var(--ink); --fx-sign: #fffdf6; }
+.tb-mark { flex: none; display: flex; color: #f5f0e4; }
 .tb-proj { position: relative; min-width: 0; }
 .tb-proj-btn { display: flex; align-items: center; gap: 6px; max-width: 220px; padding: 6px 10px; border-radius: 7px; background: rgb(255 255 255 / 0.1); color: #fff; font-size: 13px; font-weight: 600; }
 .tb-menu { position: absolute; z-index: 50; top: calc(100% + 6px); left: 0; min-width: 220px; max-height: 60vh; overflow-y: auto; padding: 4px; background: var(--surface-card); color: var(--text-primary); border: 2px solid var(--ink); border-radius: var(--radius-lg); box-shadow: var(--shadow-popover); }

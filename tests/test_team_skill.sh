@@ -233,7 +233,7 @@ has_all "decision-trail-and-alternatives" \
   '## Alternatives considered' 'a one-way decision with no alternative weighed'
 
 PROJECT_CONTRACT="$ROOT/.claude/skills/team/references/project-contract.md"
-if python3 - "$PROJECT_CONTRACT" "$ROOT/.claude/skills/qa/SKILL.md" "$ROOT/.claude/skills/team/references/phase-qa.md" <<'PY'
+if python3 - "$PROJECT_CONTRACT" "$ROOT/.claude/skills/qa/references/team-integration.md" "$ROOT/.claude/skills/team/references/phase-qa.md" <<'PY'
 from pathlib import Path
 import sys
 contract, qa, phase_qa = (Path(p).read_text() for p in sys.argv[1:])

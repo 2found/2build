@@ -4,6 +4,8 @@ import type { FactorySnapshot, Host } from './contract';
 import { FactoryApp } from './FactoryApp';
 import { Store } from './store';
 import './factory.css';
+import './scene.css';
+import './sprites/sprites.css';
 
 export interface Handle {
   update(s: FactorySnapshot): void;

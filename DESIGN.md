@@ -19,9 +19,11 @@ tokens:
     ok_text: { day: "#0b6b3a", night: "#7be0a4" }
     ring: { day: "#0b5fff", night: "#8fb8ff" }
   scene:
-    shell: { day: "#2c4b55", night: "#23414c" }
-    room_off: { day: "#93a9ae", night: "#13242b" }
-    room_lit: { day: "#f7dfa6", night: "#8a6428" }
+    facade: { day: "#3d5a65", night: "#1c333c" }
+    room_off: { day: "#a6bac0", night: "#426470" }
+    room_dim: { day: "#d6c9a4", night: "#7a6a48" }
+    room_lit: { day: "#ffeec6", night: "#f0c88c" }
+    soot: { ink: "#191512", eye: "#fffaf0" }
   typography:
     body: { family: "Inter var, Inter, system-ui", subsets: [latin, vietnamese], var: "--font-body" }
     signage: { family: "DIN Alternate, Bahnschrift, Roboto Condensed, Inter", var: "--signage" }
@@ -37,7 +39,7 @@ tokens:
     content_max: 960
   layout: { radius: 7, radius_scale: [2, 7, 10, 9999] }
   motion:
-    loop_s: { edit: 0.84, run: 1.9, test: 1.3, nod: 3.4, beacon: 1.8 }
+    loop_s: { edit: 0.84, run: 1.9, test: 1.3, breathe: 3.4, blink: 5.6, beacon: 1.8 }
     package_ride_s: [0.7, 5.2]
     control_ms: 180
 ---
@@ -47,9 +49,9 @@ tokens:
 > **Read this before any UI change under `web/`.** Never hardcode a color,
 > radius or duration: use the CSS variable. Dashboard tokens live in
 > [`web/src/styles.css`](web/src/styles.css). The factory UI carries its own, the
-> same names plus the scene colours (`--fx-*`), in
-> [`web/src/factory/factory.css`](web/src/factory/factory.css), so it can run
-> inside another host. Components live in
+> same names in [`factory.css`](web/src/factory/factory.css) and the scene
+> colours (`--fx-*`, `--soot-*`) in [`scene.css`](web/src/factory/scene.css), so
+> it can run inside another host. Components live in
 > [`web/src/components/`](web/src/components/) and
 > [`web/src/factory/`](web/src/factory/). Never rebuild a primitive listed in the
 > inventory. Both themes are required.
@@ -66,7 +68,8 @@ a [frame for other hosts](docs/factory-ui.md). The seven jobs it serves are in
 ## Aesthetic Direction
 
 **Direction: the cutaway.** The home page is a factory cut open from the side.
-It is drawn, warm and a little funny. Every drawn thing is a fact. Pages for
+It is a lit miniature: rendered machines, soft shadows, warm lamps, and a crew of
+small black balls of fur. Every drawn thing is a fact. Pages for
 reading and deciding (tickets, plan, numbers, log) are plain: rows, rules, type.
 They share the factory's ink, type and three signals, and carry no scenery.
 
@@ -110,23 +113,54 @@ and a word.
 | `--text-primary` / `--text-secondary` | `#14252b` / `#51646b` | `#e6efee` / `#9db1b5` |
 | `--border-hairline` | `#cfd9da` | `#27404a` |
 | `--accent` / `--accent-fg` | `#0f6b66` / `#ffffff` | `#5ad6c6` / `#06211e` |
-| ink (outlines, plates, `--fx-ink`) | `#15272e` | `#050d11` |
+| ink (plates, `--fx-ink`) | `#15272e` | `#050d11` |
 | `--signal-you` / `-wash` / `-text` | `#ffb21c` / `#ffefcc` / `#7a4c00` | `#ffb21c` / `#3a2c0d` / `#ffcb66` |
 | `--signal-stuck` / `-wash` / `-text` | `#d42f22` / `#ffe4df` / `#a81c12` | `#d42f22` / `#45190f` / `#ff9c8f` |
 | `--ok-text` | `#0b6b3a` | `#7be0a4` |
 | `--focus-ring` | `#0b5fff` | `#8fb8ff` |
-| scene: shell / room off / room lit | `#2c4b55` / `#93a9ae` / `#f7dfa6` | `#23414c` / `#13242b` / `#8a6428` |
+| scene: facade / room off / dim / lit | `#3d5a65` / `#a6bac0` / `#d6c9a4` / `#ffeec6` | `#1c333c` / `#426470` / `#7a6a48` / `#f0c88c` |
 
-Scene colours (`--fx-*`) are used only inside the factory UI. In another host,
+The machines are rendered once, evenly lit. The light of a room is a colour laid
+over them (`.fx-tone`), so one picture serves day, night, lit, dim and off. A lit
+room at night is sand, never orange: orange is too close to "you".
+
+Scene colours (`--fx-*`, `--soot-*`) are used only inside the factory UI. In another host,
 the surface, text, border, accent, focus and signal tokens come from the host.
 
 Contrast is at least 4.5:1 for all text on its own surface, in both themes.
 
 ## Shape
 
-Drawn outlines are 2px in ink. Radius is 7px for controls, 10px for cards and
-2px for rooms. Cards that stand in front of the building have one hard shadow
-with no blur. No soft shadows on ordinary content.
+Radius is 7px for controls, 10px for cards and 2px for rooms. Things in the
+scene have no outline; they stand apart by light and a soft shadow. The cards
+beside the building have a soft shadow too. Everywhere else a hairline
+separates, and there is no soft shadow.
+
+## The sign
+
+The roof carries the wordmark ([BRANDING.md](BRANDING.md#the-logo)): lamplight
+while a session is at work, plain paint when none is. The top bar shows the same
+word in paper colour, never in amber.
+
+## The worker
+
+A worker is a Soot, the owner's ball of fur from 2agent, copied as it is in
+[`soot-face.ts`](web/src/factory/soot-face.ts). What the floor adds is in
+[`Worker.tsx`](web/src/factory/Worker.tsx).
+
+- **One session, one face.** The face comes from the session's id, everywhere it
+  is shown. In a list it is the head alone, on a plate the colour of its light.
+- **The state is a pose, then a colour.** At work: open eyes. Quiet: closed eyes,
+  still. Stuck: crossed eyes, sitting, holding the red sign. Unknown: a grey
+  figure with a question mark for a face.
+- **The kind of work is in its hands.** Pencil, terminal with a lever, flask,
+  book, browser window; thinking has empty hands and three lights. Upkeep has a
+  broom. A kind nobody drew has empty hands.
+- **No hats, no uniforms, no names on it.** The room and the words say the role.
+- **It must read on any wall.** The light behind it, the paler fur towards the
+  lamp and a thin lit edge change with the room. Check it in a dark room.
+- It stands right of its machine, with its package beside its legs. It never
+  speaks.
 
 ## Spacing & Layout
 
@@ -142,7 +176,7 @@ areas; under 720px they move to a bar at the bottom. Ticket detail is `1fr + 280
 
 ## Motion
 
-Work loops (arm, head, gear) run only in lit rooms, with `transform` and
+Work loops (hand, blink, breath) run only for a worker that reports work, with `transform` and
 `opacity` only. A package ride takes 0.7 to 5.2 s by distance and plays once per
 stage change. The beacon pulses every 1.8 s. Control feedback takes 180ms or
 less. Under reduced motion, nothing moves. Nothing moves when the connection is
@@ -164,7 +198,11 @@ Import dashboard components from `web/src/components/<Name>`.
 **Factory UI** (`web/src/factory/`, mounted with `mount(el, host)`)
 - ⭐ `FactoryApp`: the whole page. Tabs: Floor, List, Teams, Setup.
 - `Floor`, `Room`, `Gate`, `Packages`, `Base`, `Bars`: the drawn building.
-- `Robot`, `machines`, `art`: the drawings. `art.Icon` for icons inside the unit.
+- ⭐ `Worker`, `WorkerFace`: a session, whole or as a head. See [The worker](#the-worker).
+- `machines`, `art` (`Sprite`, `PackageBox`, `Rack`): the pictures.
+  `art.Icon` for icons inside the unit.
+- `sprites/`: made from the Blender scripts in [`web/art/`](web/art/README.md).
+  Never edit them by hand. A stage nobody drew gets the generic machine.
 - ⭐ `RequestBar`: the one box that takes a request.
 - `Needs`: what needs you. `Crew`: who is on shift. `SidePanel`: one room or one
   ticket.
@@ -220,3 +258,4 @@ Import dashboard components from `web/src/components/<Name>`.
 | 2026-08-02 | Authored this file by deriving it from the shipping system (`web/src/styles.css` token cascade + `web/src/components/` inventory), not by drafting a new direction. | The dashboard already had a coherent Linear-DNA design system with no DESIGN.md, so `bbs design tokens` returned nothing for its own web app. Codifying what ships — no rebrand, no new tokens. |
 | 2026-08-02 | Control state (pause/cancel/assignment) is specified as a separate visual axis from the lifecycle status ladder. | Lifecycle status is a derived rung (`reconcile`); control state is a human override. Rendering both through `StatusArc` would conflate a derived signal with an explicit one. See `tickets/bs-bfq34gq0/design.md`. |
 | 2026-12-28 | The product is renamed 2factory. Product context, direction, type, color, shape and motion are replaced by the cutaway factory; spacing and reuse stay. | The home page had to show what needs you and what is running at a glance, and a scene where every drawn thing is a saved fact does that. See `tickets/bs-31yhag01/design.md`. |
+| 2026-12-29 | The drawn scene becomes a rendered miniature, and the robots become Soots. Outlines and hard shadows leave the floor page. | The owner wanted the floor to impress at first sight and to carry a character of their own. See `tickets/bs-lsovthbf/`. |

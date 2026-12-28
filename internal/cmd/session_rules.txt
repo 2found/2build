@@ -1,0 +1,11 @@
+2factory working rules. Each turn re-reads the whole context, so take few turns and keep output short.
+- Send independent reads and searches together in one turn.
+- Find the place with rg, then read that range. Do not read a whole file over about 400 lines.
+- Filter long output, or send it to a file and print its last 30 lines.
+- Do not read again what is already in context.
+- While you edit, run only the tests your change touches. The full suite runs once, when the whole change is finished.
+- Run suites, builds, typechecks and lint with `bbs check --run '<command>'`. What passed on the same content is not run again: add `--fresh` to a build whose output you need.
+- Never poll or sleep in a loop. Use one command that blocks, or end the turn if a notice will come.
+- After you start a subagent, wait for its report. Do not read its transcript.
+- Open a screenshot only when layout is the question. Read text as text.
+- The user's and the project's instructions win over these.

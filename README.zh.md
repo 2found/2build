@@ -1,10 +1,11 @@
-# 2factory
+<h1><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/2factory-wordmark-dark.svg">
+  <img src="assets/2factory-wordmark.svg" alt="2factory" width="272" height="60">
+</picture></h1>
 
 [English](README.md) | [Tiếng Việt](README.vi.md) | 中文 | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-![使用虚构 ticket 的 2factory 工厂：每个阶段是一个房间，每个运行中的会话是一个机器人，旁边列出需要你处理的事项。](docs/assets/2factory-floor.png)
-
-<img src="assets/2build-mascot-transparent.png" alt="2factory 吉祥物：戴安全帽的橙色小工程师，手持带勾选标记的积木。" width="128" height="128" align="right">
+![使用虚构 ticket 的 2factory 工厂：每个阶段是一个房间，每个运行中的会话是一个干活的毛球，旁边列出需要你处理的事项。](docs/assets/2factory-floor.png)
 
 **coding agent 会写代码，2factory 让它把活干完。**
 
@@ -90,7 +91,7 @@ bbs install
 bbs dashboard
 ```
 
-首页是一张工厂剖面图。流程里的每个阶段是一个房间，每个正在运行的 agent 会话是一个机器人，每个 ticket 是一个包裹。需要你处理的事项排在最前面。保存的状态没有变化，画面就不会动；`bbs` 不知道的内容会显示为未知。
+首页是一张工厂剖面图。流程里的每个阶段是一个房间，每个正在运行的 agent 会话是一个干活的毛球，每个 ticket 是一个包裹。需要你处理的事项排在最前面。保存的状态没有变化，画面就不会动；`bbs` 不知道的内容会显示为未知。
 
 - **自定义阶段。** 在 `.babysit/factory/` 中写明角色、阶段和需要问人的地方，再运行 `bbs factory check`。这些文件改变的是工厂图，不改变 agent 的做法。
 - **交付节奏。** `bbs factory flow` 比较最近 7 天与之前 7 天：进入主分支的改动数、从第一次 commit 到合入的时间、修复类改动的占比。

@@ -10,28 +10,30 @@ const dist = fileURLToPath(new URL('../dist-frame/', import.meta.url));
 const walk = dir => readdirSync(dir).flatMap(name => (statSync(join(dir, name)).isDirectory() ? walk(join(dir, name)) : [join(dir, name)]));
 const files = walk(dist).map(path => ({ name: relative(dist, path), bytes: readFileSync(path) }));
 const text = f => f.bytes.toString('utf8');
+const pictures = files.filter(f => f.name.endsWith('.webp')), code = files.filter(f => !pictures.includes(f));
+const KiB = n => `${(n / 1024).toFixed(1)} KiB`;
 
 test('has an index.html entry and few files', () => {
   assert.ok(files.some(f => f.name === 'index.html'));
   assert.ok(files.length <= 64, `${files.length} files`);
 });
 
-test('fits the size budget', () => {
-  const raw = files.reduce((n, f) => n + f.bytes.length, 0);
-  const gzip = files.reduce((n, f) => n + gzipSync(f.bytes).length, 0);
-  console.log(`bundle: ${files.length} files, ${(raw / 1024).toFixed(1)} KiB raw, ${(gzip / 1024).toFixed(1)} KiB gzipped`);
-  assert.ok(raw <= 600 * 1024, `raw ${raw}`);
-  assert.ok(gzip <= 180 * 1024, `gzipped ${gzip}`);
+test('fits the size budgets', () => {
+  const gzip = code.reduce((n, f) => n + gzipSync(f.bytes).length, 0);
+  const drawn = pictures.reduce((n, f) => n + f.bytes.length, 0);
+  console.log(`bundle: ${files.length} files, script and style ${KiB(gzip)} gzipped, pictures ${KiB(drawn)}`);
+  assert.ok(gzip <= 180 * 1024, `script and style ${gzip}`);
+  assert.ok(drawn > 0 && drawn <= 260 * 1024, `pictures ${drawn}`);
 });
 
 test('holds nothing that reaches out or stores', () => {
   const banned = /fetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|localStorage|document\.cookie|data:image/;
-  for (const f of files) assert.doesNotMatch(text(f), banned, f.name);
+  for (const f of code) assert.doesNotMatch(text(f), banned, f.name);
 });
 
 test('names no address but namespaces and React error pages', () => {
   const allowed = /^(http:\/\/www\.w3\.org\/|https:\/\/react\.dev\/errors\/)/;
-  for (const f of files) {
+  for (const f of code) {
     const other = (text(f).match(/(?:https?|wss?):\/\/[^\s"'`\\)]*/g) ?? []).filter(url => !allowed.test(url));
     assert.deepEqual(other, [], f.name);
     assert.doesNotMatch(text(f), /(?:src|href)=["']\/|url\(\s*["']?\//, `${f.name}: a path from the root`);

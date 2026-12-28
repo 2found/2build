@@ -25,6 +25,7 @@ export default defineConfig({
     outDir: '../../../dist-frame',
     emptyOutDir: true,
     modulePreload: false,
+    assetsInlineLimit: 0,          // the pictures stay files beside the page, never data:
     /* one stylesheet file: an iife build would otherwise inject a <style> the CSP refuses */
     cssCodeSplit: false,
     rollupOptions: {

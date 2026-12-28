@@ -2,7 +2,8 @@
 import { Fragment } from 'react';
 import { Icon } from './art';
 import { Oops, useFx } from './context';
-import { Robot } from './Robot';
+import { kindOf } from './layout';
+import { Thumb } from './machines';
 
 export function Setup() {
   const { t, snapshot, live, can, actions } = useFx();
@@ -22,7 +23,7 @@ export function Setup() {
             return (
               <Fragment key={s.id}>
                 <li className={problems.some(p => p.stage === s.id) ? 'is-bad' : undefined}>
-                  <span className="fx-line-m"><Robot role={s.role} state="quiet" /></span>
+                  <Thumb kind={kindOf(s.id)} />
                   <strong>{t.l(s.label)}</strong>
                   <small>{s.role ? t('by', { r: role ? t.l(role.label) : s.role }) : '–'}</small>
                   {back && <small className="fx-backs"><Icon name="back" size={12} />{t('branchTo', { s: t.l(back.label) })}</small>}
@@ -58,7 +59,7 @@ export function Setup() {
           <tbody>
             {factory.roles.map(r => (
               <tr key={r.id}>
-                <td><span className="fx-role"><Robot role={r.id} state="quiet" /><strong>{t.l(r.label)}</strong></span></td>
+                <td><strong>{t.l(r.label)}</strong></td>
                 <td>{r.edits.length ? <code>{r.edits.join(', ')}</code> : '–'}</td>
                 <td>{r.reviews ? <><Icon name="ok" /><span className="fx-vh">{t('yes')}</span></> : '–'}</td>
                 <td>{r.never.length ? r.never.map(n => t.l(n)).join('; ') : '–'}</td>

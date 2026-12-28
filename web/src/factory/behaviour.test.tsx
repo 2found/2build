@@ -29,11 +29,11 @@ describe('acting, quiet, unknown', () => {
     const room = () => ui.$('.fx-room[data-stage=build]')!.className;
     expect(room()).toContain('is-lit');
     expect(ui.$('.fx-worker')!.className).toContain('is-acting');
-    const robot = ui.$('.fx-worker');
+    const worker = ui.$('.fx-worker');
     await tick(3000);
     expect(room()).toContain('is-dim');
     expect(ui.$('.fx-worker')!.className).toContain('is-quiet');
-    expect(ui.$('.fx-worker')).toBe(robot);
+    expect(ui.$('.fx-worker')).toBe(worker);
     expect(ui.all('.is-acting')).toHaveLength(0);
     await ui.destroy();
   });
@@ -136,7 +136,7 @@ describe('an update', () => {
     await ui.destroy();
   });
 
-  it('changes in place: robots, rooms and packages keep their elements', async () => {
+  it('changes in place: workers, rooms and packages keep their elements', async () => {
     const ui = await show();
     const kept = ui.all('.fx-worker, .fx-room, .fx-gate, .fx-pk, [data-need]');
     const next = fixture('busy');

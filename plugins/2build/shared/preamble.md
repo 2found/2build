@@ -17,12 +17,10 @@ complete: preserve reasons, constraints and gotchas. Use full explanations
 for security, destructive actions or ambiguity. Skill-specific formats win.
 
 ## Turns and tool output cost context
-Every tool call re-reads the whole context, and its output stays in it.
-Chain independent commands into one call, and send independent calls (the files
-you already know you need, several searches) together in one message. Send long
-output to a file and print the exit code plus `tail -n 30`; filter with `rg`
-rather than dumping. Look at a screenshot only when layout is the question;
-read text, errors and DOM state as text.
+A hook gives every session and subagent the working rules (batch reads, read by
+range, short output, scoped tests, no polling). They are not in your context
+(a harness without that hook, or an older `bbs`)? Run `bbs hooks session-rules`
+once and follow what it prints; if it is unknown there, keep to the list above.
 
 ## Long commands
 Run a suite, typecheck, lint or build through `bbs check`: `bbs check <service>`
@@ -31,6 +29,11 @@ for any other. One queue serves the whole machine, so sessions do not slow each
 other into timeouts, and a check that passed on this exact content is not run
 again. It prints one line per check and the end of a failing log; a full log is
 at the printed path. A single test you are iterating on runs directly.
+**The full suite runs once per change**, when all of it is written: not after
+each edit, milestone or fix. A later step that needs it calls `bbs check` with
+the same command, which reuses the pass while the content is the same. In an
+autopilot ticket it is QA's run (after the review fixes); in a Team ticket it is
+the phase's.
 - Call it in the foreground with the longest timeout your tool allows (Claude
   Code: `timeout: 600000`). `RUNNING` means `bbs check wait <id>`.
 - `--fresh` when the result depends on something outside the checkout: a

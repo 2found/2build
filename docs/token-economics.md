@@ -29,7 +29,9 @@ python3 .claude/skills/token-audit/scripts/token_audit.py context --repo <repo>
 ```
 
 Figures are **weighted tokens**: input 1, 5-minute cache write 1.25, 1-hour
-cache write 2, cache read 0.1, output 5. Because output is included, the
+cache write 2, cache read 0.1, output 5 (since 2026-12-29 the script weighs each
+turn by its model's list price instead, with cache reads at 0.025 to 0.1, so newer
+reports do not compare with the shares below). Because output is included, the
 totals are higher than the input-equivalent totals in
 foreman-cache-economics.md (681.6M here against 476.9M there for the same
 136 sessions). Shares are comparable within one report; they are not prices.
@@ -239,5 +241,29 @@ baseline above.
 | Lever | Why not |
 |---|---|
 | More, smaller `implement` dispatches to save tokens | cost per turn is the same in short and long runs, and each fresh start reads the code again |
-| Moving sections of `autopilot/SKILL.md` into references | the whole file is about 10k tokens, under 1% of a typical session's spend |
+| Moving sections of `autopilot/SKILL.md` into references | the whole file is about 10k tokens, under 1% of a typical session's spend (done on 2026-12-29 for another reason: what survives a compaction) |
 | A hook that blocks `sleep` | it cannot tell a poll from a deliberate pause; `bbs check` removes the reason to poll |
+
+## Changes made on 2026-12-29
+
+Baseline: 1,371 Claude Code transcripts from 2026-12-14 to 2026-12-28
+(`token_audit.py usage --since 2026-12-14`; cache reads are 37% of spend).
+
+| Finding | Number |
+|---|---|
+| Transcripts that read `preamble.md`, where the economy rules were | 42 of 1,371 |
+| Turns that only read, right after a turn that only read | 24,959, up to 7.2% of spend |
+| Full test suites per finished ticket | median 11.5, most 130 |
+| Compactions while autopilot was active, and re-reads of its file after one | 579, and 1 |
+
+| # | Change | Where | Targets |
+|---|---|---|---|
+| 32 | The working rules are injected at session and subagent start | `internal/cmd/session_rules.txt`, `hooks/` | read-only follow-on turns, polling, whole-file reads |
+| 33 | Scoped tests while editing; the full suite once per change (QA's run in an autopilot ticket, the phase's under Team) | `implement/SKILL.md`, `references/preamble.md` § Long commands, `qa/SKILL.md` step 3 | full suites |
+| 34 | `autopilot`, `review-pr`, `qa` and `team` keep contract, gates, stops and repair rules in at most 14,000 characters; the rest is in `references/`, read at the step that needs it | the four skills, a size check in `tests/test_autopilot_in_session_planning.sh` | rules lost at a compaction |
+| 35 | The audit script weighs each turn by its model's list price | `token-audit/scripts/token_audit.py` | cache reads shown at 54% instead of 37% |
+
+Claude Code re-attaches about the first 5,000 tokens of each skill after a
+compaction. These files measured at about 2.7 characters a token (24 loads of
+`autopilot`, 8 of `qa`, from the context growth in the logs, which counts a little
+more than the file). None of the savings is measured yet.

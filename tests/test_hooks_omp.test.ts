@@ -17,15 +17,17 @@ function fakeCtx(cwd: string, sessionId: string): ExtensionContext {
 function harness(result: ExecResult = { code: 0, killed: false, stdout: "", stderr: "" }) {
   const handlers = new Map<string, Handler>();
   const calls: ExecCall[] = [];
+  const sent: unknown[][] = [];
   const pi = {
     on(name: string, handler: Handler) { handlers.set(name, handler); },
     async exec(command: string, args: string[], options?: Record<string, unknown>): Promise<ExecResult> {
       calls.push([command, args, options]);
       return result;
     },
+    sendMessage(...args: unknown[]) { sent.push(args); },
   };
-  babysit(pi as unknown as ExtensionAPI); // structural fake: only on/exec are used
-  return { handlers, calls, ctx: fakeCtx("/tmp", "omp-test") };
+  babysit(pi as unknown as ExtensionAPI); // structural fake: only these are used
+  return { handlers, calls, sent, ctx: fakeCtx("/tmp", "omp-test") };
 }
 
 // The extension runs the `bbs` next to its own folder first. Tests that care
@@ -112,6 +114,36 @@ test("OMP refreshes session identity at start and after shell tools", async () =
   expect(JSON.parse(calls[1][1][3])).toMatchObject({ tool_name: "bash", hook_event_name: "PostToolUse" });
 });
 
+test("OMP adds the working rules at start and after a compaction, hidden and without a turn", async () => {
+  const { handlers, calls, sent, ctx } = harness({ code: 0, killed: false, stderr: "",
+    stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: "rules" } }) });
+  const sub = { ...ctx, agent: { kind: "sub" } } as unknown as ExtensionContext;
+  await handlers.get("session_start")!({}, ctx);
+  await handlers.get("session_start")!({}, sub);
+  await handlers.get("session_compact")!({}, ctx);
+  await handlers.get("session_clear")!({}, ctx);
+  expect(calls.map((c) => JSON.parse(c[1][3]).hook_event_name))
+    .toEqual(["SessionStart", "SubagentStart", "SessionStart", "SessionStart"]);
+  expect(sent).toHaveLength(4);
+  expect(sent[0]).toEqual([
+    { customType: "bbs-session-rules", content: "rules", display: false, attribution: "agent" },
+    { deliverAs: "nextTurn" },
+  ]);
+});
+
+test("OMP starts without the rules when the hook fails or an older bbs prints nothing", async () => {
+  for (const result of [
+    { code: 2, killed: false, stdout: "", stderr: "unknown hook" },
+    { code: 0, killed: true, stdout: "", stderr: "" },
+    { code: 0, killed: false, stdout: "", stderr: "" },
+    { code: 0, killed: false, stdout: "invalid", stderr: "" },
+  ]) {
+    const { handlers, sent, ctx } = harness(result);
+    expect(await handlers.get("session_start")!({}, ctx)).toBeUndefined();
+    expect(sent).toHaveLength(0);
+  }
+});
+
 test("OMP checks worker reports at session_stop and preserves native block decisions", async () => {
   const previous = process.env.ORCA_TERMINAL_HANDLE;
   process.env.ORCA_TERMINAL_HANDLE = "term-worker";
@@ -172,8 +204,10 @@ test("OMP executes the compiled hooks without a model or release command", async
     if (build.status !== 0) return; // no Go toolchain — skip the exec half
     const state = join(dir, "state");
     const handlers = new Map<string, Handler>();
+    const sent: { content: string }[] = [];
     const pi = {
       on(name: string, handler: Handler) { handlers.set(name, handler); },
+      sendMessage(message: { content: string }) { sent.push(message); },
       async exec(command: string, args: string[], options?: Record<string, unknown>): Promise<ExecResult> {
         const result = spawnSync(command, args, { ...options, encoding: "utf8",
           env: { ...process.env, BABYSIT_HOME: state } });
@@ -184,6 +218,7 @@ test("OMP executes the compiled hooks without a model or release command", async
     const ctx = fakeCtx(dir, "real-omp");
     await handlers.get("session_start")!({}, ctx);
     expect(existsSync(join(state, "sessions/omp-real-omp.yaml"))).toBe(true);
+    expect(sent.map((m) => m.content)).toEqual([expect.stringContaining("bbs check --run")]);
     expect(await handlers.get("tool_call")!({ toolName: "bash", input: { command: "echo harmless" } }, ctx))
       .toBeUndefined();
     const activity = join(state, "activity/omp-real-omp.json");

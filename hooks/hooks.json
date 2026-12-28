@@ -1,5 +1,5 @@
 {
-  "description": "Babysit release checks, session and activity tracking, and Orca worker stop checks. OMP uses hooks/omp.ts.",
+  "description": "Babysit release checks, session and activity tracking, working rules at session and subagent start, and Orca worker stop checks. OMP uses hooks/omp.ts.",
   "hooks": {
     "PreToolUse": [
       {
@@ -31,6 +31,13 @@
       }
     ],
     "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "bbs hooks session-writer", "timeout": 10 }
+        ]
+      }
+    ],
+    "SubagentStart": [
       {
         "hooks": [
           { "type": "command", "command": "bbs hooks session-writer", "timeout": 10 }

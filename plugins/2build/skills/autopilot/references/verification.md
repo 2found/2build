@@ -6,7 +6,7 @@ is refused with `CHECKPOINT_V1` (`recover` included; `snapshot` still renders
 its facts but lists a lone `checkpoint` obligation); migrate it once with
 `bbs autopilot checkpoint --refresh --ticket <id>` and never convert old
 evidence. Run the real review-pr and qa skills in the current session; QA's mechanical
-execution may go to its executor subagent (SKILL.md § Current-session gates),
+execution may go to its executor subagent ([gates](references/gates.md)),
 whose `run-<n>.json` feeds `record`.
 
 Never commit for a gate. **Nothing stales a recorded gate**: the subject

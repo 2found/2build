@@ -1,10 +1,11 @@
-# 2factory
+<h1><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/2factory-wordmark-dark.svg">
+  <img src="assets/2factory-wordmark.svg" alt="2factory" width="272" height="60">
+</picture></h1>
 
 [English](README.md) | Tiếng Việt | [中文](README.zh.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-![Xưởng 2factory với các ticket giả định: mỗi chặng là một phòng, mỗi phiên đang chạy là một con robot, kèm danh sách việc đang chờ bạn.](docs/assets/2factory-floor.png)
-
-<img src="assets/2build-mascot-transparent.png" alt="Mascot 2factory: nhân vật khối cam đội mũ bảo hộ, cầm khối đã kiểm chứng." width="128" height="128" align="right">
+![Xưởng 2factory với các ticket giả định: mỗi chặng là một phòng, mỗi phiên đang chạy là một cục lông đang làm việc, kèm danh sách việc đang chờ bạn.](docs/assets/2factory-floor.png)
 
 **Coding agent viết được code. 2factory giúp nó làm cho xong việc.**
 
@@ -91,7 +92,7 @@ Vài tùy chọn hay dùng: `--stop-after=plan` dừng khi có kế hoạch. `--
 bbs dashboard
 ```
 
-Trang đầu vẽ công việc thành một nhà xưởng. Mỗi chặng trong quy trình là một phòng, mỗi phiên agent đang chạy là một con robot, mỗi ticket là một kiện hàng. Việc đang chờ bạn xếp lên đầu. Dữ liệu đã lưu không đổi thì hình đứng yên. Cái gì `bbs` không biết thì ghi là không rõ.
+Trang đầu vẽ công việc thành một nhà xưởng. Mỗi chặng trong quy trình là một phòng, mỗi phiên agent đang chạy là một cục lông đang làm việc, mỗi ticket là một kiện hàng. Việc đang chờ bạn xếp lên đầu. Dữ liệu đã lưu không đổi thì hình đứng yên. Cái gì `bbs` không biết thì ghi là không rõ.
 
 - **Chặng của riêng bạn.** Khai báo vai, chặng và chỗ cần hỏi ý người trong `.babysit/factory/`, rồi chạy `bbs factory check`. Mấy tệp này đổi hình vẽ của xưởng, không đổi cách agent làm việc.
 - **Nhịp giao việc.** `bbs factory flow` so 7 ngày gần nhất với 7 ngày trước đó: số thay đổi đã vào nhánh chính, thời gian từ commit đầu tiên tới lúc vào, và tỷ lệ việc sửa lỗi.

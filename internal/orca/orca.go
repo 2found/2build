@@ -475,10 +475,11 @@ func (c *Client) run(args ...string) (json.RawMessage, error) {
 		ctx = context.Background()
 	}
 	// A slow worker probe must not consume the entire reconciliation budget
-	// and starve later leases. Unbounded clients (agent launch) have no deadline.
+	// and starve later leases, yet a busy machine needs more than a second or two
+	// to start one. Unbounded clients (agent launch) have no deadline.
 	if _, bounded := ctx.Deadline(); bounded {
 		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, 2*time.Second)
+		ctx, cancel = context.WithTimeout(ctx, 4*time.Second)
 		defer cancel()
 	} else if c.callTimeout > 0 {
 		var cancel context.CancelFunc

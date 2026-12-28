@@ -1,7 +1,7 @@
 /* Teams: who leads what, whether the lead is there. */
 import { Icon } from './art';
 import { Age, Oops, useFx } from './context';
-import { Robot } from './Robot';
+import { WorkerFace } from './Worker';
 
 const LOOK = { live: ['acting', 'ok'], gone: ['stuck', 'stuck'], held: ['quiet', 'pause'] } as const;
 
@@ -25,7 +25,7 @@ export function Teams() {
           const [face, icon] = LOOK[x.state], key = `team:${x.id}`;
           return (
             <li key={x.id} data-team={x.id}>
-              <span className="fx-team-bot"><Robot role="lead" state={face} /></span>
+              <span className={`is-${face}`}><span className="fx-face"><WorkerFace seed={x.id} state={face} /></span></span>
               <div><strong>{x.id}</strong>{x.about && <small>{t.l(x.about)}</small>}<Oops k={key} /></div>
               <span className={`fx-inl is-${x.state === 'gone' ? 'stuck' : 'acting'}`}>
                 <Icon name={icon} size={13} />

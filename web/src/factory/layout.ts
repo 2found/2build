@@ -90,20 +90,30 @@ export function piled(f: RoomFacts, gated: boolean, workerOf: Facts['workerOf'],
     .sort((a, b) => Number(b.state === 'stuck') - Number(a.state === 'stuck'));
 }
 
+/** Waiting packages stand two abreast, or one in a very narrow room. */
+const abreast = (c: RoomCell) => (c.w < 130 ? 1 : 2);
+
 export interface CrewPlan { n: number; more: number; qw: number; s: number; ranks: { n: number; slot: number; up: number }[] }
 
-/** How many robots the room shows, how big, and in how many ranks. */
+/** A worker's frame is 100 by 108 at size 1; standing side by side each takes this much of the width. */
+const BODY = 72;
+/** Where a label sits above a worker, standing or sitting: from the top of its frame. */
+export const HEAD = [8, 14] as const;
+
+/** How many workers the room shows, how big, and in how many ranks. */
 export function crewPlan(c: RoomCell, workers: number, queued: number): CrewPlan {
-  const qw = kindOf(c.stage.id) === 'intake' || !queued ? 0 : Math.min(2, Math.ceil(queued / 2)) * 34 + 6;
-  const avail = c.w - qw - 12, n = workers, max = c.h > 200 ? Math.min(1.16, c.h / 206) : c.h > 170 ? .92 : .8;
+  const qw = kindOf(c.stage.id) === 'intake' || !queued ? 0 : Math.min(abreast(c), Math.ceil(queued / 2)) * 34 + 6;
+  const avail = c.w - qw - 18, n = workers;
+  /* in a narrow room a worker is smaller, so it does not hide its machine */
+  const max = Math.min(1, c.h / 222) * (c.h > 170 && c.w < 170 ? .92 : 1);
   if (!n) return { n: 0, more: 0, qw, s: max, ranks: [] };
-  for (const s of [max, max * .84]) if (n * 62 * s <= avail) return { n, more: 0, qw, s, ranks: [{ n, slot: Math.min(avail / n, 118), up: 0 }] };
+  for (const s of [max, max * .84]) if (n * BODY * s <= avail) return { n, more: 0, qw, s, ranks: [{ n, slot: Math.min(avail / n, n === 1 ? 88 : 118), up: 0 }] };
   /* more people than the floor holds: the back rank stands on a platform */
-  const s = max * .68, slot = 62 * s, per = Math.max(1, Math.floor(avail / slot));
+  const s = max * .68, slot = BODY * s, per = Math.max(1, Math.floor(avail / slot));
   if (n <= per) return { n, more: 0, qw, s, ranks: [{ n, slot, up: 0 }] };
   if (c.h >= 190) {
     const vis = Math.min(n, per * 2), front = Math.ceil(vis / 2);
-    if (vis === n || per > 2) return { n: vis, more: n - vis, qw, s, ranks: [{ n: front, slot, up: 0 }, { n: vis - front, slot, up: Math.round(96 * s + 22) }] };
+    if (vis === n || per > 2) return { n: vis, more: n - vis, qw, s, ranks: [{ n: front, slot, up: 0 }, { n: vis - front, slot, up: Math.round(98 * s + 22) }] };
   }
   const vis = Math.max(1, Math.floor((avail - 30) / slot));
   return { n: vis, more: n - vis, qw, s, ranks: [{ n: vis, slot, up: 0 }] };
@@ -111,12 +121,14 @@ export function crewPlan(c: RoomCell, workers: number, queued: number): CrewPlan
 
 export interface Post { x: number; slot: number; up: number }
 
-/** Where each visible worker stands: left of its slot, slot width, height above the belt. */
+/** Where each visible worker stands: left of its slot, slot width, height above the belt.
+    Right of the middle, because the machine stands left. */
 export function posts(c: RoomCell, plan: CrewPlan): Post[] {
-  const ship = kindOf(c.stage.id) === 'ship', out: Post[] = [];
+  const right = kindOf(c.stage.id) === 'ship' ? 1 : c.w < 170 ? .69 : plan.ranks[0]?.n > 1 ? .5 : .62, out: Post[] = [];
   for (const r of plan.ranks) {
-    const start = c.w - 6 - r.n * r.slot - (plan.more ? 30 : 0), off = ship ? 0 : Math.max(0, (start - plan.qw - 6) / 2);
-    for (let i = 0; i < r.n; i++) out.push({ x: start - off + i * r.slot, slot: r.slot, up: r.up });
+    const wide = r.n * r.slot, last = c.w - 12 - wide - (plan.more ? 30 : 0);
+    const start = Math.min(last, Math.max(plan.qw + 6, c.w * right - wide / 2));
+    for (let i = 0; i < r.n; i++) out.push({ x: start + i * r.slot, slot: r.slot, up: r.up });
   }
   return out;
 }
@@ -151,12 +163,13 @@ export function packages(l: Layout, facts: Facts, rootW: number): { packs: Pack[
     f.workers.slice(0, plan.n).forEach((w, i) => {
       const k = w.ticket === null ? undefined : facts.ticket.get(w.ticket);
       if (!k || k.stage !== c.stage.id || (k.state === 'gate' && gated.has(c.stage.id))) return;
-      const a = at[i];
-      put(k, c.x + a.x + a.slot * .26, a.up ? top - a.up - 5 : top, c.row, plan.s < .8 ? 'XS' : k.size);
+      /* beside the worker, not over its legs */
+      const a = at[i], size = plan.s < .7 ? 'XS' : k.size, reach = (w.stuck ? 28 : a.slot >= 84 ? 24 : 17) * plan.s;
+      put(k, c.x + Math.max(boxSize(size, k.pack)[0] / 2 + 3, a.x + a.slot / 2 - reach - boxSize(size, k.pack)[0] / 2), a.up ? top - a.up - 5 : top, c.row, size);
     });
-    const x0 = intake ? c.w - 72 : 20, high = [0, 0], cap = intake ? 2 : 4;
+    const x0 = intake ? c.w - 72 : 20, high = [0, 0], cols = intake ? 2 : abreast(c), cap = intake ? 2 : cols * 2;
     rest.slice(0, cap).forEach((k, i) => {
-      const col = i % 2;
+      const col = i % cols;
       high[col] += put(k, c.x + x0 + col * 34, top - high[col], c.row);
     });
     if (rest.length > cap && !intake) pluses.push({ key: c.stage.id, x: c.x + 8, y: top - Math.max(...high) - 24, n: rest.length - cap });

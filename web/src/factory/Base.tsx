@@ -2,7 +2,7 @@
 import { useId } from 'react';
 import { Icon } from './art';
 import { Oops, useFx } from './context';
-import { Robot } from './Robot';
+import { Worker } from './Worker';
 
 function Figure({ label, value, was, few }: { label: string; value: string; was: string | null; few: boolean }) {
   const { t } = useFx();
@@ -38,7 +38,7 @@ export function Base() {
   return <>
     {upkeep && (
       <section className={`fx-cell fx-up${upkeep.running && live ? ' is-lit' : ''}${warn ? ' is-warn' : ''}`}>
-        <div className="fx-up-bot"><Robot role="upkeep" state={upkeep.running && live ? 'acting' : 'quiet'} kind={upkeep.running ? 'edit' : undefined} /></div>
+        <div className="fx-up-bot"><Worker seed="upkeep" state={upkeep.running && live ? 'acting' : 'quiet'} kind="upkeep" /></div>
         <div className="fx-cell-t">
           <h3>
             {t('upkeep')}

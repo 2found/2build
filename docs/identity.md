@@ -153,7 +153,7 @@ One file per active Claude Code session at
 block when a skill executes it with `$BABYSIT_SESSION` set; bumped by
 `bbs autopilot checkpoint`.
 
-The hook runs at SessionStart, after each shell command, and in the background
+The hook runs at SessionStart and SubagentStart, after each shell command, and in the background
 before other tools (edit, read, search, web fetch, subagent), so a session that
 never runs a command is still seen. Under OMP, `hooks/omp.ts` calls it for the
 same moments. It writes the session file at most once per 60s. The same hook

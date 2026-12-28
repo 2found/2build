@@ -101,6 +101,10 @@ assignment lists several tickets and writes each one's `qa` verdict with
 `BABYSIT_TICKET=<ticket>` on that ticket's assigned head; a failure it fixes
 itself in that ticket's worktree and re-checks.
 
+Keep the parent acceptance IDs, dependency revisions and write scope in the
+ticket's plan and handoff, and report milestones and bounded waits through
+`bbs team progress` when the assignment asks for them.
+
 The lead owns ticket decomposition, task classification and model selection before
 launch. Honor its assigned model; record the supplied routing metadata and
 observed launch settings in the handoff. If launch evidence conflicts with

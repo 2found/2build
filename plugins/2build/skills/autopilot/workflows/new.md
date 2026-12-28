@@ -7,7 +7,7 @@ needs-state:
 ---
 # new
 Autopilot's project-start workflow. It runs when the checkout holds no
-project (SKILL.md init step 3) or the invocation names it
+project ([init](references/init.md) step 3) or the invocation names it
 (`/bbs:autopilot new "<idea>"`). The person at the keyboard may never have
 used a terminal: every question and stop follows
 [owner language](../../../shared/owner-language.md).
@@ -29,7 +29,7 @@ the handoff, never asked.
 
 `architect`, `setup-project` and `harness-audit` are commands a human types;
 they are not in the model's skill listing. Run each by reading its `SKILL.md`
-by path in full and following it (SKILL.md § Harness and terminal
+by path in full and following it ([init](references/init.md) § Harness and terminal
 portability, the full-file fallback): `../../architect/SKILL.md`,
 `../../setup-project/SKILL.md`, `../../harness-audit/SKILL.md`. Like every
 reference here, these resolve from the autopilot skill's directory, not from
@@ -56,7 +56,7 @@ is missing. Never scaffold over an existing service directory.
 | `docs/BACKLOG.md` and the skeleton commit | backlog |
 
 `--stop-after=requirement` stops after § idea; `--stop-after=plan` after
-§ architecture, with the pointer lines of SKILL.md § Design approval.
+§ architecture, with the pointer lines of [init](references/init.md) § The design question.
 
 ## idea
 > produces: docs/REQUIREMENT.md + ticket requirement.md

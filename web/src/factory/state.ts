@@ -61,7 +61,7 @@ export function facts(snap: FactorySnapshot): Facts {
     if (!workerOf.has(w.ticket)) workerOf.set(w.ticket, w);
     if (w.stage !== null) rooms.get(w.stage)?.workers.push(w);
   }
-  /* by id, so a robot keeps its place from one read to the next */
+  /* by id, so a worker keeps its place from one read to the next */
   for (const room of rooms.values()) room.workers.sort((a, b) => a.id.localeCompare(b.id));
   return { rooms, stray, ticket, workerOf };
 }
