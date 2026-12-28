@@ -2,6 +2,12 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.157.0 — 2026-12-29
+
+- **plan-draft and implement tell you what they decided for you.** While they work they keep a list of the taste and design decisions your request did not settle. The answer ends with that list under `## Decisions`: what was chosen, why, and the other options considered for each one. `none` means there were no such decisions.
+- **autopilot passes the list on.** Its handoff and last answer repeat every entry from planning and implementation. What departs from an accepted plan still goes under `## Deviations`.
+- **Upgrade: restart your coding agent** to load the new skills.
+
 ## 1.156.0 — 2026-12-29
 
 - **dashboard: the factory floor is a lit miniature.** Every room has its own machine; a room is bright while somebody works in it, and a red lamp turns on where something is stuck. It works by day and by night, on a computer and on a phone, and stays still if your system asks for less motion.

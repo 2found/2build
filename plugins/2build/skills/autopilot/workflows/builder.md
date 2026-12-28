@@ -75,7 +75,9 @@ ticket/requirement, stop with `NEEDS_CONTEXT`.
    commits (or runs `create-pr`); under Team, the ticket's `task done`
    records the work and the lead lands it with its phase.
 7. Write a handoff: mode, checkout, changed files, deviations from the plan
-   (the implement handoff's `## Deviations`), prototype path when `design-ui`
+   (the implement handoff's `## Deviations`), every `## Decisions` entry from
+   planning and implementation with the options considered (repeat this list in
+   the final response), prototype path when `design-ui`
    produced one, QA evidence, concerns, next action, and any follow-up worth
    its own ticket with the evidence for it. Child mode targets
    the parent Team run. Cross-repo: list every touched repo with its

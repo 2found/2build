@@ -70,6 +70,11 @@ guardrails.
   decision, invariant or scope boundary, record it and route through
   `../../shared/auto-decision-framework.md` before dependent work; reversibility
   alone does not authorize a new direction. Never silently absorb a deviation.
+- While implementing, keep a running list of the taste and design decisions you
+  run into that neither the user's prompt nor the accepted plan settled. Add
+  each one when you make it, not from memory at the end. Output the list for the
+  user at the end, with the other options you considered for each one
+  (see Output). A departure from the plan goes in `## Deviations` instead.
 - Never branch, commit, or push — leave the change in the working tree.
   Skills are infra-isolated; git belongs to Team or the human
   ([git flow](../../shared/git-flow.md)).
@@ -99,8 +104,14 @@ When running inside babysit, read `requirement.md`, `plan.md`, and the checkpoin
 ```
 - **<short title>** — Plan said: <expectation> · Found: <reality — cite file/symbol> · Chose: <option> — because <one line>
 ```
-`qa` seeds test cases from this section and the final handoff surfaces it.
+`qa` seeds test cases from this section and the final handoff surfaces it. The `## Decisions` list below goes in the notes too.
 ## Output
+End the response with the running list, then the status block. Write `none` when
+there were no such decisions:
+```
+## Decisions
+- **<short title>** — Chose: <option> — because <one line> · Also considered: <option> — <why not>; <option> — <why not>
+```
 ```text
 STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED
 VERDICT: BUILT | FIXED | CHANGED

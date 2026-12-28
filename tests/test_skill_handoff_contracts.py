@@ -141,6 +141,15 @@ def test_implement_publishes_qa_inputs():
     assert 'path handoff --skill implement --latest --read' in consumer
 
 
+def test_plan_and_implement_report_unprompted_decisions():
+    for name in ('plan-draft', 'implement'):
+        text = skill(name)
+        assert 'keep a running list of the taste and design decisions' in text
+        assert '## Decisions' in text and 'Also considered:' in text
+    builder = (SKILLS / 'autopilot/workflows/builder.md').read_text()
+    assert '`## Decisions`' in builder
+
+
 def test_review_emits_gate_report_not_just_findings(repo, tmp_path):
     run = attach(repo)
     raw = tmp_path / 'raw.md'

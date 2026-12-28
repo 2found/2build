@@ -22,6 +22,11 @@ ownership and rollout order belong in the plan.
 Shared refs are filesystem paths beside this skill's directory, so read them
 by path, not as `skill://`.
 
+While planning, keep a running list of the taste and design decisions you run
+into that weren't in the user's prompt or requirement. Add each one when you make
+it, not from memory at the end. Output the list for the user at the end, with the
+other options you considered for each one (see Output).
+
 ## Flow
 1. Read the requirement and trace the affected flow through callers, services,
    modules, data stores and consumers, including relevant neighboring repos
@@ -194,6 +199,14 @@ since plan mode blocks them. Unattended runs never enter plan mode; artifact
 creation does not bypass the caller's plan/project approval checkpoint.
 
 ## Output
+End the response with the running list, then the status block; with a ticket, put
+the list in the handoff too. It sits outside `plan.md` and its review budget;
+a consequential choice still belongs in **Approach**. Write `none` when there
+were no such decisions:
+```
+## Decisions
+- **<short title>** — Chose: <option> — because <one line> · Also considered: <option> — <why not>; <option> — <why not>
+```
 ```text
 STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED
 VERDICT: PLANNED(<XS|S|M|L>) | DECOMPOSED(<N>)
