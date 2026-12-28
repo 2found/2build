@@ -1,24 +1,25 @@
 # Next step
 `/bbs:autopilot` with nothing after it, and no work in flight, does the
-project's next step. Read it from disk, first match wins, and say in one line
-what you are about to do before doing it.
+project's next step. `bbs next` works it out from the files on disk; say in one
+line what you are about to do before doing it.
 
-| On disk | Next step |
+| `bbs next` says | Do |
 |---|---|
-| no `docs/REQUIREMENT.md` and no project | `new`, from the idea |
-| a requirement without a `Prototype approved:` line, and no service | `new`, resumed at the prototype |
-| approved prototype, no service, and `docs/REQUIREMENT.md` says `Market round: skipped` | `new`, resumed at the architecture |
-| approved prototype, no service, no `docs/MARKET.md` | `market` |
-| `docs/MARKET.md` with a round that has no decision | `market`, at the first step its table shows missing |
-| the last decision is build, and no `docs/BACKLOG.md` | `new`, resumed at the first step its table shows missing |
-| the last decision is stop | say so, and offer a new idea in a new folder |
-| `docs/BACKLOG.md` with an unticked item | `builder` on the first unticked one, as its own ticket |
-| every item ticked | nothing to build: name `/bbs:release`, and `market` for the next audience |
+| `prototype`, `setup` | `new`, resumed at the first step its table shows missing |
+| `market` | `market`, the same way |
+| `build` | `builder` on its `input`, as its own ticket |
+| `release` | nothing to build: name `/bbs:release` |
+| `listen` | nothing to build: ask what users said, and name `market` for the next audience |
+| `stopped` | say so, and offer a new idea in a new folder |
+| `unplanned` | not on this path: [init](init.md) step 3 decides |
 
-A project with none of these files is not on this path: [init](references/init.md)
-step 3 decides.
+It reads `Prototype approved:` and `Market round: skipped` in
+`docs/REQUIREMENT.md`, the `## Round <n>` headings and `Decision:` lines of
+`docs/MARKET.md`, the ticks and `Paste:` lines of `docs/BACKLOG.md` (an item
+without one waits for a person) and the last version tag. Keep those lines as
+written.
 
-- Text after the command wins over the table. Before a service exists, text
+- Text after the command wins over it. Before a service exists, text
   that reports reactions goes to `market` § results, and text that asks for a
   change revises the requirement and the prototype.
 - "Build it" from the owner is enough to skip `market`; record

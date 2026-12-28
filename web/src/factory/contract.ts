@@ -9,7 +9,8 @@ export type Text = string | { en: string; vi?: string };
 export type Kind = 'edit' | 'run' | 'test' | 'read' | 'browse' | 'think' | 'idle';
 export interface FactorySnapshot {
   contract: 1; at: string; connection: 'live' | 'lost' | 'static' | 'loading';
-  places?: { id: string; name: Text }[]; place?: string;                              // where a request can go, and where it goes unless the person says otherwise
+  /* where a request can go (`next`: the next item of that product's own list, as a request), and where it goes unless the person says otherwise */
+  places?: { id: string; name: Text; next?: string }[]; place?: string;
   factory: {
     name: Text; source: string | null; fallback?: 'last' | 'builtin';
     roles: { id: string; label: Text; edits: string[]; records?: string[]; reviews: boolean; never: Text[] }[];

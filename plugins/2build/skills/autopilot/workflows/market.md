@@ -35,7 +35,8 @@ Checkpoint each step as it completes, as [`new`](new.md) does, with
 
 ## bet
 > produces: docs/MARKET.md
-Write `docs/MARKET.md` from `docs/REQUIREMENT.md` and what people already say
+Write `docs/MARKET.md`, each round under its own `## Round <n>` heading, from
+`docs/REQUIREMENT.md` and what people already say
 about the problem (searches, forums, reviews, comments on rival posts), each
 quote with its source and date:
 - **Who and where**: one group of people, the two places they already gather,
@@ -119,7 +120,8 @@ quote with its source and date:
      and nobody acted.
    Too few people saw it → that is not a "no": say it is untested and name the
    next place to post. Never move the rule to fit the numbers.
-3. The owner decides. Record it, then apply it:
+3. The owner decides. Record it as `Decision: <build|change|stop>, <date>`
+   under the round, then apply it:
    - **Build** → in `docs/REQUIREMENT.md` cut the first release to what people
      reacted to and mark each remaining requirement with the evidence or
      `untested`.

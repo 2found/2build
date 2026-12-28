@@ -2,6 +2,15 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.158.0 — 2026-12-29
+
+- **`bbs next` says what your product needs next**: a prototype, a market round, the next feature, a release, or what users say. It reads the product's own files and stores nothing. `/bbs:autopilot` with nothing after it follows it.
+- **It knows what is not an agent's to build.** In `docs/BACKLOG.md` an item whose `Paste:` line is a release leads to a release, and an item without a `Paste:` line waits for a person. A list with no `Paste:` line at all is built in order.
+- **market writes each decision on its own line**, `Decision: build|change|stop, <date>` under `## Round <n>`. An older `docs/MARKET.md` without that line reads as a round still open: add the line once.
+- **dashboard: the box offers the next item on your list.** Click into the empty box and it shows the next item of the chosen project. One press writes it in the box; you decide when to start it. It stays away while other work of that project is under way.
+- **A copy of a checkout keeps the project's name.** A clone made from a folder on the same computer used to count as another project, and its tickets went there.
+- **Upgrade:** restart your coding agent, and close and start a running `bbs dashboard`.
+
 ## 1.157.0 — 2026-12-29
 
 - **plan-draft and implement tell you what they decided for you.** While they work they keep a list of the taste and design decisions your request did not settle. The answer ends with that list under `## Decisions`: what was chosen, why, and the other options considered for each one. `none` means there were no such decisions.

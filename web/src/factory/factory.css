@@ -148,6 +148,7 @@
 .fx-ask textarea::placeholder{color:var(--ui-mu);opacity:1}.fx-ask textarea:hover:not(:disabled),.fx-ask select:hover{border-color:var(--ui-mu)}
 .fx-ask:not(.is-open) textarea::placeholder{white-space:nowrap}.fx-ask.is-open textarea{min-height:84px;overflow:auto}.fx-ask.is-open>label{align-self:start;padding-top:9px}
 .fx-ask-row{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.fx-ask button.fx-ask-next{flex:1 1 100%;min-width:0;min-height:36px;padding:7px 12px;font:inherit;font-size:13px;text-align:left;color:var(--ui-tx);background:none;border:1.5px dashed var(--ui-line);border-radius:7px;cursor:pointer;overflow-wrap:anywhere}.fx-ask button.fx-ask-next:hover{border-color:var(--ui-mu)}
 .fx-ask-row small{flex:1 1 180px;color:var(--ui-mu)}
 .fx-ask-place{display:flex;align-items:center;gap:8px}.fx-ask-place label{color:var(--ui-mu);font-size:13px}.fx-ask select{height:36px;padding:0 8px;max-width:220px}
 .fx-ask select.is-wanted{border-color:var(--fx-amber);box-shadow:0 0 0 1px var(--fx-amber)}
@@ -160,5 +161,5 @@
 @container (max-width:619px){
   .fx-ask{grid-template-columns:minmax(0,1fr);padding:8px 12px;gap:6px}.fx-ask>label{font-size:14px}.fx-ask.is-open>label{padding:0}
   .fx-ask-row,.fx-ask-said,.fx-ask>.fx-oops{grid-column:1}.fx-ask-place{width:100%}.fx-ask select{flex:1;max-width:none;height:44px;font-size:16px}
-  .fx-ask textarea{font-size:16px}.fx-ask-how{width:100%}.fx-ask-how label{flex:1;justify-content:center;height:44px;padding:0 8px}.fx-ask-row small{flex-basis:100%}.fx-ask-row .fx-btn{flex:1;justify-content:center}
+  .fx-ask textarea{font-size:16px}.fx-ask button.fx-ask-next{min-height:44px}.fx-ask-how{width:100%}.fx-ask-how label{flex:1;justify-content:center;height:44px;padding:0 8px}.fx-ask-row small{flex-basis:100%}.fx-ask-row .fx-btn{flex:1;justify-content:center}
 }

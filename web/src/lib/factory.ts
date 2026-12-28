@@ -220,6 +220,9 @@ export function needsCount(snapshot: Snapshot, project: string, now: number): nu
   return needsOf(snapshot, project, now).filter(n => !n.since || now - Date.parse(n.since) <= OLD_MS).length;
 }
 
+/** Taken or in line: the next item of a list is not offered over it. */
+const inFlight = (t: Ticket) => t.line?.state === 'queued' || ['running', 'gate', 'stuck', 'paused'].includes(t.floor?.state ?? '');
+
 /** `now` is the moment the page speaks of: the clock while live, else the last good answer. */
 export function toContract(
   snapshot: Snapshot | null,
@@ -233,7 +236,8 @@ export function toContract(
 
   return {
     contract: CONTRACT, at, connection, factory,
-    places: Object.entries(snapshot?.projects ?? {}).filter(([, p]) => p.dir).map(([id, p]) => ({ id, name: p.name }))
+    places: Object.entries(snapshot?.projects ?? {}).filter(([, p]) => p.dir)
+      .map(([id, p]) => ({ id, name: p.name, ...(p.next && !p.tickets.some(inFlight) ? { next: p.next } : {}) }))
       .sort((a, b) => a.name.localeCompare(b.name)),
     ...(place ? { place } : {}),
     tickets: (snapshot ? ticketsIn(snapshot, project) : []).flatMap(t => (t.floor ? [{

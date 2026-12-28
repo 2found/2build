@@ -219,6 +219,13 @@ describe('makeHost', () => {
     expect(vi.mocked(s.go).mock.calls.flat()).toEqual([`${base}&focus=approval`, `${base}&focus=stuck`, `${base}&focus=decide`, `${base}&focus=actual`, base, base]);
   });
 
+  it('offers the next item of a list only while nothing of the project is under way', () => {
+    const next = 'Book a visit', at = (tickets: Ticket[]) => read(snapshot({ clinic: block(tickets, { dir: '/repo', next }) })).places![0].next;
+    expect(at([])).toBe(next);
+    expect(at([ticket('a-1', { status: 'done', floor: { stage: 'ship', state: 'done', since: ago(3) } })])).toBe(next);
+    expect(at([ticket('a-1')])).toBeUndefined();
+  });
+
   it('pauses, resumes and cancels through the API, and passes a refusal on', async () => {
     const s = shell(), { onAction } = makeHost('live', s);
     for (const name of ['pause', 'resume', 'cancel'] as const) await onAction(name, { ticket: 'clinic/a-1' });

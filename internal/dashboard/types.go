@@ -36,6 +36,7 @@ type Project struct {
 	Factory map[string]any `json:"factory,omitempty"` // only its own, or a broken one
 	Flow    map[string]any `json:"flow,omitempty"`
 	Upkeep  map[string]any `json:"upkeep,omitempty"`
+	Next    string         `json:"next,omitempty"` // the first open item of its backlog, as a request
 	Tickets []*Ticket      `json:"tickets"`
 }
 

@@ -58,7 +58,7 @@ Optional fields, each drawn only when sent:
 | `group` | tickets, workers, needs | What it is of, a project's name. Send it when the floor holds more than one |
 | `queued` | tickets | A `waiting` ticket that no agent has taken yet, and why (`''` when unknown) |
 | `offers` | tickets | What the person can do with it now: `start` (no agent has it) or `take` (finished, for them to accept) |
-| `places`, `place` | the snapshot | Projects a request can go to, and the one it goes to unless the person picks another |
+| `places`, `place` | the snapshot | Projects a request can go to (`next`: the next item of that product's own list, offered in the empty box), and the one it goes to unless the person picks another |
 | `title` | workers | The session's name. Without it: its ticket's title, else `group` and harness |
 | `reachable` | workers | The host can show this session's terminal (`open_session`) |
 | `worker` | needs | The session that asks, on a need of kind `ask`; its `ticket` may be absent |

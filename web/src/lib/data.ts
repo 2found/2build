@@ -367,6 +367,8 @@ export interface Project {
   factory?: FactoryBlock;
   flow?: { shipped: Fig; lead: Fig & { untimed?: number }; repair: Fig };
   upkeep?: UpkeepBlock;
+  /** The first open item of the project's list, as a request ready to send. */
+  next?: string;
   tickets: Ticket[];
 }
 

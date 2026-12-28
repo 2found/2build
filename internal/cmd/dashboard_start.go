@@ -224,7 +224,7 @@ func (s *dashServer) addProject(root string) (string, error) {
 		return "", err
 	}
 	if was := identity.ProjectDir(home); was != "" && was != root && isDir(was) {
-		if remote := gitOutIn(root, "remote", "get-url", "origin"); remote == "" || remote != gitOutIn(was, "remote", "get-url", "origin") {
+		if remote := slug.Origin(root); remote == "" || remote != slug.Origin(was) {
 			return "", fmt.Errorf("%s is already a project called %s: rename one of the two folders", was, info.Slug)
 		}
 	}

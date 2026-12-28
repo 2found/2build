@@ -16,6 +16,7 @@ import (
 	"github.com/2found/2build/internal/factory"
 	"github.com/2found/2build/internal/foreman"
 	"github.com/2found/2build/internal/identity"
+	"github.com/2found/2build/internal/nextstep"
 	"github.com/2found/2build/internal/orca"
 	"github.com/2found/2build/internal/ticket"
 )
@@ -65,6 +66,9 @@ func (s *Store) standFloor(o Options, projects []*floorProject, leads []foreman.
 			p.block.Factory = view
 		}
 		p.block.Dir = p.repoDir
+		if p.repoDir != "" {
+			p.block.Next = nextstep.Request(p.repoDir)
+		}
 		if o.Flow != nil {
 			p.block.Flow = o.Flow(p.repoDir)
 		}

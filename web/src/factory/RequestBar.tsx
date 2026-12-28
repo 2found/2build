@@ -17,6 +17,7 @@ export function RequestBar() {
 
   const has = (p: string | null | undefined) => !!p && places.some(x => x.id === p);
   const place = has(chosen) ? chosen! : has(snapshot.place) ? snapshot.place! : places.length === 1 ? places[0].id : '';
+  const next = text ? undefined : places.find(p => p.id === place)?.next;
   const wide = open || !!text;
   const busy = actions.busy.has('request');
   const ready = live && !busy && !!text.trim() && !!place;
@@ -67,6 +68,11 @@ export function RequestBar() {
         onFocus={() => setOpen(true)} onChange={e => { setText(e.target.value); setAnswer(null); }} />
       {wide ? (
         <div className="fx-ask-row">
+          {next && (
+            <button type="button" className="fx-ask-next" disabled={!live} onClick={() => { setText(next); box.current?.focus(); }}>
+              {t('askNext')} <b>{next}</b>
+            </button>
+          )}
           {(places.length > 1 || can('add_place')) && (
             <span className="fx-ask-place">
               <label htmlFor={`${id}-p`}>{t('askWhere')}</label>

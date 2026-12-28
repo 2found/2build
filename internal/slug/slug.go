@@ -96,7 +96,7 @@ func ResolveIn(dir string) (*Info, error) {
 
 	// 2. Compute from the git remote.
 	if slug == "" {
-		if remote := git.RemoteURLIn(dir, "origin"); remote != "" {
+		if remote := Origin(dir); remote != "" {
 			raw := reGit.ReplaceAllString(remote, "$1")
 			raw = reNoGit.ReplaceAllString(raw, "$1")
 			raw = strings.ReplaceAll(raw, "/", "-")
@@ -142,6 +142,27 @@ func ResolveIn(dir string) (*Info, error) {
 	}
 
 	return &Info{Slug: slug, Branch: branch, Ticket: ticket, ProjectHome: projectHome}, nil
+}
+
+// Origin is the remote dir belongs to. A copy made from a checkout on this
+// machine has that checkout as its origin, so the checkout's own origin names it.
+func Origin(dir string) string {
+	remote := git.RemoteURLIn(dir, "origin")
+	for range 3 {
+		local := strings.TrimPrefix(remote, "file://")
+		if len(local) > 2 && local[0] == '/' && local[2] == ':' {
+			local = local[1:] // file:///C:/…
+		}
+		if !filepath.IsAbs(local) {
+			break
+		}
+		next := git.RemoteURLIn(local, "origin")
+		if next == "" {
+			break
+		}
+		remote = next
+	}
+	return remote
 }
 
 // cwdOr is dir, or the process working directory when dir is "".

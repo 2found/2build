@@ -41,6 +41,15 @@ describe('the request box', () => {
     expect((m.$('.fx-ask textarea') as HTMLTextAreaElement).value).toBe('');
   });
 
+  it('offers the next item of the chosen project, and only writes it in the box', async () => {
+    m = await show({ ...fixture('busy'), places: [{ ...places[0], next: 'Book a visit' }, places[1]], place: 'a' }, { can });
+    await act(async () => (m.$('.fx-ask textarea') as HTMLTextAreaElement).focus());
+    await m.click(m.$('.fx-ask-next')!);
+    expect((m.$('.fx-ask textarea') as HTMLTextAreaElement).value).toBe('Book a visit');
+    expect(m.onAction).not.toHaveBeenCalled();
+    expect(m.$('.fx-ask-next')).toBeNull();
+  });
+
   it('says why a request waits, and starts it anyway when told to', async () => {
     m = await show({ ...fixture('busy'), places, place: 'b' }, { can });
     m.onAction.mockResolvedValueOnce({ ticket: 'b/bs-1', line: 'queued', why: '3 changed file(s) are not committed yet' });

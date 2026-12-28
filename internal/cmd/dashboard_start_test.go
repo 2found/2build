@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -213,6 +214,17 @@ func TestAddProject(t *testing.T) {
 	other := filepath.Join(t.TempDir(), "idea")
 	if got := post(t, s, "/api/projects", `{"dir":"`+other+`","create":true}`); got.Code != http.StatusUnprocessableEntity || !strings.Contains(got.Body.String(), "already a project") {
 		t.Errorf("a second idea: %d %s", got.Code, got.Body)
+	}
+	// A copy of a checkout is the same project.
+	first := copyRepo(t, "a.txt", "a\n")
+	copied := filepath.Join(t.TempDir(), "copy")
+	for _, args := range [][]string{{"-C", first, "remote", "add", "origin", "https://example.com/acme/shop.git"}, {"clone", "-q", first, copied}} {
+		if out, err := exec.Command("git", args...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	if one, two := addRepo(t, s, first), addRepo(t, s, copied); one != two || one != "acme-shop" {
+		t.Errorf("a checkout is %q and its copy %q", one, two)
 	}
 	answer(t, s, "/api/projects", `{"dir":"relative"}`, http.StatusBadRequest)
 	home, _ := os.UserHomeDir()

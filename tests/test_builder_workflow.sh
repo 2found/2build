@@ -124,7 +124,7 @@ fi
 
 if grep -q 'references/next-step.md' "$AUTOPILOT_INIT" \
    && grep -q '| `market`' "$NEXT_STEP" \
-   && grep -q 'docs/BACKLOG.md` with an unticked item | `builder`' "$NEXT_STEP"; then
+   && grep -q '| `build` | `builder` on its `input`' "$NEXT_STEP"; then
   ok "bare-autopilot-does-the-next-step"
 else
   fail "bare-autopilot-does-the-next-step"

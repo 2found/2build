@@ -217,3 +217,16 @@ func TestLog(t *testing.T) {
 		t.Errorf("all = %+v", all.Totals)
 	}
 }
+
+// The next item of a product's own list travels with its project, as a request.
+func TestSnapshotNamesTheNextItem(t *testing.T) {
+	state, repo := t.TempDir(), t.TempDir()
+	put(t, state, "projects/proj/tickets/bs-a/index.json", `{"id":"bs-a","status":"done"}`)
+	put(t, repo, "docs/BACKLOG.md", "- [x] **Sign in**\n- [ ] **Book a visit** (R2)\n")
+	put(t, repo, "docs/REQUIREMENT.md", "Prototype approved: 2026-12-29\nMarket round: skipped, 2026-12-29\n")
+	var store Store
+	p := store.Compose(Options{StateDir: state, CurrentSlug: "proj", CurrentDir: repo}).Projects["proj"]
+	if p.Next != "Book a visit (an item of docs/BACKLOG.md)" {
+		t.Errorf("next = %q in %s", p.Next, encode(t, p))
+	}
+}
