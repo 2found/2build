@@ -1,7 +1,7 @@
 {
   "name": "bbs",
-  "version": "1.153.0",
-  "description": "Give your coding agent a goal. 2build plans, builds, reviews and verifies, with progress saved on disk.",
+  "version": "1.154.0",
+  "description": "Give your coding agent a goal. 2factory plans, builds, reviews and verifies, with progress saved on disk.",
   "author": {
     "name": "2found",
     "url": "https://2found.dev"
@@ -17,9 +17,9 @@
   ],
   "skills": "./.claude/skills",
   "interface": {
-    "displayName": "2build",
+    "displayName": "2factory",
     "shortDescription": "From a goal to a reviewed, tested change.",
-    "longDescription": "Autopilot carries one ticket from requirement to a verified local commit in your Codex session. Plans, checkpoints and review/QA evidence stay on disk so work can resume after a restart. Team runs a whole project as an autonomous product team on Orca: you approve the design, then review the handover and give the release go.",
+    "longDescription": "Autopilot carries one ticket from requirement to a verified change left uncommitted, in your Codex session. Plans, checkpoints and review/QA evidence stay on disk so work can resume after a restart. Team runs a whole project as an autonomous product team on Orca: you approve the design, then review the handover and give the release go.",
     "developerName": "2found",
     "category": "Productivity",
     "capabilities": [
@@ -27,6 +27,6 @@
       "Write"
     ],
     "websiteURL": "https://github.com/2found/2build",
-    "defaultPrompt": "Use 2build autopilot to build this requirement end to end."
+    "defaultPrompt": "Use 2factory autopilot to build this requirement end to end."
   }
 }

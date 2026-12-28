@@ -2,6 +2,20 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.154.0 — 2026-12-28
+
+- **2build is now called 2factory.** `bbs`, the `bbs:` skills, `.babysit` folders, `BABYSIT_*` variables, the `2build` plugin, the Homebrew formula and every `2found/2build` URL keep their names. [Names and branding](BRANDING.md)
+- **dashboard: the home page is the factory floor.** Each stage is a room, each running session a robot, each ticket a package, with what needs you beside them. The Home counts and the Needs you page are gone.
+- **dashboard: five areas instead of eleven pages**: Factory, Tickets, Plan, Numbers and Log. Every old link and `G` shortcut still lands on the right place. The factory floor can be shown in English or Vietnamese; the other areas are in English.
+- **dashboard: see what a session is doing right now** (editing, running, testing, reading, browsing, thinking, idle). Only the kind and the time are saved, never commands, file names or text.
+- **factory files: describe your own roles, stages and gates** in `.babysit/factory/`, check them with `bbs factory check` and read them with `bbs factory show`. A gate you add makes agents stop and ask you there; the rest changes what the floor draws. [Factory files](docs/factory.md)
+- **flow: `bbs factory flow`** compares the last 7 days with the 7 before: shipped, time from first commit to landed, and share of repairs. The floor shows the same figures.
+- **upkeep: `bbs factory upkeep on`** runs one repair a week with Claude Code, OMP or Codex. It is off until you turn it on. The agent works without asking for permission and leaves the fix uncommitted. New workflow: `/bbs:autopilot upkeep`.
+- **factory UI in another host:** `npm run build:frame` in `web/` builds a sandboxed frame. Tried only in headless Chrome with a stand-in host. [Contract](docs/factory-ui.md)
+- **dashboard: a prototype opened in its own tab can no longer approve its own ticket.** Such a tab ran with the dashboard's authority; it is now cut off from it, and from browser storage too.
+- **Upgrade: restart your coding agent.** Codex asks you to trust the changed hook once, in `/hooks`. Grok runs that hook in the foreground.
+- **Before you go back to an older bbs, run `bbs factory upkeep off`** in each project where it is on. An older bbs does not know the command, so it cannot run the round or turn it off.
+
 ## 1.153.0 — 2026-12-27
 
 - **browse: fewer sites take the browser for a bot, and CloakBrowser is gone.** The skill starts the current Chrome for Testing without what tells a page it is automated; what it says about itself is true. `--quiet` is for sites that are not yours. A CAPTCHA is still yours to pass.

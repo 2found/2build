@@ -1,7 +1,7 @@
 {
   "name": "@2found/bbs",
-  "version": "1.153.0",
-  "description": "Give your coding agent a goal. 2build plans, builds, reviews and verifies, with progress saved on disk.",
+  "version": "1.154.0",
+  "description": "Give your coding agent a goal. 2factory plans, builds, reviews and verifies, with progress saved on disk.",
   "type": "module",
   "license": "MIT",
   "homepage": "https://2found.dev/tools/2build/",
