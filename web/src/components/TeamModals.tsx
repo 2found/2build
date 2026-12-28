@@ -105,11 +105,8 @@ function newForemanId(): string {
 }
 
 // The spawn form asks for the workspace folder, not a project: a foreman is
-// bound to a folder, and the snapshot carries project *slugs* with no path to
-// prefill from. A project select here would be a control that cannot fill in
-// the field next to it. The one path the snapshot does carry is the server's
-// own launch repo (meta.current_dir), which is the folder the human means in
-// the common case — prefilled, and editable for the rest.
+// bound to a folder, so the caller prefills the selected project's (else the
+// server's own), and it stays editable.
 export function SpawnModal({ open, onClose, defaultDir }: { open: boolean; onClose: () => void; defaultDir: string }) {
   const [dir, setDir] = useState(defaultDir);
   const [id, setId] = useState(newForemanId);

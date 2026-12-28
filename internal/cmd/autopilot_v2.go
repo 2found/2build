@@ -789,27 +789,6 @@ func upgradeCheckpoint(ticketHome, ticketID string, cp map[string]interface{}, n
 	return nil
 }
 
-// seedCheckpoint gives a freshly created ticket its schema_version 2
-// checkpoint, so every ticket can run gates without a migration step. It
-// records identity only: the creator's cwd need not be the ticket's checkout,
-// so head_sha is left to the first checkpoint written from the work.
-func seedCheckpoint(env identity.Env) error {
-	st := ticket.New(env)
-	return withLock(st, func() error {
-		path := filepath.Join(st.Home(), "checkpoint.json")
-		if fileExists(path) {
-			return nil
-		}
-		now := isoNow()
-		cp := map[string]interface{}{}
-		if err := upgradeCheckpoint(st.Home(), env.Ticket, cp, now); err != nil {
-			return err
-		}
-		cp["ticket"], cp["slug"], cp["branch"], cp["revision"], cp["updated_at"] = env.Ticket, env.Slug, env.Branch, 1, now
-		return writeJSONAtomic(path, cp)
-	})
-}
-
 func int64Value(v interface{}) int64 {
 	switch x := v.(type) {
 	case json.Number:

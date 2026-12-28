@@ -16,6 +16,7 @@ tickets/<ticket>/
 ├── evidence/<skill>/…               per-skill blobs
 ├── sub-tickets/<N>-<slug>.md        decomposition seeds (only if split)
 ├── checkpoint.json                  workflow-step state, owned by `bbs autopilot`
+├── landing.json                     what the last gate verified (changed files); trunk landing
 └── .index.lock/                     mkdir lock for index.json mutations
 ```
 Every writable file is name-partitioned by skill, append-only, or
@@ -33,11 +34,17 @@ verdicts): `triage` → `backlog` → `planned` / `decomposed` → `in_progress`
 `in_review` → `done`; plus `blocked`, `cancelled`, `duplicate`.
 
 `reconcile` advances the rung from *facts* — files on disk, a pushed flag, a
-merge in git — and only ever forward: `requirement.md` → `backlog`, `plan.md`
+commit in git — and only ever forward: `requirement.md` → `backlog`, `plan.md`
 → `planned`, `manifest.md` → `decomposed`, a pushed manifest or a
 `pointers.pr` → `in_review`, and a ticket branch's own commits merged into base
-(a PR a human merged and pulled) → `done`. A Team ticket's scratch branch
-never gains a commit, so the lead sets `done` when its phase lands. `in_progress` is nobody's derivation —
+(a PR a human merged and pulled) → `done`. A ticket worked on the trunk
+(branch = base) has no merge: recording a gate writes `landing.json` (checkout,
+HEAD, the changed files), and an `in_review` ticket is `done` once every listed
+file is clean and base has a commit since that HEAD touching one of them. A
+Team ticket's scratch branch never gains a commit, so the lead sets `done` when
+its phase lands. `bbs ticket reconcile --close-reviewed-before <date>
+[--dry-run]` closes old `in_review` tickets that have no landing record.
+`in_progress` is nobody's derivation —
 nothing on disk distinguishes it. Verdicts stay out on purpose: a ticket with
 `qa` and `review-pr` both DONE that nobody closed out is *not* finished, and
 deriving `done` from the verdicts would hide precisely that gap. A
@@ -110,7 +117,9 @@ TICKET=$(printf '%s\n' "$ENSURE_OUT" | sed -n 's/^TICKET=//p')
 `ensure` is idempotent. Fast-path (identity already resolved — env, manifest
 cwd-match, or a ticket branch): no-op, prints `CREATED=0` + ticket env.
 Slow-path: generates `bs-<8hex>`, seeds `requirement.md`, prints `CREATED=1`
-+ ticket env. Under `trunk` — the default, and everything without an
++ ticket env. Pass the ask: on the trunk, `ensure` without `--from-input`
+takes this branch's newest blank ticket (no title, requirement or plan) again
+(`CREATED=0`). Under `trunk` — the default, and everything without an
 explicit `--mode` — that is all it does: no branch is cut and the
 `TICKET=<id>` line carries the identity (prefix later commands with
 `BABYSIT_TICKET`). Autopilot always runs it this way — `--no-branch` —

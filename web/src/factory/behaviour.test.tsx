@@ -299,8 +299,8 @@ describe('seven-day figures', () => {
 
   it.each(NAMES.map((name, i) => [name, i] as const))('%s: what the history cannot give is a dash or nothing, never 0', async (name, i) => {
     expect((await read({ ...full, [name]: { now: null, before: null, few: false } }))[i]).toEqual(['–', '']);
-    expect((await read({ ...full, [name]: { now: null, before: full[name].before, few: false } }))[i][0]).toBe('–');
-    expect((await read({ ...full, [name]: { now: full[name].now, before: null, few: false } }))[i][1]).toBe('');
+    expect((await read({ ...full, [name]: { now: null, before: full[name]!.before, few: false } }))[i][0]).toBe('–');
+    expect((await read({ ...full, [name]: { now: full[name]!.now, before: null, few: false } }))[i][1]).toBe('');
   });
 
   it.each(NAMES.map((name, i) => [name, i] as const))('%s: too few keeps the true value and draws no comparison', async (name, i) => {
@@ -317,7 +317,7 @@ describe('seven-day figures', () => {
     const ui = await show({ ...fixture('busy'), flow: null });
     expect(ui.$('.fx-done')).toBeNull();
     await ui.update(fixture('busy'));
-    expect(ui.$('.fx-done')!.textContent).toBe('14 shipped');
+    expect(ui.$('.fx-done')!.textContent).toContain('14 shipped');
     await ui.destroy();
   });
 });
@@ -353,6 +353,38 @@ describe('upkeep switch', () => {
     const ui = await show(off(), { can: [] });
     expect(ui.$('.fx-up [role=switch]')).toBeNull();
     expect(ui.$('.fx-warn')).toBeNull();
+    await ui.destroy();
+  });
+});
+
+describe('several projects on one floor', () => {
+  it('lists gates, questions, then the rest, names each thing\'s project and folds the old', async () => {
+    const onAction = vi.fn(async () => {});
+    const ui = await show(fixture('all'), { onAction, can: ['open_need', 'open_session'] });
+    const rows = () => ui.all('.fx-need').map(n => n.getAttribute('data-need'));
+    expect(rows()).not.toContain('n-old');
+    expect(ui.$('[data-need=n1] small')!.textContent).toMatch(/^clinic · Waiting for your go · /);
+    expect(ui.$('[data-need=n-ask]')!.textContent).toContain('An agent is asking you');
+    await act(async () => { ui.$('.fx-more.is-older')!.click(); });
+    expect(ui.$('.fx-more.is-older')!.textContent).toBe('Hide older');
+    expect(rows().at(-1)).toBe('n-old');
+    await act(async () => { ui.$('[data-need=n-ask]')!.click(); });
+    expect(onAction).toHaveBeenCalledWith('open_session', { worker: 'cc-b00c' });
+    expect(ui.$('[data-worker=cc-b00c] strong')!.textContent).toBe('shop · Claude Code');
+    expect(ui.$('[data-worker=cc-4f1a] strong')!.textContent).toBe('Reminder replies');
+    await ui.destroy();
+  });
+
+  it('counts the old ones and says so in Vietnamese', async () => {
+    const ui = await show(fixture('all'), { locale: 'vi' });
+    expect(ui.$('.fx-more.is-older')!.textContent).toBe('1 việc cũ hơn');
+    expect(ui.$('[data-need=n-ask]')!.textContent).toContain('Phiên đang hỏi bạn');
+    await ui.destroy();
+  });
+
+  it('says a queued ticket is queued, and why', async () => {
+    const ui = await show(fixture('all'), { view: 'list' });
+    expect(ui.el.textContent).toContain('Queued · 2 agents are already at work');
     await ui.destroy();
   });
 });

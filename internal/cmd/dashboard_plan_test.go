@@ -64,7 +64,7 @@ func TestDashboardPlanWrites(t *testing.T) {
 
 	// The snapshot carries the plan projection on the summary row.
 	snap := send(t, s, "GET", "/api/snapshot")
-	if !strings.Contains(snap.Body.String(), `"planning":`) || !strings.Contains(snap.Body.String(), `"New title"`) {
+	if !strings.Contains(snap.Body.String(), `"loop":`) || !strings.Contains(snap.Body.String(), `"New title"`) {
 		t.Fatalf("snapshot lacks plan projection")
 	}
 }

@@ -9,6 +9,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
+
+	"github.com/2found/2build/internal/dashboard"
 )
 
 // sandboxServer builds a dashServer over a throwaway state dir holding one
@@ -57,54 +60,115 @@ func readIndex(t *testing.T, home string) map[string]interface{} {
 	return m
 }
 
-// The served snapshot and data.js must be the same object — one composer, two
-// transports. A served response missing the v2 keys means the SPA's single TS
-// type does not in fact describe both modes.
-func TestSnapshotServesComposeShape(t *testing.T) {
-	s, _ := sandboxServer(t)
-	w := httptest.NewRecorder()
-	s.mux().ServeHTTP(w, httptest.NewRequest("GET", "/api/snapshot", nil))
+func snapshot(t *testing.T, s *dashServer) dashboard.Snapshot {
+	t.Helper()
+	w := send(t, s, "GET", "/api/snapshot")
+	var got dashboard.Snapshot
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &got) != nil {
+		t.Fatalf("snapshot %d: %s", w.Code, w.Body)
+	}
+	return got
+}
 
-	if w.Code != 200 {
-		t.Fatalf("status %d: %s", w.Code, w.Body)
+// An unchanged poll costs the browser no body; a write shows in the next one.
+func TestSnapshotAnswers304UntilSomethingChanges(t *testing.T) {
+	s, _ := sandboxServer(t)
+	get := func(etag string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("GET", "/api/snapshot", nil)
+		r.Header.Set("If-None-Match", etag)
+		w := httptest.NewRecorder()
+		s.mux().ServeHTTP(w, r)
+		return w
 	}
-	var got map[string]interface{}
-	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
-		t.Fatal(err)
+	first := get("")
+	etag := first.Header().Get("ETag")
+	if first.Code != 200 || etag == "" || first.Header().Get("Cache-Control") != "no-cache" {
+		t.Fatalf("%d %v", first.Code, first.Header())
 	}
-	for _, k := range []string{"meta", "projects", "decisions", "skillEvents", "journalTail", "sessions"} {
-		if _, ok := got[k]; !ok {
-			t.Errorf("served snapshot is missing top-level %q", k)
-		}
+	if w := get(etag); w.Code != http.StatusNotModified || w.Body.Len() != 0 {
+		t.Fatalf("unchanged: %d %s", w.Code, w.Body)
 	}
-	projects, _ := got["projects"].(map[string]interface{})
-	if _, ok := projects["proj"]; !ok {
-		t.Errorf("project not composed: %v", projects)
+	post(t, s, "/api/tickets/proj/bs-aaaa1111/control", `{"action":"pause"}`)
+	if w := get(etag); w.Code != 200 || !strings.Contains(w.Body.String(), `"state":"paused"`) {
+		t.Fatalf("after a write: %d %s", w.Code, w.Body)
 	}
 }
 
-// The default dashboard path reconciles before composing. A corrupt index.json
-// must survive that reconcile byte-for-byte and still surface in
-// meta.warnings — before the strict-read fix, reconcile rewrote the file with
-// a bare status, which both destroyed the record and suppressed the warning.
+// A page on a foreign name that resolves to 127.0.0.1 is same-origin to the
+// browser, so reads are refused by Host, and writes by Origin too.
+func TestOnlyTheDashboardsOwnHostIsAnswered(t *testing.T) {
+	s, _ := sandboxServer(t)
+	get := func(host, path string) int {
+		r := httptest.NewRequest("GET", path, nil)
+		r.Host = host
+		w := httptest.NewRecorder()
+		s.handler().ServeHTTP(w, r)
+		return w.Code
+	}
+	for _, path := range []string{"/api/snapshot", "/api/log", "/api/setup", "/api/tickets/proj/bs-aaaa1111"} {
+		for _, host := range []string{"evil.example:1234", "127.0.0.1:9", "127.0.0.1", "localhost.evil.example:1234"} {
+			if code := get(host, path); code != http.StatusForbidden {
+				t.Errorf("%s as %s: %d", path, host, code)
+			}
+		}
+	}
+	for _, host := range []string{"127.0.0.1:1234", "localhost:1234"} {
+		if code := get(host, "/api/snapshot"); code != 200 {
+			t.Errorf("%s: %d", host, code)
+		}
+	}
+}
+
+func TestLocalhostOriginMayWrite(t *testing.T) {
+	s, _ := sandboxServer(t)
+	for origin, want := range map[string]int{"http://localhost:1234": 200, "http://localhost:9": 403} {
+		r := httptest.NewRequest("POST", "/api/tickets/proj/bs-aaaa1111/control", strings.NewReader(`{"action":"pause"}`))
+		r.Header.Set("Origin", origin)
+		w := httptest.NewRecorder()
+		s.mux().ServeHTTP(w, r)
+		if w.Code != want {
+			t.Errorf("%s: %d %s", origin, w.Code, w.Body)
+		}
+	}
+}
+
+func TestStaticCaching(t *testing.T) {
+	s, _ := sandboxServer(t)
+	s.distFS = fstest.MapFS{"index.html": {Data: []byte("<html>")}, "assets/a.js": {Data: []byte("1")}}
+	for path, want := range map[string]string{"/": "no-cache", "/assets/a.js": "public, max-age=31536000, immutable", "/assets/gone.js": ""} {
+		if got := send(t, s, "GET", path).Header().Get("Cache-Control"); got != want {
+			t.Errorf("%s: %q, want %q", path, got, want)
+		}
+	}
+}
+
+func TestLogRefusesAForeignProject(t *testing.T) {
+	s, _ := sandboxServer(t)
+	for path, want := range map[string]int{
+		"/api/log": 200, "/api/log?project=all&limit=999999": 200, "/api/log?project=proj": 200,
+		"/api/log?project=..%2f..": 400, "/api/log?project=nope": 400, "/api/log?limit=0": 400,
+	} {
+		if w := send(t, s, "GET", path); w.Code != want {
+			t.Errorf("%s: %d %s", path, w.Code, w.Body)
+		}
+	}
+}
+
+// The poll starts a reconcile behind itself. A corrupt index.json must survive
+// that pass byte for byte and still be named: before the strict-read fix it was
+// rewritten with a bare status.
 func TestServedSnapshotKeepsCorruptIndexWarning(t *testing.T) {
 	s, home := sandboxServer(t)
 	s.reconcile = true
 	corrupt := []byte(`{"id":"bs-aaaa1111","status":"triage",`)
 	idx := filepath.Join(home, "index.json")
-	if err := os.WriteFile(idx, corrupt, 0o644); err != nil {
-		t.Fatal(err)
-	}
+	mustWrite(t, idx, string(corrupt))
 	// A signal that would advance a healthy ticket, so reconcile has a reason
 	// to write if it misreads the corrupt file as an empty record.
-	if err := os.WriteFile(filepath.Join(home, "requirement.md"), []byte("req\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	mustWrite(t, filepath.Join(home, "requirement.md"), "req\n")
 
-	w := send(t, s, "GET", "/api/snapshot")
-	if w.Code != 200 {
-		t.Fatalf("status %d: %s", w.Code, w.Body)
-	}
+	snapshot(t, s)
+	s.reconciler.done.Wait()
 	got, err := os.ReadFile(idx)
 	if err != nil {
 		t.Fatal(err)
@@ -112,37 +176,29 @@ func TestServedSnapshotKeepsCorruptIndexWarning(t *testing.T) {
 	if !bytes.Equal(got, corrupt) {
 		t.Fatalf("reconcile rewrote a malformed index.json:\n%s", got)
 	}
-	var snap map[string]interface{}
-	if err := json.Unmarshal(w.Body.Bytes(), &snap); err != nil {
-		t.Fatal(err)
-	}
-	warnings, _ := snap["meta"].(map[string]interface{})["warnings"].([]interface{})
-	found := false
-	for _, wn := range warnings {
-		row, _ := wn.(map[string]interface{})
-		if row["ticket"] == "bs-aaaa1111" && strings.Contains(row["reason"].(string), "corrupt index.json") {
-			found = true
-		}
-	}
-	if !found {
-		t.Fatalf("meta.warnings lost the corrupt-index row: %v", warnings)
+	warnings := snapshot(t, s).Warnings
+	if len(warnings) != 1 || warnings[0].Ticket != "bs-aaaa1111" || !strings.Contains(warnings[0].Reason, "corrupt index.json") {
+		t.Fatalf("warnings = %+v", warnings)
 	}
 }
 
-// index.html loads ./data.js unconditionally. If the server let the stale file
-// through, window.__BBS_DATA__ would be set and the SPA would render last
-// week's snapshot instead of fetching live state.
-func TestDataJSIsNeutralizedInServedMode(t *testing.T) {
-	s, _ := sandboxServer(t)
-	if err := os.WriteFile(filepath.Join(s.distDir, "data.js"),
-		[]byte(`window.__BBS_DATA__ = {"stale":true};`), 0o644); err != nil {
-		t.Fatal(err)
+// A poll shows what the reconcile behind the one before it wrote, and a second
+// pass does not start within the minute.
+func TestReconcileRunsBehindThePoll(t *testing.T) {
+	s, home := sandboxServer(t)
+	s.reconcile = true
+	mustWrite(t, filepath.Join(home, "index.json"), `{"id":"bs-aaaa1111","status":"triage"}`)
+	mustWrite(t, filepath.Join(home, "plan.md"), "plan\n")
+	snapshot(t, s)
+	s.reconciler.done.Wait()
+	if got := snapshot(t, s).Projects["proj"].Tickets[0].Status; got != "planned" {
+		t.Fatalf("status = %q", got)
 	}
-	w := httptest.NewRecorder()
-	s.mux().ServeHTTP(w, httptest.NewRequest("GET", "/data.js", nil))
-
-	if strings.Contains(w.Body.String(), "__BBS_DATA__") {
-		t.Errorf("stale data.js was served: %s", w.Body)
+	mustWrite(t, filepath.Join(home, "manifest.md"), "x\n")
+	snapshot(t, s)
+	s.reconciler.done.Wait()
+	if got := readIndex(t, home)["status"]; got != "planned" {
+		t.Errorf("a second pass ran at once: %v", got)
 	}
 }
 
@@ -321,9 +377,8 @@ func TestCreateTicketTakesAnExplicitTitle(t *testing.T) {
 	}
 }
 
-// dashboard.Compose lists a ticket by requirement.md's first `# ` heading and
-// falls back to the id, so a headingless requirement makes the dashboard show
-// the ticket it just created as a bare id.
+// A record without a title is listed by requirement.md's first `# ` heading, so
+// a created requirement carries one.
 func TestACreatedRequirementCarriesAHeading(t *testing.T) {
 	s, _ := sandboxServer(t)
 	w := post(t, s, "/api/tickets", `{"project":"proj","requirement":"Add a foreman column\n\nmore detail"}`)
@@ -542,45 +597,8 @@ func TestMutatingAnUnknownTicketDoesNotCreateIt(t *testing.T) {
 	}
 }
 
-// The served poll must not carry detail bodies: ticketDetail stays an empty
-// map while the summary still lists the ticket and marks it fetchable. This
-// is the bound the whole lazy-detail change hangs on — if bodies leak back
-// into the poll, a mature state dir is unbounded again.
-func TestServedSnapshotOmitsDetailBodies(t *testing.T) {
-	s, home := sandboxServer(t)
-	if err := os.WriteFile(filepath.Join(home, "requirement.md"),
-		[]byte("# a ticket\n\n"+strings.Repeat("body ", 2000)), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	w := send(t, s, "GET", "/api/snapshot")
-	if w.Code != 200 {
-		t.Fatalf("status %d: %s", w.Code, w.Body)
-	}
-	var got map[string]interface{}
-	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
-		t.Fatal(err)
-	}
-	proj := got["projects"].(map[string]interface{})["proj"].(map[string]interface{})
-	if d := proj["ticketDetail"].(map[string]interface{}); len(d) != 0 {
-		t.Errorf("served snapshot embedded %d detail bodies", len(d))
-	}
-	tickets := proj["tickets"].([]interface{})
-	if len(tickets) != 1 {
-		t.Fatalf("summary missing from poll: %v", tickets)
-	}
-	sum := tickets[0].(map[string]interface{})
-	if sum["detail_available"] != true {
-		t.Errorf("summary lacks the detail_available marker: %v", sum)
-	}
-	if strings.Contains(w.Body.String(), "body body") {
-		t.Error("requirement body leaked into the served snapshot")
-	}
-}
-
-// The detail endpoint must return the same object Compose embeds statically —
-// one composer, two transports. Checking the requirement body round-trips is
-// the observable half of that contract.
-func TestTicketDetailEndpointServesTheComposeBody(t *testing.T) {
+// The detail is the row and the artifacts the poll leaves out.
+func TestTicketDetailServesTheRowAndTheBodies(t *testing.T) {
 	s, home := sandboxServer(t)
 	if err := os.WriteFile(filepath.Join(home, "requirement.md"),
 		[]byte("# a ticket\n\nthe requirement body"), 0o644); err != nil {
@@ -594,7 +612,7 @@ func TestTicketDetailEndpointServesTheComposeBody(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
-	if got["id"] != "bs-aaaa1111" || got["status"] != "planned" {
+	if got["id"] != "bs-aaaa1111" || got["status"] != "planned" || got["floor"] == nil {
 		t.Errorf("detail head wrong: %v", got)
 	}
 	if !strings.Contains(got["requirement"].(string), "the requirement body") {

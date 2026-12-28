@@ -23,7 +23,8 @@ This is operational detail for the four-step Team flow, not a second loop.
    recorded `auto` on resume. It delegates project design review, not scope,
    holds, artifacts, QA or delivery authority. The current harness must already
    permit unattended tool use if no human will be present.
-4. For free text, run `bbs ticket ensure --no-branch`, parse its parent ticket
+4. For free text, run `bbs ticket ensure --no-branch --from-input "<the ask,
+   one line>"`, parse its parent ticket
    id (never eval the output), persist `requirement.md`, and initialize ticket
    state with `BABYSIT_TICKET="$PARENT" bbs ticket init`. A list of independent
    requests still gets one parent. For an existing child, recover its parent;

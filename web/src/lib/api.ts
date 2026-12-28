@@ -1,27 +1,26 @@
-// The mutation half of the control plane. Reads live in data.ts; these are the
-// POSTs the dashboard makes on the human's behalf, all of them against the
-// localhost server that served the page.
-//
-// Over file:// there is no server, so callers must gate on
-// `dataSource() === 'server'` and render controls disabled rather than let a
-// click fail — see data.ts.
+// Calls to the server that served the page, apart from the poll (data.ts) and
+// the history (log.ts).
+
+import type { TicketDetail } from './data';
 
 export interface ApiError extends Error {
   status: number;
+  /** What went wrong, when the page answers it in its own way. */
+  code?: string;
 }
 
 async function post<T>(path: string, body: unknown): Promise<T> {
   return send<T>('POST', path, body);
 }
 
-function get<T>(path: string): Promise<T> {
-  return send<T>('GET', path);
+export function get<T>(path: string, signal?: AbortSignal): Promise<T> {
+  return send<T>('GET', path, undefined, signal);
 }
 
-
-async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function send<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const res = await fetch(path, {
     method,
+    signal,
     headers: { 'Content-Type': 'application/json' },
     body: method === 'GET' || method === 'DELETE' ? undefined : JSON.stringify(body ?? {}),
   });
@@ -31,24 +30,10 @@ async function send<T>(method: string, path: string, body?: unknown): Promise<T>
   if (!res.ok) {
     const err = new Error(payload.error ?? `${res.status} ${res.statusText}`) as ApiError;
     err.status = res.status;
+    err.code = payload.code;
     throw err;
   }
   return payload as T;
-}
-
-export interface CreateTicketResult {
-  ticket: string;
-  home: string;
-  requirement: string;
-}
-
-/** `title` defaults to the requirement's first line. */
-export function createTicket(project: string, requirement: string, title?: string) {
-  return post<CreateTicketResult>('/api/tickets', {
-    project,
-    requirement,
-    title: title ?? '',
-  });
 }
 
 export interface AssignResult {
@@ -135,10 +120,30 @@ export function commentOnApproval(project: string, ticket: string, draft: Commen
   );
 }
 
-/** Where `Open in new tab` points. Served mode only — over file:// the frame
- *  falls back to the HTML embedded in the snapshot. */
+/** Where `Open in new tab` points. */
 export function prototypeUrl(project: string, ticket: string) {
   return `/api/tickets/${project}/${ticket}/prototype`;
+}
+
+/** One ticket's documents and history, read when its page is opened. A 404
+ *  means the ticket is gone: the caller says so and does not retry. */
+export async function fetchTicketDetail(project: string, ticket: string, signal?: AbortSignal): Promise<TicketDetail> {
+  const d = await get<TicketDetail>(`/api/tickets/${encodeURIComponent(project)}/${encodeURIComponent(ticket)}`, signal);
+  d.title ??= '';
+  d.kind ??= 'work';
+  d.children ??= [];
+  d.labels ??= [];
+  d.blocked_by ??= [];
+  d.history ??= [];
+  d.handoffs ??= [];
+  d.verdicts ??= [];
+  d.verdict_statuses ??= {};
+  d.reviews ??= [];
+  d.evidence ??= [];
+  d.repos ??= [];
+  d.siblings ??= [];
+  d.dag ??= null;
+  return d;
 }
 
 export interface ReadinessResult {
@@ -243,6 +248,11 @@ export function logHours(row: { product: string; stage: string; hours: number; w
   return post<{ product: string; week: string }>('/api/company/hours', row);
 }
 
+/** Brings a session's Orca terminal to the front. */
+export function showSession(terminal: string) {
+  return post<unknown>(`/api/sessions/${encodeURIComponent(terminal)}/show`, {});
+}
+
 // ─── weekly upkeep ──────────────────────────────────────────────────────────
 
 /** The same switch as `bbs factory upkeep on|off`. */
@@ -254,3 +264,53 @@ export function setUpkeep(project: string, on: boolean) {
 export function runUpkeep(project: string) {
   return post<unknown>(`/api/projects/${encodeURIComponent(project)}/upkeep/run`, {});
 }
+
+// ─── getting started, and asking for work ───────────────────────────────────
+
+export interface SetupProject {
+  /** '' for one Orca knows and the factory does not yet. */
+  slug: string;
+  name: string;
+  dir: string;
+  ready: boolean;
+}
+export interface Setup {
+  orca: 'ready' | 'closed' | 'missing';
+  /** `fix`: how to install it, or the command that adds the skills. */
+  agent: { name: string; state: 'ready' | 'missing' | 'plugin'; fix?: string };
+  projects: SetupProject[];
+  pick_folder: boolean;
+}
+
+export const fetchSetup = () => get<Setup>('/api/setup');
+export const openOrca = () => post<unknown>('/api/orca/open', {});
+/** The system's folder dialog; `dir` is '' when it was cancelled. */
+export const pickFolder = () => post<{ dir: string }>('/api/folder', {});
+
+/** Without `create`, a folder that is not a git repository answers `not_git`. */
+export async function addProject(dir: string, create: boolean) {
+  try {
+    return { bare: false as const, ...await post<{ project: string; dir: string; ready: boolean }>('/api/projects', { dir, create }) };
+  } catch (e) {
+    if ((e as ApiError).code === 'not_git' && !create) return { bare: true as const };
+    throw e;
+  }
+}
+
+/** Has an agent write down how the project runs and is checked. */
+export const setupProject = (project: string) => post<unknown>(`/api/projects/${encodeURIComponent(project)}/setup`, {});
+
+export interface StartResult {
+  ticket: string;
+  line: 'started' | 'queued' | '';
+  why?: string;
+}
+/** A ticket, and an agent on it unless `shelf`. */
+export const requestWork = (project: string, text: string, auto: boolean, shelf: boolean) =>
+  post<StartResult>('/api/requests', { project, text, auto, shelf });
+/** Without `auto`, as it was asked for. `now` starts it although something else holds the checkout. */
+export const startTicket = (project: string, ticket: string, auto: boolean | undefined, now: boolean) =>
+  post<StartResult>(`/api/tickets/${project}/${ticket}/start`, { auto, now });
+/** The finished work is accepted: an agent commits it, and releases it if asked. */
+export const takeTicket = (project: string, ticket: string, release: boolean) =>
+  post<unknown>(`/api/tickets/${project}/${ticket}/take`, { release });

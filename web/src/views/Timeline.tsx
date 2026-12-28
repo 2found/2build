@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import type { Snapshot } from '../lib/data';
 import { DenseRow } from '../components/DenseRow';
 import { FiltersPopover, type FacetDef } from '../components/FiltersPopover';
@@ -7,11 +7,13 @@ import { SectionHeader } from '../components/SectionHeader';
 import { TopBar } from '../components/TopBar';
 import { formatDate } from '../lib/format';
 import { useFilter } from '../contexts/FilterContext';
-import { useScopedTimeline } from '../lib/scope';
+import type { LogData } from '../lib/log';
+import { ticketHref } from '../lib/routes';
+import { Cut } from './LogParts';
 
-export function Timeline({ snapshot }: { snapshot: Snapshot }) {
+export function Timeline({ snapshot, log, actions }: { snapshot: Snapshot; log: LogData; actions: ReactNode }) {
   const { state } = useFilter();
-  const timeline = useScopedTimeline(snapshot, state.project);
+  const timeline = log.timeline;
 
   const phases = useMemo(() => {
     const set = new Set<string>();
@@ -44,9 +46,10 @@ export function Timeline({ snapshot }: { snapshot: Snapshot }) {
 
   return (
     <>
-      <TopBar title="Timeline" count={filtered.length} warnings={snapshot.meta.warnings} />
+      <TopBar title="Timeline" count={filtered.length} actions={actions} />
       <div className="px-6 py-4 w-full space-y-4">
       <FiltersPopover facets={facets} />
+      <Cut kept={timeline.length} total={log.totals.timeline} what="ticket events" />
 
       {timeline.length === 0 ? (
         <EmptyState title="No events" body="No timeline events in this project." />
@@ -70,36 +73,41 @@ export function Timeline({ snapshot }: { snapshot: Snapshot }) {
                     <span className="px-3 py-1 text-xs font-medium" style={{ color: 'var(--text-muted)' }}>Ticket</span>
                     <span className="px-3 py-1 text-xs font-medium" style={{ color: 'var(--text-muted)' }}>Event</span>
                   </DenseRow>
-                  {events.map((e, i) => (
-                    <DenseRow
-                      key={i}
-                      columns="120px 120px 1fr"
-                      tabIndex={0}
-                      role="group"
-                      onClick={() => { window.location.hash = `#/tickets/${e.ticket}`; }}
-                    >
-                      <span className="px-3 text-xs truncate min-w-0 whitespace-nowrap" style={{ color: 'var(--text-muted)' }} title={e.ts}>
-                        {formatDate(e.ts)}
-                      </span>
-                      <span className="px-3 min-w-0">
-                        <a
-                          href={`#/tickets/${e.ticket}`}
-                          className="font-mono text-xs hover:underline truncate block"
-                          style={{ color: 'var(--accent)' }}
-                          title={e.ticket}
-                          onClick={ev => ev.stopPropagation()}
-                        >
-                          {e.ticket}
-                        </a>
-                      </span>
-                      <span className="px-3 text-sm truncate min-w-0" style={{ color: 'var(--text-primary)' }}>
-                        {e.workflow ?? e.event ?? ''}
-                        {e.step ? ` / ${e.step}` : ''}
-                        {e.status ? <span style={{ color: 'var(--text-muted)' }}> — {e.status}</span> : null}
-                        {e.note ? <span style={{ color: 'var(--text-muted)' }}> · {e.note}</span> : null}
-                      </span>
-                    </DenseRow>
-                  ))}
+                  {events.map((e, i) => {
+                    const project = e.project ?? '';
+                    const href = ticketHref(project, e.ticket);
+                    return (
+                      <DenseRow
+                        key={i}
+                        columns="120px 120px 1fr"
+                        tabIndex={0}
+                        role="group"
+                        onClick={() => { window.location.hash = href; }}
+                      >
+                        <span className="px-3 text-xs truncate min-w-0 whitespace-nowrap" style={{ color: 'var(--text-muted)' }} title={e.ts}>
+                          {formatDate(e.ts)}
+                        </span>
+                        <span className="px-3 min-w-0">
+                          <a
+                            href={href}
+                            className="font-mono text-xs hover:underline truncate block"
+                            style={{ color: 'var(--accent)' }}
+                            title={e.ticket}
+                            onClick={ev => ev.stopPropagation()}
+                          >
+                            {e.ticket}
+                          </a>
+                        </span>
+                        <span className="px-3 text-sm truncate min-w-0" style={{ color: 'var(--text-primary)' }}>
+                          {state.project === 'all' && <span style={{ color: 'var(--text-muted)' }}>{snapshot.projects[project]?.name} · </span>}
+                          {e.workflow ?? e.event ?? ''}
+                          {e.step ? ` / ${e.step}` : ''}
+                          {e.status ? <span style={{ color: 'var(--text-muted)' }}> — {e.status}</span> : null}
+                          {e.note ? <span style={{ color: 'var(--text-muted)' }}> · {e.note}</span> : null}
+                        </span>
+                      </DenseRow>
+                    );
+                  })}
               </div>
             </SectionHeader>
           ))}

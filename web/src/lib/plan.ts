@@ -1,25 +1,10 @@
-// Planning views over the snapshot (bs-w5p3c6mq). The server derives every
-// planning fact — placement, effective blockers, readiness, check dates — in
-// internal/ticket/plan.go; these helpers only select and group rows. Nothing
+// Planning views over the snapshot. The server derives every planning fact —
+// placement, effective blockers, readiness, check dates — in
+// internal/ticket/plan.go; these helpers only select and group tickets. Nothing
 // here re-derives a blocker or a wave, so the board and `bbs ticket find`
 // cannot disagree.
 
-import type { PlanRow, Snapshot, TicketSummary } from './data';
-
-export interface PlanItem {
-  project: string;
-  t: TicketSummary;
-  p: PlanRow;
-}
-
-export function planItems(snapshot: Snapshot, project: string): PlanItem[] {
-  const out: PlanItem[] = [];
-  for (const [slug, block] of Object.entries(snapshot.projects)) {
-    if (project !== 'all' && slug !== project) continue;
-    for (const t of block.tickets) if (t.planning) out.push({ project: slug, t, p: t.planning });
-  }
-  return out;
-}
+import { ticketKey, type Ticket } from './data';
 
 export const SETTLED = new Set(['done', 'cancelled', 'duplicate']);
 
@@ -51,52 +36,49 @@ export interface Facets {
 
 export const NO_FACETS: Facets = { product: '', milestone: '', phase: '', role: '', status: '', label: '' };
 
-export function applyFacets(items: PlanItem[], f: Facets): PlanItem[] {
-  return items.filter(({ p }) =>
-    (!f.product || p.product === f.product) &&
-    (!f.milestone || p.milestone === f.milestone) &&
-    (!f.phase || p.phase === f.phase) &&
-    (!f.role || p.role === f.role) &&
-    (!f.status || p.status === f.status) &&
-    (!f.label || p.labels.includes(f.label)));
+export function applyFacets(tickets: Ticket[], f: Facets): Ticket[] {
+  return tickets.filter(t =>
+    (!f.product || t.product === f.product) &&
+    (!f.milestone || t.milestone === f.milestone) &&
+    (!f.phase || t.phase === f.phase) &&
+    (!f.role || t.role === f.role) &&
+    (!f.status || t.status === f.status) &&
+    (!f.label || t.labels.includes(f.label)));
 }
 
-export function uniq(vals: string[]): string[] {
-  return [...new Set(vals.filter(Boolean))].sort();
+export function uniq(vals: (string | undefined)[]): string[] {
+  return [...new Set(vals.filter((v): v is string => !!v))].sort();
 }
 
 export interface NeedsYou {
-  /** A design checkpoint an agent is blocked on. */
-  gates: PlanItem[];
   /** An opportunity with a target outcome and no decision yet. */
-  undecided: PlanItem[];
+  undecided: Ticket[];
   /** check_after_days passed with no actual recorded. */
-  checks: PlanItem[];
+  checks: Ticket[];
   /** Human-role work that can start now. */
-  mine: PlanItem[];
-  blocked: PlanItem[];
+  mine: Ticket[];
+  blocked: Ticket[];
 }
 
-export function needsYou(items: PlanItem[]): NeedsYou {
-  const open = items.filter(i => !SETTLED.has(i.p.status) && i.p.control !== 'cancelled');
+export function needsYou(tickets: Ticket[]): NeedsYou {
+  const open = tickets.filter(t => !SETTLED.has(t.status) && t.control?.state !== 'cancelled');
   return {
-    gates: items.filter(i => i.t.approval?.state === 'pending'),
-    undecided: open.filter(i => !!i.p.loop?.target_outcome && !i.p.loop?.decision),
-    checks: items.filter(i => i.p.check_overdue),
-    mine: open.filter(i => i.p.kind === 'work' && i.p.role === 'human' && i.p.ready),
-    blocked: open.filter(i => i.p.status === 'blocked'),
+    undecided: open.filter(t => !!t.loop?.target_outcome && !t.loop?.decision),
+    checks: tickets.filter(t => t.check_overdue),
+    mine: open.filter(t => t.kind === 'work' && t.role === 'human' && t.ready),
+    blocked: open.filter(t => t.status === 'blocked'),
   };
 }
 
 export interface PhaseProgress {
-  item: PlanItem;
+  ticket: Ticket;
   done: number;
   total: number;
   late: boolean;
 }
 
 export interface MilestoneProgress {
-  milestone: PlanItem;
+  milestone: Ticket;
   phases: PhaseProgress[];
   workDone: number;
   workTotal: number;
@@ -104,28 +86,29 @@ export interface MilestoneProgress {
   elapsed: number | null;
 }
 
-function countDone(rows: PlanItem[]) {
-  return rows.filter(r => r.p.status === 'done').length;
+function countDone(tickets: Ticket[]) {
+  return tickets.filter(t => t.status === 'done').length;
 }
 
-export function milestoneProgress(items: PlanItem[], id: string, today: string): MilestoneProgress | null {
-  const milestone = items.find(i => i.p.id === id);
+/** `tickets` may span projects; `key` is the milestone's `ticketKey`. */
+export function milestoneProgress(tickets: Ticket[], key: string, today: string): MilestoneProgress | null {
+  const milestone = tickets.find(t => ticketKey(t.project, t.id) === key);
   if (!milestone) return null;
-  const under = items.filter(i => i.p.milestone === id && i.p.id !== id);
-  const work = under.filter(i => i.p.kind === 'work' && i.p.status !== 'cancelled');
+  const under = tickets.filter(t => t.project === milestone.project && t.milestone === milestone.id && t.id !== milestone.id);
+  const work = under.filter(t => t.kind === 'work' && t.status !== 'cancelled');
   const phases = under
-    .filter(i => i.p.kind === 'phase')
-    .sort((a, b) => (a.p.start || a.p.title).localeCompare(b.p.start || b.p.title))
-    .map(item => {
-      const kids = work.filter(w => w.p.phase === item.p.id);
+    .filter(t => t.kind === 'phase')
+    .sort((a, b) => (a.start || a.title).localeCompare(b.start || b.title))
+    .map(ticket => {
+      const kids = work.filter(w => w.phase === ticket.id);
       return {
-        item,
+        ticket,
         done: countDone(kids),
         total: kids.length,
-        late: !SETTLED.has(item.p.status) && !!item.p.due && item.p.due < today && countDone(kids) < kids.length,
+        late: !SETTLED.has(ticket.status) && !!ticket.due && ticket.due < today && countDone(kids) < kids.length,
       };
     });
-  const { start, due } = milestone.p;
+  const { start, due } = milestone;
   let elapsed: number | null = null;
   if (start && due && due > start) {
     elapsed = Math.min(1, Math.max(0, (Date.parse(today) - Date.parse(start)) / (Date.parse(due) - Date.parse(start))));
@@ -147,10 +130,6 @@ export function boardColumn(status: string): (typeof BOARD_COLUMNS)[number] {
       return 'done';
   }
   return (BOARD_COLUMNS as readonly string[]).includes(status) ? (status as (typeof BOARD_COLUMNS)[number]) : 'backlog';
-}
-
-export function ticketHref(id: string): string {
-  return `#/tickets/${encodeURIComponent(id)}`;
 }
 
 // ─── Company loop (§7 baseline, CL4.3 decision log) ─────────────────────────

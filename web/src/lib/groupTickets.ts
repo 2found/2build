@@ -1,9 +1,9 @@
-import type { TicketSummary } from './data';
+import type { Ticket } from './data';
 import { STATUS_BUCKET, BUCKET_ORDER, type StatusBucket } from './priority';
 
 export interface TicketGroup {
   bucket: StatusBucket;
-  tickets: TicketSummary[];
+  tickets: Ticket[];
 }
 
 // Buckets collapsed by default in the UI
@@ -14,8 +14,8 @@ export const DEFAULT_COLLAPSED: ReadonlySet<StatusBucket> = new Set(['completed'
  * Empty buckets are omitted from the returned array.
  * Within each bucket the input order is preserved (caller controls sort).
  */
-export function groupTickets(tickets: readonly TicketSummary[]): TicketGroup[] {
-  const map = new Map<StatusBucket, TicketSummary[]>();
+export function groupTickets(tickets: readonly Ticket[]): TicketGroup[] {
+  const map = new Map<StatusBucket, Ticket[]>();
   for (const t of tickets) {
     const b = STATUS_BUCKET[t.status];
     let arr = map.get(b);

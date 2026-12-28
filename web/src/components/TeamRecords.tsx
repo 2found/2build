@@ -2,7 +2,7 @@
 // runs, when it was last heard from, and the way to its tickets.
 
 import { formatRelative } from '../lib/format';
-import { foremanLive, type ForemanRow, type Snapshot, type TicketSummary } from '../lib/data';
+import { foremanLive, ticketKey, ticketsIn, type ForemanRow, type Snapshot } from '../lib/data';
 import { SETTLED } from '../lib/plan';
 import { Tag, type TagTone } from './Tag';
 
@@ -19,16 +19,16 @@ function liveness(f: ForemanRow): [string, TagTone] {
 }
 
 export function TeamRecords({ snapshot }: { snapshot: Snapshot }) {
-  const teams = snapshot.foremen ?? [];
-  const live = new Set((snapshot.sessions?.sessions ?? []).map(s => s.ticket));
+  const teams = snapshot.teams;
+  const live = new Set(snapshot.workers.map(w => ticketKey(w.project, w.ticket ?? '')));
   // Every project: a count scoped to one would reassure about tickets it never
   // looked at.
-  const tickets: TicketSummary[] = Object.values(snapshot.projects).flatMap(p => p.tickets);
+  const tickets = ticketsIn(snapshot, 'all');
   const grade = (id: string) => {
     const own = tickets.filter(t => t.assignee === id);
     const open = own.filter(t => !SETTLED.has(t.status));
     const parts: [number, string][] = [
-      [open.filter(t => live.has(t.id)).length, 'live'],
+      [open.filter(t => live.has(ticketKey(t.project, t.id))).length, 'live'],
       [open.filter(t => t.status === 'blocked').length, 'blocked'],
       [own.length - open.length, 'done'],
     ];

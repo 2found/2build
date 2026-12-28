@@ -8,7 +8,7 @@ import (
 
 func TestUpkeepFixes(t *testing.T) {
 	mk := func(id, at string, doc ticket.Doc) *floorTicket {
-		return &floorTicket{id: id, doc: doc, row: obj{"title": "Weekly upkeep", "created_at": at}}
+		return &floorTicket{id: id, doc: doc, row: &Ticket{Title: "Weekly upkeep", CreatedAt: at}}
 	}
 	labelled := func(status string) ticket.Doc {
 		return ticket.Doc{"status": status, "labels": []interface{}{"x", UpkeepLabel}}

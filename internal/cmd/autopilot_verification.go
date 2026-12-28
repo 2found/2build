@@ -184,6 +184,11 @@ func (a *apState) verificationCommand(args []string) error {
 	if err != nil {
 		return err
 	}
+	// The gate stands either way; without the record the ticket only waits to
+	// be closed by hand.
+	if err := writeLanding(st.Home()); err != nil {
+		fmt.Fprintf(os.Stderr, "autopilot: warning — landing.json not written: %v\n", err)
+	}
 	printV2Envelope(map[string]string{"evidence": path, "attempt_id": id})
 	return nil
 }

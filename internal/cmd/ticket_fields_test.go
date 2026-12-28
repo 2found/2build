@@ -218,7 +218,7 @@ func TestEmptyLabelsAndDoneAtStamping(t *testing.T) {
 		t.Fatalf("removing an absent label changed %v (err %v)", changed, err)
 	}
 	// reconcile's writer stamps done_at like set-status does.
-	if err := applyStatus(st, "done"); err != nil {
+	if err := applyStatus(st, "done", ""); err != nil {
 		t.Fatal(err)
 	}
 	if ticket.ReadDoc(st.IndexPath()).Get("done_at") == "" {

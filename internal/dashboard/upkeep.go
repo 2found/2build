@@ -26,8 +26,9 @@ type UpkeepFix struct {
 // ProjectUpkeep reads, outside a poll, the folder a project's files are read
 // from ("" when none is known) and its upkeep tickets, newest first.
 func ProjectUpkeep(o Options, slug string) (repoDir string, fixes []UpkeepFix) {
-	_, tickets := projectBlock(o, filepath.Join(o.StateDir, "projects", slug))
-	return repoDirOf(o, &floorProject{slug: slug, tickets: tickets}), upkeepFixes(tickets)
+	s := new(Store)
+	tickets, _ := s.tickets(o, filepath.Join(o.StateDir, "projects", slug))
+	return s.repoDirOf(o, &floorProject{slug: slug, tickets: tickets}), upkeepFixes(tickets)
 }
 
 func upkeepFixes(tickets []*floorTicket) []UpkeepFix {
@@ -42,7 +43,7 @@ func upkeepFixes(tickets []*floorTicket) []UpkeepFix {
 			status = "cancelled"
 		}
 		fixes = append(fixes, UpkeepFix{
-			Ticket: t.id, Title: fieldStr(t.row, "title"), At: fieldStr(t.row, "created_at"),
+			Ticket: t.id, Title: t.row.Title, At: t.row.CreatedAt,
 			Status: status, Open: status != "done" && !t.cancelled(),
 		})
 	}

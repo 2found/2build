@@ -142,6 +142,7 @@ func (w Workflow) stageIndex(id string) int {
 // View is the `factory` object of UI contract v1. fallback is what Cache.Get
 // returned; problems are those of the files, which after a fallback are not the
 // files drawn. An unnamed factory has name "": the caller puts the slug there.
+// A zero at leaves check.at out: the poll carries no clock.
 func (f *Factory) View(problems []Problem, fallback string, at time.Time) map[string]any {
 	floor := f.Floor()
 
@@ -201,10 +202,13 @@ func (f *Factory) View(problems []Problem, fallback string, at time.Time) map[st
 	if f.Dir != "" {
 		source = Folder + "/"
 	}
+	check := map[string]any{"problems": found}
+	if !at.IsZero() {
+		check["at"] = at.UTC().Format(time.RFC3339)
+	}
 	view := map[string]any{
 		"name": f.Name, "source": source,
-		"roles": roles, "stages": stages, "gates": gates,
-		"check": map[string]any{"at": at.UTC().Format(time.RFC3339), "problems": found},
+		"roles": roles, "stages": stages, "gates": gates, "check": check,
 	}
 	if fallback != "" {
 		view["fallback"] = fallback

@@ -22,7 +22,7 @@ bbs team readiness PARENT --action finish --json
 
 Read `data.ready` and the reasons in the response. A zero exit status means the
 read succeeded; it does not mean the project is ready. Snapshot reads do not
-change ticket state. Open the parent ticket in `bbs dashboard --server` to see the
+change ticket state. Open the parent ticket in `bbs dashboard` to see the
 same criteria, blockers, worker progress and delivery observations.
 
 The full contract, evidence and progress formats are in the

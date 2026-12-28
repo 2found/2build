@@ -1,5 +1,4 @@
-import { useMemo } from 'react';
-import type { Snapshot } from '../lib/data';
+import { useMemo, type ReactNode } from 'react';
 import { DenseRow } from '../components/DenseRow';
 import { FiltersPopover, type FacetDef } from '../components/FiltersPopover';
 import { EmptyState } from '../components/EmptyState';
@@ -7,6 +6,8 @@ import { Tag } from '../components/Tag';
 import { TopBar } from '../components/TopBar';
 import { formatRelative } from '../lib/format';
 import { useFilter } from '../contexts/FilterContext';
+import type { LogData } from '../lib/log';
+import { Cut } from './LogParts';
 
 function unique(vals: (string | undefined)[]): string[] {
   return [...new Set(vals.filter((v): v is string => !!v))].sort();
@@ -31,9 +32,9 @@ function decisionText(d: Record<string, unknown>): string {
   return '';
 }
 
-export function DecisionsFeed({ snapshot }: { snapshot: Snapshot }) {
+export function DecisionsFeed({ log, actions }: { log: LogData; actions: ReactNode }) {
   const { state } = useFilter();
-  const decisions = snapshot.decisions ?? [];
+  const decisions = log.decisions;
 
   const skillOptions = useMemo(() => unique(decisions.map(d => d.skill)), [decisions]);
   const phaseOptions = useMemo(() => unique(decisions.map(d => d.phase)), [decisions]);
@@ -54,25 +55,11 @@ export function DecisionsFeed({ snapshot }: { snapshot: Snapshot }) {
     });
   }, [decisions, state.label, state.phase, state.status]);
 
-  const truncation = snapshot.meta.truncations.find(t => t.kind === 'decisions');
-
   return (
     <>
-      <TopBar title="Decisions feed" count={filtered.length} warnings={snapshot.meta.warnings} />
+      <TopBar title="Decisions feed" count={filtered.length} actions={actions} />
       <div className="px-6 py-4 w-full space-y-4">
-      {truncation && (
-        <div
-          className="px-3 py-1.5 text-xs"
-          style={{
-            backgroundColor: 'var(--status-started-bg)',
-            color: 'var(--status-started-text)',
-            border: '1px solid var(--border-hairline)',
-            borderRadius: 'var(--radius-sm)',
-          }}
-        >
-          Showing {truncation.kept} of {truncation.total} decisions — oldest entries truncated.
-        </div>
-      )}
+      <Cut kept={decisions.length} total={log.totals.decisions} what="decisions" />
 
       <FiltersPopover facets={facets} />
 

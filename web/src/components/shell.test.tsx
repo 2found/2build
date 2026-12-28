@@ -6,26 +6,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ControlProvider } from '../contexts/ControlContext';
 import { FilterProvider } from '../contexts/FilterContext';
 import { BUILTIN } from '../lib/builtinFactory';
-import { normalizeSnapshot, type ProjectBlock, type TicketSummary } from '../lib/data';
+import { load, type Project, type Ticket } from '../lib/data';
 import { toContract } from '../lib/factory';
 import { G_ROUTES } from '../lib/keyboard';
 import { areaOf, keep, redirect } from '../lib/routes';
 import { Layout } from './Layout';
 
 const at = new Date().toISOString();
-const gate = (id: string): TicketSummary => ({
-  id, title: id, status: 'in_review', phase: null, branch: null, parent: null, size: 'S', updated_at: at, created_at: at,
-  assignee: null, control: null, children: null, run: null,
+const gate = (id: string): Ticket => ({
+  project: '', id, title: id, status: 'in_review', kind: 'work', children: [], labels: [], blocked_by: [], updated_at: at, created_at: at,
   approval: { state: 'pending', kind: 'plan', note: '', requested_by: '', at },
 });
-const block = (tickets: TicketSummary[]): ProjectBlock => ({
-  tickets, ticketDetail: {}, timeline: [], analytics: { rows: [], per_skill: [], per_day: [], outcome: [] },
-  factory: { ...BUILTIN, name: 'line', check: { at, problems: [] } }, flow: null, upkeep: null,
-});
-const snapshot = normalizeSnapshot({
-  meta: { schema_version: 2, generated_at: at, babysit_version: '1', active_project: null, truncations: [] },
-  projects: { a: block([gate('a-1'), gate('a-2')]), b: block([gate('b-1')]) },
-  decisions: [], skillEvents: [], journalTail: [], sessions: { count: 0 }, foremen: [],
+const block = (tickets: Ticket[]): Project => ({ name: '', dir: '', tickets });
+const snapshot = load({
+  schema: 3, version: '1', home: { project: '', dir: '' }, line: { ...BUILTIN, name: 'line', check: { problems: [] } },
+  projects: { a: block([gate('a-1'), gate('a-2')]), b: block([gate('b-1')]) }, workers: [], teams: [], warnings: [],
 });
 
 let root: Root;
@@ -45,9 +40,9 @@ function show(hash: string) {
   const el = document.body.appendChild(document.createElement('div'));
   root = createRoot(el);
   act(() => root.render(
-    <FilterProvider activeProject={null} projects={snapshot.projects}>
-      <ControlProvider source="server" error={null} refresh={() => {}}>
-        <Layout meta={snapshot.meta} snapshot={snapshot} active={hash}><p>page</p></Layout>
+    <FilterProvider projects={snapshot.projects}>
+      <ControlProvider error={null} refresh={() => {}}>
+        <Layout snapshot={snapshot} seenAt={Date.now()} active={hash}><p>page</p></Layout>
       </ControlProvider>
     </FilterProvider>,
   ));
@@ -109,5 +104,25 @@ describe('the shell', () => {
     act(() => vi_.click());
     expect(vi_.getAttribute('aria-pressed')).toBe('true');
     expect(localStorage.getItem('bbs:lang')).toBe('vi');
+  });
+
+  it('opens on every project, and remembers the one chosen in storage and the address', async () => {
+    const needs = () => document.querySelector('.tb-nav a b')!.textContent;
+    show('#/');
+    expect(needs()).toBe('3');
+    const go = async (hash: string) => act(async () => { window.location.hash = hash; await new Promise(r => setTimeout(r, 5)); });
+    await go('#/?project=b');
+    expect([needs(), localStorage.getItem('bbs:project')]).toEqual(['1', 'b']);
+    act(() => root.unmount());
+    document.body.replaceChildren();
+    show('#/');
+    expect(needs()).toBe('1');
+    /* an address wins over memory; a project that is gone falls back to all */
+    act(() => root.unmount());
+    document.body.replaceChildren();
+    show('#/?project=a');
+    expect(needs()).toBe('2');
+    await go('#/?project=gone');
+    expect(needs()).toBe('3');
   });
 });

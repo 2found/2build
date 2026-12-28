@@ -5,6 +5,7 @@
 package git
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 )
@@ -42,7 +43,9 @@ func CurrentBranchIn(dir string) string {
 // that hard exit rather than falling back.
 func PrimaryWorktree() (string, bool) { return PrimaryWorktreeIn("") }
 
-// PrimaryWorktreeIn is PrimaryWorktree scoped to dir.
+// PrimaryWorktreeIn is PrimaryWorktree scoped to dir. For a submodule git lists
+// the git dir (.git/modules/<name>) as the main worktree, from the submodule and
+// from its linked worktrees alike; the checkout core.worktree names is returned.
 func PrimaryWorktreeIn(dir string) (string, bool) {
 	out, ok := runIn(dir, "worktree", "list", "--porcelain")
 	if !ok {
@@ -50,10 +53,30 @@ func PrimaryWorktreeIn(dir string) (string, bool) {
 	}
 	for _, ln := range strings.Split(out, "\n") {
 		if v, ok := strings.CutPrefix(ln, "worktree "); ok {
-			return v, true
+			return checkoutOfGitDir(v), true
 		}
 	}
 	return "", true
+}
+
+// checkoutOfGitDir is the working tree of dir when dir is a git dir that names
+// one, else dir.
+func checkoutOfGitDir(dir string) string {
+	if _, err := os.Stat(filepath.Join(dir, ".git")); err == nil {
+		return dir
+	}
+	config := filepath.Join(dir, "config")
+	if _, err := os.Stat(config); err != nil {
+		return dir
+	}
+	worktree, ok := runIn(dir, "config", "--file", config, "--get", "core.worktree")
+	if !ok || worktree == "" {
+		return dir
+	}
+	if !filepath.IsAbs(worktree) {
+		worktree = filepath.Join(dir, worktree)
+	}
+	return filepath.Clean(worktree)
 }
 
 // MergedTips is the set of commits that base took in through a merge: every

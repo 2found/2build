@@ -1,18 +1,21 @@
 package dashboard
 
-// The workers: sessions seen lately, and the Team's unsettled Dispatches. A
-// Dispatch and the session running it are one worker.
+// The workers: sessions seen lately, the Team's unsettled Dispatches and Orca's
+// sessions. A Dispatch or an Orca session and the session file of it are one
+// worker.
 
 import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/2found/2build/internal/foreman"
+	"github.com/2found/2build/internal/orca"
 )
 
 const (
@@ -27,6 +30,7 @@ type TeamWorker struct {
 	Dispatch, Ticket, Kind, Project string
 	Worktree, Agent, Model          string
 	LaunchedAt                      string
+	Terminal                        string
 	Watched                         bool // in an open batch, and in sight
 	Stalled                         bool // silent through every nudge
 	PaneSince                       string
@@ -37,15 +41,17 @@ type floorWorker struct {
 	id, project, harness, model, via string
 	ticket                           string // as recorded; gatherWorkers resolves it
 	cwd                              string
-	activity                         obj
+	activity                         *Activity
 	stuckSince, stuckWhy             string
 	seen                             time.Time
 	on                               *floorTicket // nil: on no ticket of the floor
+	title, terminal                  string
+	asks                             bool
 }
 
 // gatherWorkers lists who is working and hangs each on its ticket.
-func gatherWorkers(o Options, projects []*floorProject, byID map[string][]*floorTicket, skillEvents arr, now time.Time) []*floorWorker {
-	sessions := liveSessions(o.StateDir, now)
+func (s *Store) gatherWorkers(o Options, projects []*floorProject, byID map[string][]*floorTicket, leads []foreman.Record, agents []orca.Agent, now time.Time) []*floorWorker {
+	sessions, leadTerminals := s.liveSessions(o.StateDir, leads, agents, now)
 	var team []TeamWorker
 	if o.TeamWorkers != nil {
 		team = o.TeamWorkers()
@@ -53,7 +59,6 @@ func gatherWorkers(o Options, projects []*floorProject, byID map[string][]*floor
 	// Newest first, so a ticket takes the kind of its latest Dispatch and that
 	// Dispatch gets the session seen last.
 	sort.SliceStable(team, func(i, j int) bool { return team[i].LaunchedAt > team[j].LaunchedAt })
-	sort.SliceStable(sessions, func(i, j int) bool { return sessions[i].seen.After(sessions[j].seen) })
 
 	var out []*floorWorker
 	for _, d := range team {
@@ -70,6 +75,7 @@ func gatherWorkers(o Options, projects []*floorProject, byID map[string][]*floor
 			out = append(out, w)
 		}
 		w.via, w.ticket, w.project = "orca", d.Ticket, d.Project
+		w.terminal = orStr(w.terminal, d.Terminal)
 		w.harness, w.model = orStr(d.Agent, orStr(w.harness, "unknown")), orStr(d.Model, w.model)
 		if d.Stalled {
 			w.stuckSince, w.stuckWhy = d.PaneSince, "No report after "+strconv.Itoa(d.Nudges)+" nudges"
@@ -82,7 +88,7 @@ func gatherWorkers(o Options, projects []*floorProject, byID map[string][]*floor
 		}
 	}
 
-	models := sessionModels(skillEvents)
+	models, _ := Cached(&s.files, filepath.Join(o.StateDir, "analytics", "skill-usage.jsonl"), sessionModels)
 	for _, w := range sessions {
 		if w.via != "orca" {
 			// A binding outlives its work until the next checkpoint, so a
@@ -104,6 +110,7 @@ func gatherWorkers(o Options, projects []*floorProject, byID map[string][]*floor
 		}
 		out = append(out, w)
 	}
+	out = joinAgents(out, projects, agents, leadTerminals)
 
 	// Which tickets are on the floor depends on who is working on them.
 	for _, w := range out {
@@ -112,69 +119,58 @@ func gatherWorkers(o Options, projects []*floorProject, byID map[string][]*floor
 			w.project = w.on.project.slug
 		}
 	}
-	// With one project selected, the others' workers are not in this snapshot.
-	kept := out[:0]
-	for _, w := range out {
-		known := false
-		for _, p := range projects {
-			known = known || p.slug == w.project
+	sort.SliceStable(out, func(i, j int) bool {
+		if !out[i].seen.Equal(out[j].seen) {
+			return out[i].seen.After(out[j].seen)
 		}
-		if !known {
-			w.project = ""
-		}
-		if known || o.SlugOverride == "" {
-			kept = append(kept, w)
-		}
-	}
-	sort.SliceStable(kept, func(i, j int) bool {
-		if !kept[i].seen.Equal(kept[j].seen) {
-			return kept[i].seen.After(kept[j].seen)
-		}
-		return kept[i].id < kept[j].id
+		return out[i].id < out[j].id
 	})
-	return kept
+	return out
 }
 
 // workerRows renders the workers once every ticket has its stage and floor.
-func workerRows(workers []*floorWorker) arr {
-	out := arr{}
+func workerRows(workers []*floorWorker) []Worker {
+	out := []Worker{}
 	for _, w := range workers {
-		row := obj{
-			"id": w.id, "project": w.project, "ticket": nil, "stage": nil,
-			"harness": w.harness, "model": nilIfEmpty(w.model), "via": w.via,
-			"activity": nil, "stuck": nil, "seen_at": nil,
+		row := Worker{
+			ID: w.id, Project: w.project, Harness: w.harness, Model: w.model, Via: w.via, Activity: w.activity,
+			Title: w.title, Terminal: w.terminal, Asks: w.asks,
 		}
-		if w.on != nil && w.on.row["floor"] != nil {
-			row["ticket"], row["stage"] = w.on.id, w.on.stage
-		}
-		if w.activity != nil {
-			row["activity"] = w.activity
+		if w.on != nil && w.on.row.Floor != nil {
+			row.Ticket, row.Stage = w.on.id, w.on.stage
 		}
 		if w.stuckWhy != "" {
-			row["stuck"] = obj{"since": nilIfEmpty(w.stuckSince), "why": w.stuckWhy}
+			row.Stuck = &Stuck{Since: w.stuckSince, Why: w.stuckWhy}
 		}
 		if !w.seen.IsZero() {
-			row["seen_at"] = w.seen.UTC().Format(time.RFC3339)
+			row.SeenAt = w.seen.UTC().Format(time.RFC3339)
 		}
 		out = append(out, row)
 	}
 	return out
 }
 
-// liveSessions are the sessions seen lately, leads left out: a lead coordinates
-// workers and is not one.
-func liveSessions(stateDir string, now time.Time) []*floorWorker {
-	leads := map[string]bool{}
-	for _, r := range foreman.ListIn(filepath.Join(stateDir, "foremen")) {
+// liveSessions are the sessions seen lately or whose terminal Orca still shows
+// at work, newest first, one per terminal. Leads are left out, a lead coordinates
+// workers and is not one; their terminals are returned so that Orca's row for
+// one is not taken for a worker either.
+func (s *Store) liveSessions(stateDir string, records []foreman.Record, agents []orca.Agent, now time.Time) ([]*floorWorker, map[string]bool) {
+	leads, leadTerminals, busy := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	for _, r := range records {
 		if r.Session != "" {
 			leads[r.Session] = true
 		}
+		if r.WorkspaceRef != "" {
+			leadTerminals[r.WorkspaceRef] = true
+		}
+	}
+	for _, a := range agents {
+		if a.Handle != "" && a.State != "done" {
+			busy[a.Handle] = true
+		}
 	}
 	dir := filepath.Join(stateDir, "sessions")
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return nil
-	}
+	entries, _ := os.ReadDir(dir)
 	var out []*floorWorker
 	for _, e := range entries {
 		id, ok := strings.CutSuffix(e.Name(), ".yaml")
@@ -185,46 +181,103 @@ func liveSessions(stateDir string, now time.Time) []*floorWorker {
 		if err != nil {
 			continue
 		}
+		f, _ := Cached(&s.files, filepath.Join(dir, e.Name()), parseFlatYAML)
 		prefix, uuid, _ := strings.Cut(id, "-")
 		if leads[id] || leads[uuid] {
+			leadTerminals[f["terminal"]] = true
 			continue
 		}
 		seen := info.ModTime()
-		activity, at := readActivity(filepath.Join(stateDir, "activity", id+".json"))
-		if at.After(seen) {
-			seen = at
+		activity, _ := Cached(&s.files, filepath.Join(stateDir, "activity", id+".json"), readActivity)
+		if activity != nil {
+			if at, ok := parseTime(activity.At); ok && at.After(seen) {
+				seen = at
+			}
 		}
-		if now.Sub(seen) > sessionLive {
+		if now.Sub(seen) > sessionLive && !busy[f["terminal"]] {
 			continue
 		}
-		f := parseFlatYAML(filepath.Join(dir, e.Name()))
 		out = append(out, &floorWorker{
-			id: id, ticket: f["ticket"], cwd: f["cwd"], seen: seen, activity: activity,
+			id: id, ticket: f["ticket"], cwd: f["cwd"], terminal: f["terminal"], seen: seen, activity: activity,
 			harness: harnessOf(prefix), via: "direct",
 		})
 	}
-	return out
+	sort.SliceStable(out, func(i, j int) bool { return out[i].seen.After(out[j].seen) })
+	// A terminal runs one session at a time: an older file is the one before it.
+	taken := map[string]bool{}
+	out = slices.DeleteFunc(out, func(w *floorWorker) bool {
+		old := taken[w.terminal]
+		taken[w.terminal] = w.terminal != ""
+		return old
+	})
+	return out, leadTerminals
+}
+
+// joinAgents adds what Orca knows: to the worker in the same terminal its title,
+// whether it asks, and that it is idle; and a worker for every agent at work
+// that no session file or Dispatch accounts for.
+func joinAgents(workers []*floorWorker, projects []*floorProject, agents []orca.Agent, leadTerminals map[string]bool) []*floorWorker {
+	byTerminal := map[string]*floorWorker{}
+	for _, w := range workers {
+		if w.terminal != "" {
+			byTerminal[w.terminal] = w
+		}
+	}
+	for _, a := range agents {
+		if w := byTerminal[a.Handle]; w != nil && a.Handle != "" {
+			w.title, w.asks = a.Title, a.NeedsPerson()
+			if a.State == "done" && !w.seen.IsZero() {
+				w.activity = &Activity{Kind: "idle", At: w.seen.UTC().Format(time.RFC3339)}
+			}
+			continue
+		}
+		if a.State == "done" || leadTerminals[a.Handle] && a.Handle != "" {
+			continue
+		}
+		workers = append(workers, &floorWorker{
+			id: orStr(a.Handle, "chat:"+a.Dir+":"+a.Title), via: "orca", harness: orStr(a.Name, "unknown"),
+			project: projectAt(projects, a.Dir), title: a.Title, terminal: a.Handle, asks: a.NeedsPerson(),
+		})
+	}
+	return workers
+}
+
+// parseFlatYAML reads the session-writer's flat key:value schema.
+func parseFlatYAML(path string) (map[string]string, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]string{}
+	for _, ln := range strings.Split(string(b), "\n") {
+		ln = strings.TrimRight(ln, "\r")
+		if ln == "" || strings.HasPrefix(ln, "#") || !strings.Contains(ln, ":") {
+			continue
+		}
+		k, v, _ := strings.Cut(ln, ":")
+		out[strings.TrimSpace(k)] = strings.Trim(strings.TrimSpace(v), "'\"")
+	}
+	return out, nil
 }
 
 // readActivity is the session's last kind of work, nil when it is not known: a
 // missing or malformed file must never read as working.
-func readActivity(path string) (obj, time.Time) {
+func readActivity(path string) (*Activity, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
-		return nil, time.Time{}
+		return nil, err
 	}
 	var a struct {
 		V        int
 		Kind, At string
 	}
 	if json.Unmarshal(b, &a) != nil || a.V != 1 || a.Kind == "" {
-		return nil, time.Time{}
+		return nil, nil
 	}
-	at, ok := parseTime(a.At)
-	if !ok {
-		return nil, time.Time{}
+	if _, ok := parseTime(a.At); !ok {
+		return nil, nil
 	}
-	return obj{"kind": a.Kind, "at": a.At}, at
+	return &Activity{Kind: a.Kind, At: a.At}, nil
 }
 
 func harnessOf(prefix string) string {
@@ -303,19 +356,29 @@ func within(dir, path string) bool {
 
 // sessionModels maps a harness session id to the model its latest skill run
 // named.
-func sessionModels(skillEvents arr) map[string]string {
+func sessionModels(path string) (map[string]string, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
 	out := map[string]string{}
-	for _, r := range skillEvents {
-		m, _ := r.(map[string]interface{})
-		model, _ := m["model"].(string)
-		if model == "" || model == "unknown" {
+	for _, line := range strings.Split(string(b), "\n") {
+		if !strings.Contains(line, `"model"`) {
 			continue
 		}
-		for _, k := range []string{"session", "agent_session"} {
-			if id, _ := m[k].(string); id != "" {
-				out[id] = model
+		var m struct {
+			Model        string `json:"model"`
+			Session      string `json:"session"`
+			AgentSession string `json:"agent_session"`
+		}
+		if json.Unmarshal([]byte(line), &m) != nil || m.Model == "" || m.Model == "unknown" {
+			continue
+		}
+		for _, id := range []string{m.Session, m.AgentSession} {
+			if id != "" {
+				out[id] = m.Model
 			}
 		}
 	}
-	return out
+	return out, nil
 }

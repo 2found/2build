@@ -23,13 +23,6 @@
         }
       })();
     </script>
-    <!--
-      data.js sets window.__BBS_DATA__ before the SPA boots. It is written
-      by `bbs-dashboard` and is intentionally not bundled by Vite -- nothing
-      in src/ imports it, so Vite leaves the static <script> tag alone.
-      A missing or corrupt data.js will throw inside loadSnapshot() at boot.
-    -->
-    <script src="./data.js"></script>
   </head>
   <body>
     <div id="root"></div>

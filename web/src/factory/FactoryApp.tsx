@@ -7,6 +7,7 @@ import { FxContext, useActions, type Fx, type Target } from './context';
 import { Floor } from './Floor';
 import { words } from './i18n';
 import { ListView } from './ListView';
+import { RequestBar } from './RequestBar';
 import { Setup } from './Setup';
 import { SidePanel } from './SidePanel';
 import { facts as factsOf } from './state';
@@ -141,6 +142,7 @@ export function FactoryApp({ store }: { store: Store }) {
             </div>
             <div className={`fx-conn is-${snapshot.connection}`}><i /><span>{t(CONN[snapshot.connection])}</span></div>
           </header>
+          {can.has('request') && (view === 'floor' || view === 'list') && <RequestBar />}
           <div className="fx-bars"><Bars view={view} /></div>
           <div ref={body} className="fx-body" role="tabpanel" aria-label={t(view)}>
             {view === 'floor' && <Floor width={W} height={bodyH} rove={rove} setRove={setRove} />}

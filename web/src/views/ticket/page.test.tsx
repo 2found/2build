@@ -30,16 +30,16 @@ const tabs = (ui: Awaited<ReturnType<typeof show>>) => ui.all('[role=tab]');
 const docs = (ui: Awaited<ReturnType<typeof show>>) => ui.all('nav[aria-label=Documents] button').map(b => b.textContent);
 
 it('opens the project a link names when two hold the id, and leaves the selection at every project', async () => {
-  const row = (project: string) => ({ ...snapshotOf({ detail: { title: `In ${project}` } }).projects.clinic });
-  const ui = await show({ snapshot: { projects: { clinic: row('clinic'), shop: row('shop') } } }, { hash: `#/tickets/${ID}?in=shop&project=all`, source: 'snapshot' });
+  const row = (project: string) => snapshotOf({ summary: { title: `In ${project}` } }).projects.clinic;
+  const ui = await show({ snapshot: { projects: { clinic: row('clinic'), shop: row('shop') } } }, { hash: `#/tickets/${ID}?in=shop&project=all` });
   expect(ui.$('h1')!.textContent).toBe('In shop');
   expect(window.location.hash).toContain('project=all');
 });
 
 it('opens a ticket of another project than the selected one', async () => {
-  const clinic = snapshotOf({ detail: { title: 'In clinic' } }).projects.clinic;
-  const shop = { ...clinic, tickets: [], ticketDetail: {} };
-  const ui = await show({ snapshot: { projects: { clinic, shop } } }, { hash: `#/tickets/${ID}?project=shop`, source: 'snapshot' });
+  const clinic = snapshotOf({ summary: { title: 'In clinic' } }).projects.clinic;
+  const shop = { ...clinic, tickets: [] };
+  const ui = await show({ summary: { title: 'In clinic' }, snapshot: { projects: { clinic, shop } } }, { hash: `#/tickets/${ID}?project=shop` });
   expect(ui.$('h1')!.textContent).toBe('In clinic');
 });
 
@@ -93,7 +93,7 @@ describe('tabs', () => {
   });
 
   it('says so on every tab of an empty ticket', async () => {
-    const ui = await show({ detail: EMPTY, summary: { planning: undefined } });
+    const ui = await show({ detail: EMPTY, summary: { loop: undefined } });
     for (const [name, says] of [['Documents', 'Nothing on this ticket yet'], ['Evidence', 'No QA evidence yet'], ['Project', 'No project, dependency or repo'], ['History', 'No history']]) {
       await ui.click(name);
       expect(ui.text()).toContain(says);
@@ -144,7 +144,7 @@ describe('header actions', () => {
   });
 
   it('sets a status and assigns from More', async () => {
-    const ui = await show({ snapshot: { foremen: [lead('fm-1')] } });
+    const ui = await show({ snapshot: { teams: [lead('fm-1')] } });
     await ui.click('More');
     const select = ui.$('[aria-label="More actions"] select') as HTMLSelectElement;
     expect([...select.options].map(o => o.value)).not.toContain('unknown');

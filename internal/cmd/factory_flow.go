@@ -13,10 +13,9 @@ import (
 )
 
 const (
-	flowFreshFor    = 5 * time.Minute
-	flowStaticLimit = 5 * time.Second
-	flowServedLimit = 30 * time.Second
-	flowAtOnce      = 2 // repositories being read together by the served poll
+	flowFreshFor = 5 * time.Minute
+	flowLimit    = 30 * time.Second
+	flowAtOnce   = 2 // repositories being read together
 )
 
 func init() {
@@ -96,40 +95,35 @@ func newFlowCache(measure func(context.Context, string, time.Time) (factory.Flow
 }
 
 // block answers for one repository. A reading, failed ones included, is kept for
-// flowFreshFor. After that the served poll gets the old answer and one refresh
-// starts behind it; a static snapshot, which has no later poll, waits.
-func (c *flowCache) block(repoDir string, static bool) map[string]any {
+// flowFreshFor. After that the poll gets the old answer and one refresh starts
+// behind it.
+func (c *flowCache) block(repoDir string) map[string]any {
 	if repoDir == "" {
 		return nil
 	}
 	c.mu.Lock()
+	defer c.mu.Unlock()
 	e := c.repos[repoDir]
 	if e == nil {
 		e = &flowEntry{}
 		c.repos[repoDir] = e
 	}
-	fresh := !e.at.IsZero() && c.now().Sub(e.at) < flowFreshFor
-	block := e.block
-	if fresh || (!static && e.busy) {
-		c.mu.Unlock()
-		return block
+	if e.busy || !e.at.IsZero() && c.now().Sub(e.at) < flowFreshFor {
+		return e.block
 	}
 	e.busy = true
-	c.mu.Unlock()
-	if static {
-		return c.refresh(e, repoDir, flowStaticLimit)
-	}
 	go func() {
 		c.slots <- struct{}{}
 		defer func() { <-c.slots }()
-		c.refresh(e, repoDir, flowServedLimit)
+		c.refresh(e, repoDir)
 	}()
-	return block
+	return e.block
 }
 
 // refresh reads the repository and keeps the answer. A panic is a failed
 // reading: it runs on a goroutine of its own, where it would end the dashboard.
-func (c *flowCache) refresh(e *flowEntry, repoDir string, limit time.Duration) (block map[string]any) {
+func (c *flowCache) refresh(e *flowEntry, repoDir string) {
+	var block map[string]any
 	defer func() {
 		if r := recover(); r != nil {
 			dashErr(fmt.Sprintf("flow numbers of %s: %v", repoDir, r))
@@ -139,14 +133,15 @@ func (c *flowCache) refresh(e *flowEntry, repoDir string, limit time.Duration) (
 		defer c.mu.Unlock()
 		e.block, e.at, e.busy = block, c.now(), false
 	}()
-	ctx, cancel := context.WithTimeout(context.Background(), limit)
+	ctx, cancel := context.WithTimeout(context.Background(), flowLimit)
 	defer cancel()
 	r, err := c.measure(ctx, repoDir, c.now())
 	if err != nil {
-		return nil
+		return
 	}
-	return map[string]any{
-		"window_days": r.WindowDays, "at": r.At, "ref": r.Ref,
+	// No r.At: the poll carries no clock.
+	block = map[string]any{
+		"window_days": r.WindowDays, "ref": r.Ref,
 		"shipped": r.Shipped, "lead": r.Lead, "repair": r.Repair,
 	}
 }

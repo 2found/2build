@@ -10,6 +10,8 @@ export interface FacetDef {
   kind: 'status' | 'phase' | 'label' | 'foreman' | 'control';
   label: string;
   options: string[];
+  /** What an option reads as, when its value is an id. */
+  names?: Record<string, string>;
   /** Per-option match count, shown next to the label. Used by the control
    *  facet so a default-hidden bucket ("cancelled 3") is visibly one click
    *  away rather than gone. */
@@ -298,7 +300,7 @@ function FacetSection({
                 >
                   {checked && <Check size={10} strokeWidth={3} aria-hidden="true" />}
                 </span>
-                <span className="truncate">{opt}</span>
+                <span className="truncate">{facet.names?.[opt] ?? opt}</span>
                 {facet.counts?.[opt] !== undefined && (
                   <span
                     className="ml-auto font-mono shrink-0"

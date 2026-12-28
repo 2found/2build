@@ -1,7 +1,8 @@
 // The ticket's facts, one line each, beside its planning fields on Overview.
 
 import type { ReactNode } from 'react';
-import type { TicketDetail, TicketSummary } from '../../lib/data';
+import type { Ticket, TicketDetail } from '../../lib/data';
+import { ticketHref } from '../../lib/routes';
 import { formatDate, formatRelative } from '../../lib/format';
 import { controlTone } from '../../components/ControlChip';
 import { Tag } from '../../components/Tag';
@@ -16,12 +17,12 @@ const VERDICT_TONE: Record<string, 'ok' | 'warn' | 'err' | 'muted' | 'info' | 'a
 
 const link = 'font-mono hover:underline';
 
-function TicketLinks({ tickets, color = 'var(--accent)' }: { tickets: { id: string; status?: string }[]; color?: string }) {
+function TicketLinks({ project, tickets, color = 'var(--accent)' }: { project: string; tickets: { id: string; status?: string }[]; color?: string }) {
   return (
     <span className="flex flex-wrap gap-x-3 gap-y-1">
       {tickets.map(t => (
         <span key={t.id} className="inline-flex items-center gap-1.5">
-          <a href={`#/tickets/${t.id}`} className={link} style={{ color }}>{t.id}</a>
+          <a href={ticketHref(project, t.id)} className={link} style={{ color }}>{t.id}</a>
           {t.status && <Tag status={t.status} />}
         </span>
       ))}
@@ -30,14 +31,16 @@ function TicketLinks({ tickets, color = 'var(--accent)' }: { tickets: { id: stri
 }
 
 export function Facts({
+  project,
   detail,
   running,
   childTickets,
   team,
 }: {
+  project: string;
   detail: TicketDetail;
   running: string | null;
-  childTickets: TicketSummary[];
+  childTickets: Ticket[];
   team: ReactNode;
 }) {
   const qa = detail.verdict_statuses['qa'] ?? 'none';
@@ -54,7 +57,7 @@ export function Facts({
         {cp.status && <span style={{ color: 'var(--text-secondary)' }}> · {cp.status}</span>}
       </span>
     )
-    : detail.phase ?? '—';
+    : '—';
 
   const rows: [string, ReactNode][] = [
     ['Status', <Tag status={detail.status} />],
@@ -66,14 +69,14 @@ export function Facts({
     ['Size', detail.size ?? '—'],
     ['Updated', <span title={formatDate(detail.updated_at)}>{formatRelative(detail.updated_at)}</span>],
   ];
-  if (detail.parent) rows.push(['Parent', <TicketLinks tickets={[{ id: detail.parent }]} />]);
+  if (detail.parent) rows.push(['Parent', <TicketLinks project={project} tickets={[{ id: detail.parent }]} />]);
   // The DAG edges the record carries: children resolved to live statuses so a
   // parent reads its fan-out at a glance, blocked_by names what is holding a
   // child back.
-  if (childTickets.length > 0) rows.push(['Children', <TicketLinks tickets={childTickets} />]);
+  if (childTickets.length > 0) rows.push(['Children', <TicketLinks project={project} tickets={childTickets} />]);
   const blockedBy = detail.relations?.blocked_by ?? [];
   if (blockedBy.length > 0) {
-    rows.push(['Blocked by', <TicketLinks tickets={blockedBy.map(id => ({ id }))} color="var(--status-blocked-text)" />]);
+    rows.push(['Blocked by', <TicketLinks project={project} tickets={blockedBy.map(id => ({ id }))} color="var(--status-blocked-text)" />]);
   }
   if (detail.branch) rows.push(['Branch', <span className="font-mono">{detail.branch}</span>]);
   // Control keeps its own axis — a paused ticket is not a status.

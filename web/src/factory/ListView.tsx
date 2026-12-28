@@ -1,16 +1,17 @@
 /* The full text equivalent of the floor: every ticket, by stage. */
 import { useState } from 'react';
 import { Icon } from './art';
-import { Age, useFx, workerWords } from './context';
+import { Age, joined, queuedWords, useFx, workerName, workerWords } from './context';
 import { Doing } from './Crew';
 import { kindOf } from './layout';
 import { byTicketState, type Ticket, type Worker } from './state';
 
 const STATE_ICON: Record<Ticket['state'], string> = { stuck: 'stuck', gate: 'gate', running: 'play', waiting: 'quiet', paused: 'pause', done: 'ok' };
 
-export function StateTag({ state }: { state: Ticket['state'] }) {
+export function StateTag({ ticket }: { ticket: Ticket }) {
   const { t } = useFx();
-  return <span className={`fx-tag is-${state}`}><Icon name={STATE_ICON[state]} size={13} />{t(`st_${state}`)}</span>;
+  const { state } = ticket;
+  return <span className={`fx-tag is-${state}`}><Icon name={STATE_ICON[state]} size={13} />{queuedWords(ticket, t) || t(`st_${state}`)}</span>;
 }
 
 export function WorkerLine({ w }: { w: Worker }) {
@@ -29,8 +30,8 @@ function Group({ name, tickets, limit }: { name: string; tickets: Ticket[]; limi
         const w = facts.workerOf.get(k.id);
         return (
           <tr key={k.id} data-ticket={k.id} onClick={() => open({ ticket: k.id })}>
-            <td><button type="button" title={t.l(k.title)}>{t.l(k.title)}</button><small>{k.ref ?? k.id}</small></td>
-            <td><StateTag state={k.state} /></td>
+            <td><button type="button" title={joined(k.group, t.l(k.title))}>{t.l(k.title)}</button><small>{joined(k.group, k.ref ?? k.id)}</small></td>
+            <td><StateTag ticket={k} /></td>
             <td>{w ? <WorkerLine w={w} /> : '–'}</td>
             <td className="fx-num">{k.since ? <Age since={k.since} /> : '–'}</td>
           </tr>
@@ -65,7 +66,7 @@ export function ListView() {
             <tr className="fx-gr"><th colSpan={4} scope="rowgroup">{t('noTickets')}<b>{loose.length}</b></th></tr>
             {loose.map(w => (
               <tr key={w.id} data-worker={w.id} onClick={() => open({ worker: w.id })}>
-                <td><button type="button">{t('noTicket')} · {w.harness}</button><small>{w.id}</small></td>
+                <td><button type="button">{workerName(w, undefined, t)}</button><small>{joined(w.group, w.id)}</small></td>
                 <td />
                 <td><WorkerLine w={w} /></td>
                 <td />

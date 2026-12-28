@@ -8,7 +8,6 @@ import { Button } from '../components/Button';
 import { Modal } from '../components/Modal';
 import { Tag } from '../components/Tag';
 import { Field, inputStyle } from '../components/Field';
-import { EmptyState } from '../components/EmptyState';
 import { ErrorBox } from '../components/ErrorBox';
 import { Facet, Id, RecordActualModal, HC, HS, frame, mono, muted, sec, type LoopTarget } from '../components/PlanParts';
 import { gateProps, useControlPlane, useMutation } from '../contexts/ControlContext';
@@ -99,7 +98,7 @@ function fmtNum(n: number | null) {
 }
 
 export function Company({ snapshot }: { snapshot: Snapshot }) {
-  const { mode, reason } = useControlPlane();
+  const { reason } = useControlPlane();
   const [data, setData] = useState<CompanySummary | null>(null);
   const [err, setErr] = useState('');
   const [tick, setTick] = useState(0);
@@ -109,14 +108,15 @@ export function Company({ snapshot }: { snapshot: Snapshot }) {
   const [form, setForm] = useState<'' | 'score' | 'hours'>('');
   const [recording, setRecording] = useState<LoopTarget | null>(null);
   const [showSuperseded, setShowSuperseded] = useState(false);
+  const minute = Math.floor(Date.now() / 60_000);
 
   useEffect(() => {
-    if (mode === 'readonly') return;
     let live = true;
     fetchCompany(8).then(d => { if (live) { setData(d); setErr(''); } }, e => { if (live) setErr(e instanceof Error ? e.message : String(e)); });
     return () => { live = false; };
-    // The snapshot poll is the clock: a write elsewhere shows up on the next tick.
-  }, [mode, tick, snapshot]);
+    // Read again on new facts and once a minute: a `bbs company` write changes
+    // nothing in the snapshot.
+  }, [tick, snapshot, minute]);
 
   const products = useMemo(() => uniq([
     ...(data?.scoreboard ?? []).map(r => r.product), ...(data?.hours ?? []).map(r => r.product),
@@ -125,15 +125,6 @@ export function Company({ snapshot }: { snapshot: Snapshot }) {
   const shownProduct = product || products[0] || '';
   const weeks = useMemo(() => [...(data?.weeks ?? [])].reverse(), [data]); // oldest → newest, left → right
   const hoursWeek = week || data?.weeks[0] || '';
-
-  if (mode === 'readonly') {
-    return (
-      <>
-        <TopBar title="Company loop" warnings={snapshot.meta.warnings} />
-        <div className="px-6 py-4"><EmptyState title="Served mode only" body="The scoreboard, founder hours and decision log are read live from ~/.babysit/company. Start `bbs dashboard`, or read them with `bbs company show`." /></div>
-      </>
-    );
-  }
 
   const log: DecisionLogRow[] = (data?.decisions ?? []).filter(r => showSuperseded || !r.superseded);
   const hr = data?.hit_rate;
@@ -146,7 +137,7 @@ export function Company({ snapshot }: { snapshot: Snapshot }) {
 
   return (
     <>
-      <TopBar title="Company loop" warnings={snapshot.meta.warnings} actions={
+      <TopBar title="Company loop" actions={
         <Button size="sm" variant="secondary" disabled={!data} onClick={() => data && download(`decision-log-${data.today}.csv`, decisionCsv(log as unknown as Record<string, unknown>[]))}>Export CSV</Button>
       } />
       <div className="space-y-8 px-6 py-4">
@@ -216,7 +207,7 @@ export function Company({ snapshot }: { snapshot: Snapshot }) {
                 {log.map((r, i) => (
                   <DenseRow key={`${r.opportunity_ref}-${r.at}-${i}`} columns={logCols}>
                     <span className="px-3 text-xs" style={sec} title={r.at}>{fmtDay(r.at)}</span>
-                    <span className="px-3 min-w-0 truncate" title={r.title}><Id id={r.opportunity_ref} /></span>
+                    <span className="px-3 min-w-0 truncate" title={r.title}><Id project={r.project} id={r.opportunity_ref} /></span>
                     <span className="px-3 text-xs truncate" title={`${r.title}\n${r.target_outcome} · ${r.expected_delta}`} style={r.superseded ? muted : undefined}>
                       {r.target_outcome || r.title} {r.expected_delta && <span style={muted}>· {r.expected_delta}</span>}
                     </span>

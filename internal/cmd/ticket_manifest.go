@@ -121,7 +121,7 @@ func runInit(args []string) {
 		}
 	}
 	if fresh {
-		if err := seedCheckpoint(env); err != nil {
+		if err := seedCheckpoint(env, gitOut("rev-parse", "HEAD")); err != nil {
 			fmt.Fprintf(os.Stderr, "init: warning — checkpoint.json seed failed (continuing): %v\n", err)
 		}
 	}

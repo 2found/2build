@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { Snapshot, TicketStatus } from '../lib/data';
-import { PLAN_ROLES } from '../lib/data';
+import { PLAN_ROLES, ticketKey, ticketsIn, type Snapshot, type Ticket } from '../lib/data';
 import { TopBar } from '../components/TopBar';
 import { DenseRow } from '../components/DenseRow';
 import { SectionHeader } from '../components/SectionHeader';
@@ -9,35 +8,34 @@ import { Tag } from '../components/Tag';
 import { Button } from '../components/Button';
 import { Area } from '../components/Segmented';
 import { Milestones } from './Milestones';
-import { PLAN_TABS, param, tabOf } from '../lib/routes';
+import { PLAN_TABS, param, tabOf, ticketHref } from '../lib/routes';
 import { EmptyState } from '../components/EmptyState';
-import { Facet, Id, HC, HS, frame, muted, sec } from '../components/PlanParts';
+import { Facet, Id, idWidth, HC, HS, frame, muted, sec } from '../components/PlanParts';
 import { useFilter } from '../contexts/FilterContext';
 import {
-  BOARD_COLUMNS, NO_FACETS, SETTLED, applyFacets, boardColumn, fmtDay, fmtWindow, planItems, ticketHref, uniq,
-  type Facets, type PlanItem,
+  BOARD_COLUMNS, NO_FACETS, SETTLED, applyFacets, boardColumn, fmtDay, fmtWindow, uniq,
+  type Facets,
 } from '../lib/plan';
 
-const COLS = '20px 112px minmax(180px,1fr) 140px 64px minmax(0,160px)';
+const columnsFor = (ids: number) => `20px ${idWidth(ids)} minmax(180px,1fr) 140px 64px minmax(0,160px)`;
 
-function Who({ i }: { i: PlanItem }) {
-  const { role, person, assignee } = i.p;
+function Who({ t }: { t: Ticket }) {
   return (
     <span className="text-xs truncate" style={sec}>
-      {role || '—'}{person ? ` · ${person}` : ''}
-      {assignee ? <span style={muted}> · {assignee}</span> : null}
+      {t.role || '—'}{t.person ? ` · ${t.person}` : ''}
+      {t.assignee ? <span style={muted}> · {t.assignee}</span> : null}
     </span>
   );
 }
 
-function waitingOn(i: PlanItem): string {
-  if (i.p.blocked_by.length) return i.p.blocked_by.join(', ');
-  if (SETTLED.has(i.p.status)) return '';
-  return i.p.ready ? 'ready' : '';
+function waitingOn(t: Ticket): string {
+  if (t.blocked_by.length) return t.blocked_by.join(', ');
+  if (SETTLED.has(t.status)) return '';
+  return t.ready ? 'ready' : '';
 }
 
-function open(id: string) {
-  window.location.hash = ticketHref(id);
+function open(t: Ticket) {
+  window.location.hash = ticketHref(t.project, t.id);
 }
 
 /** Plan: the list, the board and the milestones, each at its own `?tab=`. */
@@ -55,40 +53,42 @@ export function PlanPage({ snapshot }: { snapshot: Snapshot }) {
 
 function Plan({ snapshot, mode }: { snapshot: Snapshot; mode: 'list' | 'board' }) {
   const { state } = useFilter();
-  const all = useMemo(() => planItems(snapshot, state.project), [snapshot, state.project]);
+  const all = useMemo(() => ticketsIn(snapshot, state.project), [snapshot, state.project]);
   const [f, setF] = useState<Facets>(NO_FACETS);
-  const byId = useMemo(() => new Map(all.map(i => [i.p.id, i])), [all]);
-  const label = (id: string) => byId.get(id)?.p.title || id;
+  const byKey = useMemo(() => new Map(all.map(t => [ticketKey(t.project, t.id), t])), [all]);
+  const label = (project: string, id: string) => byKey.get(ticketKey(project, id))?.title || id;
+  /* under all projects a row says which one it is of */
+  const of = (t: Ticket) => state.project === 'all' && <span style={muted}>{snapshot.projects[t.project].name} · </span>;
 
-  const work = useMemo(() => applyFacets(all.filter(i => i.p.kind === 'work'), f), [all, f]);
-  const milestones = all.filter(i => i.p.kind === 'milestone');
-  const phases = all.filter(i => i.p.kind === 'phase' && (!f.milestone || i.p.milestone === f.milestone));
+  const work = useMemo(() => applyFacets(all.filter(t => t.kind === 'work'), f), [all, f]);
+  const milestones = all.filter(t => t.kind === 'milestone');
+  const phases = all.filter(t => t.kind === 'phase' && (!f.milestone || t.milestone === f.milestone));
 
   // List groups: each phase in window order, then work outside any phase.
   const groups = useMemo(() => {
-    const ids = uniq(work.map(w => w.p.phase));
-    const ordered = ids
-      .map(id => byId.get(id))
-      .filter((p): p is PlanItem => !!p)
-      .sort((a, b) => (a.p.start || '~').localeCompare(b.p.start || '~') || a.p.title.localeCompare(b.p.title));
-    const out = ordered.map(p => ({ key: p.p.id, title: `${p.p.title} · ${fmtWindow(p.p.start, p.p.due)}`, rows: work.filter(w => w.p.phase === p.p.id) }));
-    const loose = work.filter(w => !w.p.phase);
+    const phaseOf = (w: Ticket) => (w.phase ? byKey.get(ticketKey(w.project, w.phase)) : undefined);
+    const ordered = [...new Set(work.map(phaseOf).filter((p): p is Ticket => !!p))]
+      .sort((a, b) => (a.start || '~').localeCompare(b.start || '~') || a.title.localeCompare(b.title));
+    const out = ordered.map(p => ({ key: ticketKey(p.project, p.id), title: `${p.title} · ${fmtWindow(p.start, p.due)}`, rows: work.filter(w => phaseOf(w) === p) }));
+    const loose = work.filter(w => !phaseOf(w));
     if (loose.length) out.push({ key: '', title: 'No phase', rows: loose });
     return out;
-  }, [work, byId]);
+  }, [work, byKey]);
+
+  const cols = columnsFor(Math.max(0, ...work.map(w => w.id.length)));
 
   const set = (k: keyof Facets) => (v: string) => setF({ ...f, [k]: v, ...(k === 'milestone' ? { phase: '' } : {}) });
 
   return (
     <>
-      <TopBar title="Plan" count={work.length} warnings={snapshot.meta.warnings} />
+      <TopBar title="Plan" count={work.length} />
       <div className="flex flex-wrap gap-4 items-center px-6 py-3" style={{ borderBottom: '1px solid var(--border-hairline)' }}>
-        <Facet label="Product" value={f.product} options={uniq(all.map(i => i.p.product)).map(p => [p, p])} onChange={set('product')} />
-        <Facet label="Milestone" value={f.milestone} options={milestones.map(m => [m.p.id, m.p.title || m.p.id])} onChange={set('milestone')} />
-        <Facet label="Phase" value={f.phase} options={phases.map(p => [p.p.id, p.p.title || p.p.id])} onChange={set('phase')} />
+        <Facet label="Product" value={f.product} options={uniq(all.map(t => t.product)).map(p => [p, p])} onChange={set('product')} />
+        <Facet label="Milestone" value={f.milestone} options={milestones.map(m => [m.id, m.title || m.id])} onChange={set('milestone')} />
+        <Facet label="Phase" value={f.phase} options={phases.map(p => [p.id, p.title || p.id])} onChange={set('phase')} />
         <Facet label="Role" value={f.role} options={PLAN_ROLES.map(r => [r, r])} onChange={set('role')} />
-        <Facet label="Status" value={f.status} options={uniq(all.map(i => i.p.status)).map(s => [s, s.replace('_', ' ')])} onChange={set('status')} />
-        <Facet label="Label" value={f.label} options={uniq(all.flatMap(i => i.p.labels)).map(l => [l, l])} onChange={set('label')} />
+        <Facet label="Status" value={f.status} options={uniq(all.map(t => t.status)).map(s => [s, s.replace('_', ' ')])} onChange={set('status')} />
+        <Facet label="Label" value={f.label} options={uniq(all.flatMap(t => t.labels)).map(l => [l, l])} onChange={set('label')} />
         {Object.values(f).some(Boolean) && <Button size="sm" variant="ghost" onClick={() => setF(NO_FACETS)}>Clear</Button>}
       </div>
       <div className="px-6 py-4">
@@ -99,19 +99,19 @@ function Plan({ snapshot, mode }: { snapshot: Snapshot; mode: 'list' | 'board' }
             {groups.map(g => (
               <SectionHeader key={g.key || 'none'} title={g.title} count={g.rows.length}>
                 <div className="mt-1 overflow-x-auto" style={frame}>
-                  <DenseRow columns={COLS} header>
+                  <DenseRow columns={cols} header>
                     <span className={HC} /><span className={HC} style={HS}>ID</span><span className={HC} style={HS}>Title</span>
                     <span className={HC} style={HS}>Role</span><span className={HC} style={HS}>Due</span><span className={HC} style={HS}>Waiting on</span>
                   </DenseRow>
-                  {g.rows.map(i => (
-                    <DenseRow key={i.p.id} columns={COLS} onClick={() => open(i.p.id)} tabIndex={0} role="link">
-                      <span className="pl-2 flex items-center"><StatusArc status={i.p.status as TicketStatus} /></span>
-                      <span className="px-3"><Id id={i.p.id} /></span>
-                      <span className="px-3 text-sm truncate" title={i.p.title}>{i.p.title}</span>
-                      <span className="px-3 min-w-0 flex"><Who i={i} /></span>
-                      <span className="px-3 text-xs" style={sec}>{fmtDay(i.p.due)}</span>
-                      <span className="px-3 text-xs truncate" style={i.p.ready ? { color: 'var(--accent)' } : muted}
-                        title={i.p.blocked_by.map(label).join('\n')}>{waitingOn(i)}</span>
+                  {g.rows.map(t => (
+                    <DenseRow key={ticketKey(t.project, t.id)} columns={cols} onClick={() => open(t)} tabIndex={0} role="link">
+                      <span className="pl-2 flex items-center"><StatusArc status={t.status} /></span>
+                      <span className="px-3"><Id project={t.project} id={t.id} /></span>
+                      <span className="px-3 text-sm truncate" title={t.title}>{of(t)}{t.title}</span>
+                      <span className="px-3 min-w-0 flex"><Who t={t} /></span>
+                      <span className="px-3 text-xs" style={sec}>{fmtDay(t.due)}</span>
+                      <span className="px-3 text-xs truncate" style={t.ready ? { color: 'var(--accent)' } : muted}
+                        title={t.blocked_by.map(b => label(t.project, b)).join('\n')}>{waitingOn(t)}</span>
                     </DenseRow>
                   ))}
                 </div>
@@ -121,18 +121,18 @@ function Plan({ snapshot, mode }: { snapshot: Snapshot; mode: 'list' | 'board' }
         ) : (
           <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
             {BOARD_COLUMNS.map(s => {
-              const list = work.filter(i => boardColumn(i.p.status) === s);
+              const list = work.filter(t => boardColumn(t.status) === s);
               return (
                 <section key={s} aria-label={s.replace('_', ' ')}>
                   <div className="flex items-center gap-2 mb-2">
                     <StatusArc status={s} /><Tag status={s}>{s.replace('_', ' ')}</Tag><span className="text-xs" style={muted}>{list.length}</span>
                   </div>
                   <div className="space-y-2">
-                    {list.map(i => (
-                      <a key={i.p.id} href={ticketHref(i.p.id)} className="block p-2" style={{ ...frame, textDecoration: 'none' }}>
-                        <div className="flex justify-between gap-2 min-w-0"><span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--accent)' }}>{i.p.id}</span><Who i={i} /></div>
-                        <div className="text-sm mt-1" style={{ color: 'var(--text-primary)' }}>{i.p.title}</div>
-                        <div className="text-xs mt-1 truncate" style={muted}>{[label(i.p.phase || ''), i.p.ready ? 'ready' : ''].filter(Boolean).join(' · ')}</div>
+                    {list.map(t => (
+                      <a key={ticketKey(t.project, t.id)} href={ticketHref(t.project, t.id)} className="block p-2" style={{ ...frame, textDecoration: 'none' }}>
+                        <div className="flex justify-between gap-2 min-w-0"><span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{t.id}</span><Who t={t} /></div>
+                        <div className="text-sm mt-1" style={{ color: 'var(--text-primary)' }}>{of(t)}{t.title}</div>
+                        <div className="text-xs mt-1 truncate" style={muted}>{[t.phase ? label(t.project, t.phase) : '', t.ready ? 'ready' : ''].filter(Boolean).join(' · ')}</div>
                       </a>
                     ))}
                   </div>

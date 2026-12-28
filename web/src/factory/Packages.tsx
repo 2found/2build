@@ -2,7 +2,7 @@
    once, when its ticket's stage changed between two snapshots. */
 import { useLayoutEffect, useRef } from 'react';
 import { PackageBox } from './art';
-import { useFx } from './context';
+import { joined, queuedWords, useFx } from './context';
 import { packages, ridePath, type Layout, type Spot } from './layout';
 
 function ride(node: HTMLElement, path: [number, number][]) {
@@ -52,7 +52,7 @@ export function Packages({ plan, width }: { plan: Layout; width: number }) {
   return (
     <div className="fx-pks" aria-hidden="true">
       {packs.map(k => (
-        <div key={k.ticket.id} className={`fx-pk is-${k.ticket.state}`} data-ticket={k.ticket.id} title={t.l(k.ticket.title)}
+        <div key={k.ticket.id} className={`fx-pk is-${k.ticket.state}`} data-ticket={k.ticket.id} title={joined(k.ticket.group, t.l(k.ticket.title), queuedWords(k.ticket, t))}
           style={{ transform: `translate(${k.x.toFixed(1)}px,${k.y.toFixed(1)}px)` }} onClick={() => open({ ticket: k.ticket.id })}
           ref={node => { if (!node) return; nodes.current.set(k.ticket.id, node); return () => { nodes.current.delete(k.ticket.id); }; }}>
           <PackageBox size={k.size} state={k.ticket.state} pack={k.ticket.pack} />

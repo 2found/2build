@@ -1,6 +1,6 @@
 /* One stage of the workflow: its machine, its light, and whoever stands in it. */
 import { Icon, Rack } from './art';
-import { useFx, workerWords } from './context';
+import { joined, useFx, workerName, workerWords } from './context';
 import { beltH, crewPlan, kindOf, piled, posts, type RoomCell } from './layout';
 import { Machine } from './machines';
 import { Robot } from './Robot';
@@ -38,7 +38,7 @@ export function Room({ cell, gated, width, tabStop, onFocus }: { cell: RoomCell;
         return (
           <div key={w.id} className={`fx-worker is-${words.state}`} data-worker={w.id} style={{ left: x, width: slot, bottom: bh + 1 + up }}
             onClick={() => open({ ticket: w.ticket! })}>
-            <span className={`fx-act${wide ? '' : ' is-min'}`} title={words.long}>
+            <span className={`fx-act${wide ? '' : ' is-min'}`} title={joined(w.group, workerName(w, w.ticket === null ? undefined : facts.ticket.get(w.ticket), t), words.long)}>
               <Icon name={words.icon} size={12} />
               {wide && <span>{words.short}</span>}
             </span>
@@ -54,7 +54,7 @@ export function Room({ cell, gated, width, tabStop, onFocus }: { cell: RoomCell;
         onFocus={onFocus} onClick={e => open({ room: stage.id }, e.currentTarget)}>
         <span>{t.l(stage.label)}</span>
         {(!ship || here > 0) && <b>{here}</b>}
-        {ship && shipped !== null && <b className="fx-done">{t('doneN', { n: shipped })}</b>}
+        {ship && shipped !== null && <b className="fx-done">{f.tickets.length > 0 && '· '}{t('doneN', { n: shipped })}</b>}
       </button>
       <span className={`fx-beacon${stuck ? ' is-on' : ''}`} title={stuck ? t('stuckN', { n: stuck }) : undefined}>{stuck > 0 && <em>{stuck}</em>}</span>
     </li>

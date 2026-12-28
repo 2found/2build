@@ -73,6 +73,8 @@ Open your project in the agent and type what you want, in your own words:
 
 Pick something small for the first run, in a project that has tests or another way to check the result.
 
+**Rather work in the browser?** Run `bbs dashboard`. With the [Orca](https://www.onorca.dev) app it walks you through adding a project, then gives you one box to say what you want. An agent starts on it in Orca. When it has a question or is finished, that appears under "Needs you", with a button that takes you there.
+
 <details>
 <summary>In Codex, OMP and other agents</summary>
 
@@ -93,7 +95,7 @@ Useful options: `--stop-after=plan` stops once the plan is ready. `--auto` asks 
 bbs dashboard
 ```
 
-The first page is a factory floor. Each stage of the workflow is a room, each running agent session a robot, each ticket a package. What needs you comes first. Nothing moves unless the saved state says so, and what `bbs` does not know is shown as unknown.
+The first page is a factory floor. Each stage of the workflow is a room, each running agent session a robot, each ticket a package. What needs you comes first, and the box above takes your next request. When the project's folder is busy the request waits its turn and says why. Nothing moves unless the saved state says so, and what `bbs` does not know is shown as unknown.
 
 - **Your own stages.** Describe roles, stages and the places where a person is asked in `.babysit/factory/`, then run `bbs factory check`. These files change what the floor draws. They do not change what the agent does.
 - **Flow.** `bbs factory flow` compares the last 7 days with the 7 before: changes landed on the base branch, time from first commit to landed, and share of repairs.

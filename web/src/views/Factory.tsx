@@ -5,18 +5,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Host } from '../factory/contract';
 import { mount, type Handle } from '../factory/mount';
-import { FirstRunChecklist } from '../components/FirstRunChecklist';
-import { SnapshotWarnings } from '../components/SnapshotWarnings';
 import { RetireModal, SpawnModal } from '../components/TeamModals';
+import { AddProjectModal, Welcome } from '../components/Welcome';
 import { TeamRecords } from '../components/TeamRecords';
 import { useControlPlane } from '../contexts/ControlContext';
 import { useFilter } from '../contexts/FilterContext';
-import type { Snapshot } from '../lib/data';
+import { ticketsIn, type Snapshot } from '../lib/data';
 import { makeHost, toContract, type Connection, type Shell } from '../lib/factory';
-import { mergeFilterQuery } from '../lib/filter';
 import { useLocale } from '../lib/locale';
 import { SETTLED } from '../lib/plan';
-import { FLOOR_TABS, tabOf, withParams } from '../lib/routes';
+import { FLOOR_TABS, param, tabOf, withParams } from '../lib/routes';
 
 /* the window, less the shell's top bar and, on a phone, its bottom bar */
 const FILL = 'flex flex-col h-[calc(100dvh-var(--head-h)-var(--tab-h))]';
@@ -67,18 +65,26 @@ export function FactoryLoading() {
 }
 const NOTHING: string[] = [];
 
-export function Factory({ snapshot }: { snapshot: Snapshot }) {
-  const { state } = useFilter();
-  const { mode, reason, refresh } = useControlPlane();
-  const locale = useLocale();
-  const connection: Connection = mode === 'served' ? 'live' : mode === 'lost' ? 'lost' : 'static';
-  const project = state.project;
-  const slugs = Object.keys(snapshot.projects).sort();
-  const hasProject = slugs.length > 0;
+/* where the last request went, for the next one under all projects */
+const PLACE = 'bbs:place';
+const lastPlace = () => { try { return localStorage.getItem(PLACE) ?? undefined; } catch { return undefined; } };
+const keepPlace = (slug: string) => { try { localStorage.setItem(PLACE, slug); } catch { /* it lasts as long as the page */ } };
 
+export function Factory({ snapshot, seenAt }: { snapshot: Snapshot; seenAt: number }) {
+  const { state } = useFilter();
+  const { mode, refresh } = useControlPlane();
+  const locale = useLocale();
+  const connection: Connection = mode === 'served' ? 'live' : 'lost';
+  const project = state.project;
+
+  const [requested, setRequested] = useState(lastPlace);
+  const place = project !== 'all' ? project : requested;
+
+  /* made again for new facts and once a minute; a lost page stays at its last good answer */
+  const when = connection === 'live' ? Math.floor(Date.now() / 60_000) : seenAt;
   const contract = useMemo(
-    () => toContract(snapshot, project, { connection, now: Date.now() }),
-    [snapshot, project, connection],
+    () => toContract(snapshot, project, { connection, now: connection === 'live' ? Date.now() : seenAt, place }),
+    [snapshot, project, connection, when, place],
   );
 
   /* the chosen tab lives in `?tab=`, so it has an address and Back returns to it */
@@ -86,62 +92,72 @@ export function Factory({ snapshot }: { snapshot: Snapshot }) {
   const choose = (next: string) => {
     if (next !== view) window.location.hash = withParams(window.location.hash, { tab: next === 'floor' ? null : next });
   };
+  /* it ends when the person says so: a poll that finds the new project must not take the page away */
+  const [welcoming, setWelcoming] = useState(() => !Object.keys(snapshot.projects).length);
   const [spawning, setSpawning] = useState(false);
   const [retiring, setRetiring] = useState<string | null>(null);
 
-  const createProject = project === 'all' ? slugs[0] ?? '' : project;
-  const createTicket = () => {
-    const query = mergeFilterQuery('', { ...state, project: createProject });
-    window.location.hash = `#/tickets?${query}${query ? '&' : ''}create=1`;
+  /* `?add=1` opens the dialog for another project, `?ask=1` puts the person in the request box */
+  const hash = window.location.hash;
+  const adding = param(hash, 'add') === '1';
+  const added = (slug: string) => {
+    if (slug) {
+      keepPlace(slug);
+      setRequested(slug);
+    }
+    window.location.hash = '#/?ask=1';
+    refresh();
   };
+  const page = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (param(window.location.hash, 'ask') !== '1') return;
+    const box = page.current?.querySelector<HTMLTextAreaElement>('.fx-ask textarea');
+    if (!box) return;
+    box.focus();
+    history.replaceState(null, '', withParams(window.location.hash, { ask: null }));
+  });
   const shell: Shell = {
     project: () => project,
     go: hash => { window.location.hash = hash; },
     refresh,
-    createTicket,
     spawnTeam: () => setSpawning(true),
     retireTeam: setRetiring,
+    terminal: id => snapshot.workers.find(w => w.id === id)?.terminal,
+    addPlace: () => { window.location.hash = '#/?add=1'; },
+    requested: slug => { keepPlace(slug); setRequested(slug); },
   };
   const latest = useRef(shell);
   useLayoutEffect(() => { latest.current = shell; });
   /* rebuilt only when what it may do changes; it reads the shell of the moment */
-  const host = useMemo(() => makeHost(connection, hasProject, {
+  const host = useMemo(() => makeHost(connection, {
     project: () => latest.current.project(),
     go: hash => latest.current.go(hash),
     refresh: () => latest.current.refresh(),
-    createTicket: () => latest.current.createTicket(),
     spawnTeam: () => latest.current.spawnTeam(),
     retireTeam: id => latest.current.retireTeam(id),
-  }), [connection, hasProject]);
+    terminal: id => latest.current.terminal(id),
+    addPlace: () => latest.current.addPlace(),
+    requested: slug => latest.current.requested(slug),
+  }), [connection]);
 
-  const tickets = slugs.filter(s => project === 'all' || s === project).flatMap(s => snapshot.projects[s].tickets);
-  const checklist = tickets.length === 0 && (view === 'setup' || !hasProject);
-  const old = slugs.some(s => !snapshot.projects[s].factory);
   const stranded = retiring
-    ? Object.values(snapshot.projects).flatMap(p => p.tickets)
+    ? ticketsIn(snapshot, 'all')
         .filter(t => t.assignee === retiring && !SETTLED.has(t.status))
-        .map(t => t.id)
+        .map(t => `${snapshot.projects[t.project].name} · ${t.id}`)
     : [];
+  const teamDir = snapshot.projects[project === 'all' ? snapshot.home.project : project]?.dir || snapshot.home.dir;
+
+  if (welcoming) return <Welcome open={Object.keys(snapshot.projects).length > 0} onDone={slug => { setWelcoming(false); added(slug); }} />;
 
   return (
-    <div className={FILL}>
+    <div ref={page} className={FILL}>
       <h1 className="sr-only">Factory</h1>
-      <SnapshotWarnings warnings={snapshot.meta.warnings} />
-      {old && (
-        <p role="status" className="px-4 py-2 text-sm" style={{ backgroundColor: 'var(--signal-you-wash)', color: 'var(--signal-you-text)' }}>
-          An older bbs wrote this snapshot, so the floor is empty. Run <code className="font-mono">bbs dashboard</code> again.
-        </p>
-      )}
-      {checklist && (
-        <div className="shrink-0 overflow-y-auto p-4" style={{ maxHeight: '45%' }}>
-          <FirstRunChecklist onCreateTicket={createProject ? createTicket : undefined} createTicketReason={reason} />
-        </div>
-      )}
       <Unit snapshot={contract} can={host.can} onAction={host.onAction} locale={locale} view={view} onView={choose} />
       {view === 'teams' && <TeamRecords snapshot={snapshot} />}
-      <SpawnModal open={spawning} onClose={() => setSpawning(false)} defaultDir={snapshot.meta.current_dir ?? ''} />
+      <AddProjectModal open={adding} onClose={() => { window.location.hash = withParams(window.location.hash, { add: null }); }} onDone={added} />
+      <SpawnModal open={spawning} onClose={() => setSpawning(false)} defaultDir={teamDir} />
       <RetireModal
-        foreman={snapshot.foremen.find(f => f.id === retiring) ?? null}
+        foreman={snapshot.teams.find(f => f.id === retiring) ?? null}
         openTickets={stranded}
         onClose={() => setRetiring(null)}
       />

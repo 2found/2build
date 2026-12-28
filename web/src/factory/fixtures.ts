@@ -7,7 +7,7 @@ type Ticket = FactorySnapshot['tickets'][number];
 type Worker = FactorySnapshot['workers'][number];
 type Need = FactorySnapshot['needs'][number];
 
-export const SCENARIOS = ['busy', 'direct', 'crowd', 'stuck', 'empty', 'idle', 'lost', 'file', 'loading', 'custom', 'broken'] as const;
+export const SCENARIOS = ['busy', 'direct', 'crowd', 'stuck', 'empty', 'idle', 'lost', 'file', 'loading', 'custom', 'broken', 'all'] as const;
 export type Scenario = (typeof SCENARIOS)[number];
 
 const L = (en: string, vi: string) => ({ en, vi });
@@ -170,6 +170,25 @@ export function fixture(name: Scenario = 'busy', now: number = Date.now()): Fact
     lost: () => frozen('lost', 6),
     file: () => frozen('static', 95),
     loading: () => ({ ...scenarios.empty(), connection: 'loading' }),
+    /* several projects at once: each thing names its own, one session asks, one ticket is queued */
+    all: () => {
+      const s = busy(), group = 'clinic';
+      return {
+        ...s,
+        tickets: [...s.tickets.map(k => ({ ...k, group })), { ...ticket(160, title(8), 'design', 'waiting', 4), group: 'shop', queued: L('2 agents are already at work', 'đang có 2 phiên làm') }],
+        workers: [
+          ...s.workers.map(w => ({ ...w, group, reachable: w.via === 'orca', ...(w.id === 'cc-4f1a' ? { title: 'Reminder replies' } : {}) })),
+          { ...worker('cc-b00c', 0, 'build', 'idle', 90), ticket: null, stage: null, group: 'shop', reachable: true },
+        ],
+        needs: [
+          ...s.needs.slice(0, 2).map(n => ({ ...n, group })),
+          { ...need('n-take', 'take', 121, title(4), 25, L('Finished and checked.', 'Đã xong và đã kiểm.')), group },
+          { id: 'n-ask', kind: 'ask', worker: 'cc-b00c', group: 'shop', title: 'shop · Claude Code', since: ago(2) },
+          ...s.needs.slice(2).map(n => ({ ...n, group })),
+          { ...need('n-old', 'stuck', 134, title(2), 30 * 24 * 60, L('No report for a month.', 'Một tháng không báo gì.')), group },
+        ],
+      };
+    },
     custom: () => {
       const s = busy(), stages = [...STAGES];
       stages.splice(8, 0, stage('privacy', L('Privacy check', 'Kiểm riêng tư'), ['release', 'build'], 'privacy', 'build'));

@@ -2,9 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
-	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -63,50 +61,15 @@ func TestFloorTeamWorkersFromTasksAndBatch(t *testing.T) {
 	}
 }
 
-// Both transports carry the floor facts: one composer, the same callbacks.
-func TestFloorDataJSCarriesTheServedFields(t *testing.T) {
+func TestFloorSnapshotCarriesTheTeamWorker(t *testing.T) {
 	s, _ := sandboxServer(t)
-	state := s.stateDir
-	floorTeam(t, state)
-
-	served := map[string]any{}
-	if err := json.Unmarshal(send(t, s, "GET", "/api/snapshot").Body.Bytes(), &served); err != nil {
-		t.Fatal(err)
+	floorTeam(t, s.stateDir)
+	got := snapshot(t, s)
+	if len(got.Workers) != 1 || got.Workers[0].Via != "orca" {
+		t.Errorf("workers = %+v", got.Workers)
 	}
-
-	repo := t.TempDir()
-	mustMkdirAll(t, filepath.Join(repo, "web", "dist"))
-	mustWrite(t, filepath.Join(repo, "web", "dist", "index.html"), "<html>")
-	t.Setenv("BABYSIT_STATE_DIR", state)
-	t.Setenv("BABYSIT_DASHBOARD_REPO", repo)
-	t.Setenv("BBS_DASHBOARD_NO_RECONCILE", "1")
-	if err := runDashboard([]string{"--snapshot", "--no-open"}); err != nil {
-		t.Fatal(err)
-	}
-	js, err := os.ReadFile(filepath.Join(repo, "web", "dist", "data.js"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	static := map[string]any{}
-	body := strings.TrimSuffix(strings.TrimPrefix(string(js), "window.__BBS_DATA__ = "), ";\n")
-	if err := json.Unmarshal([]byte(body), &static); err != nil {
-		t.Fatal(err)
-	}
-	for name, snap := range map[string]map[string]any{"served": served, "data.js": static} {
-		workers, _ := snap["workers"].([]any)
-		if len(workers) != 1 || workers[0].(map[string]any)["via"] != "orca" {
-			t.Errorf("%s workers = %v", name, snap["workers"])
-		}
-		p := snap["projects"].(map[string]any)["proj"].(map[string]any)
-		for _, key := range []string{"factory", "flow", "upkeep"} {
-			if _, ok := p[key]; !ok {
-				t.Errorf("%s lacks projects.proj.%s", name, key)
-			}
-		}
-		floor, _ := p["tickets"].([]any)[0].(map[string]any)["floor"].(map[string]any)
-		if floor["state"] != "stuck" {
-			t.Errorf("%s floor = %v", name, floor)
-		}
+	if floor := got.Projects["proj"].Tickets[0].Floor; floor == nil || floor.State != "stuck" {
+		t.Errorf("floor = %+v", floor)
 	}
 }
 

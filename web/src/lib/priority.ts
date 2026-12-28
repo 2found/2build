@@ -1,4 +1,4 @@
-import type { TicketStatus, TicketSummary } from './data';
+import type { TicketStatus, Ticket } from './data';
 
 // 6 logical buckets across the 11 raw TicketStatus values
 export type StatusBucket =
@@ -40,7 +40,7 @@ export const BUCKET_ORDER: StatusBucket[] = [
   'backlog', 'unstarted', 'started', 'blocked', 'completed', 'cancelled',
 ];
 
-// 4-tier priority derived from existing snapshot data — no schema change
+// 4-tier priority derived from status and size
 export type Priority = 'urgent' | 'high' | 'medium' | 'low';
 
 export const PRIORITY_LABEL: Record<Priority, string> = {
@@ -50,7 +50,7 @@ export const PRIORITY_LABEL: Record<Priority, string> = {
   low:    'Low',
 };
 
-export function derivePriority(t: TicketSummary): Priority {
+export function derivePriority(t: Ticket): Priority {
   if (t.status === 'blocked') return 'urgent';
   const size = (t.size ?? '').toUpperCase();
   if (size === 'L') return 'high';

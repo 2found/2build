@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import type { Snapshot } from '../lib/data';
 import { DenseRow } from '../components/DenseRow';
 import { BarChart } from '../components/BarChart';
 import { EmptyState } from '../components/EmptyState';
@@ -7,7 +6,8 @@ import { SectionHeader } from '../components/SectionHeader';
 import { TopBar } from '../components/TopBar';
 import { formatDuration } from '../lib/format';
 import { useFilter } from '../contexts/FilterContext';
-import { useScopedAnalytics } from '../lib/scope';
+import { useLog, type Rollup } from '../lib/log';
+import { LogGate, Reload } from './LogParts';
 
 const FRAME_STYLE: React.CSSProperties = {
   border: '1px solid var(--border-hairline)',
@@ -15,11 +15,20 @@ const FRAME_STYLE: React.CSSProperties = {
   backgroundColor: 'var(--surface-bg)',
 };
 
-export function Analytics({ snapshot }: { snapshot: Snapshot }) {
+export function Analytics() {
   const { state } = useFilter();
-  const analytics = useScopedAnalytics(snapshot, state.project);
-  const isAll = state.project === 'all';
-  const hasData = analytics.rows.length > 0;
+  const read = useLog(state.project);
+  const title = state.project === 'all' ? 'Analytics — all projects' : 'Analytics';
+  return (
+    <>
+      <TopBar title={title} actions={<Reload state={read} />} />
+      <LogGate state={read}>{log => <Numbers analytics={log.rollup} />}</LogGate>
+    </>
+  );
+}
+
+function Numbers({ analytics }: { analytics: Rollup }) {
+  const hasData = analytics.per_skill.length > 0;
 
   const perSkillBars = useMemo(() =>
     analytics.per_skill
@@ -39,25 +48,15 @@ export function Analytics({ snapshot }: { snapshot: Snapshot }) {
     [analytics.per_day]
   );
 
-  const title = isAll ? 'Analytics — all projects' : 'Analytics';
-
   if (!hasData) {
     return (
-      <>
-        <TopBar title={title} warnings={snapshot.meta.warnings} />
-        <div className="px-6 py-4 w-full space-y-4">
-          <EmptyState
-            title="No analytics yet"
-            body="No skill-usage events have been logged. Run a few skills, then re-snapshot."
-          />
-        </div>
-      </>
+      <div className="px-6 py-4 w-full">
+        <EmptyState title="No analytics yet" body="No skill-usage events have been logged. Run a few skills." />
+      </div>
     );
   }
 
   return (
-    <>
-      <TopBar title={title} warnings={snapshot.meta.warnings} />
       <div className="px-6 py-4 w-full space-y-6">
         {analytics.outcome.length > 0 && (
           <section>
@@ -117,6 +116,5 @@ export function Analytics({ snapshot }: { snapshot: Snapshot }) {
           </div>
         </section>
       </div>
-    </>
   );
 }

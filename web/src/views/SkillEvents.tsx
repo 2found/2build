@@ -1,5 +1,4 @@
-import { useMemo } from 'react';
-import type { Snapshot } from '../lib/data';
+import { useMemo, type ReactNode } from 'react';
 import { DenseRow } from '../components/DenseRow';
 import { FiltersPopover, type FacetDef } from '../components/FiltersPopover';
 import { EmptyState } from '../components/EmptyState';
@@ -7,6 +6,8 @@ import { Tag } from '../components/Tag';
 import { TopBar } from '../components/TopBar';
 import { formatRelative, formatDuration } from '../lib/format';
 import { useFilter } from '../contexts/FilterContext';
+import type { LogData } from '../lib/log';
+import { Cut } from './LogParts';
 
 function unique(vals: (string | undefined)[]): string[] {
   return [...new Set(vals.filter((v): v is string => !!v))].sort();
@@ -31,9 +32,9 @@ function usageLabel(usage: { available: boolean; total_tokens?: number | null; r
   return usage.total_tokens == null ? 'observed' : `${usage.total_tokens.toLocaleString()} tokens`;
 }
 
-export function SkillEvents({ snapshot }: { snapshot: Snapshot }) {
+export function SkillEvents({ log, actions }: { log: LogData; actions: ReactNode }) {
   const { state } = useFilter();
-  const skillEvents = snapshot.skillEvents ?? [];
+  const skillEvents = log.skills;
 
   const skillOptions = useMemo(() => unique(skillEvents.map(e => e.skill)), [skillEvents]);
   const outcomeOptions = useMemo(() => unique(skillEvents.map(e => e.outcome)), [skillEvents]);
@@ -51,25 +52,11 @@ export function SkillEvents({ snapshot }: { snapshot: Snapshot }) {
     });
   }, [skillEvents, state.label, state.status]);
 
-  const truncation = snapshot.meta.truncations.find(t => t.kind === 'skillEvents');
-
   return (
     <>
-      <TopBar title="Skill events" count={filtered.length} warnings={snapshot.meta.warnings} />
+      <TopBar title="Skill events" count={filtered.length} actions={actions} />
       <div className="px-6 py-4 w-full space-y-4">
-      {truncation && (
-        <div
-          className="px-3 py-1.5 text-xs"
-          style={{
-            backgroundColor: 'var(--status-started-bg)',
-            color: 'var(--status-started-text)',
-            border: '1px solid var(--border-hairline)',
-            borderRadius: 'var(--radius-sm)',
-          }}
-        >
-          Showing {truncation.kept} of {truncation.total} events — oldest entries truncated.
-        </div>
-      )}
+      <Cut kept={skillEvents.length} total={log.totals.skills} what="events" />
 
       <FiltersPopover facets={facets} />
 

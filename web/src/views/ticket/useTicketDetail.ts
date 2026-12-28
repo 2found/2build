@@ -1,27 +1,21 @@
-// The ticket's data: the detail body (embedded in a file:// snapshot, fetched
-// from a served one) and the readiness verdict.
+// The ticket's data: the detail body and the readiness verdict.
 
 import { useCallback, useEffect, useState } from 'react';
-import { fetchTicketDetail, type Snapshot, type TicketDetail } from '../../lib/data';
-import { ticketReadiness, type ApiError, type ReadinessResult } from '../../lib/api';
+import type { Snapshot, TicketDetail } from '../../lib/data';
+import { fetchTicketDetail, ticketReadiness, type ApiError, type ReadinessResult } from '../../lib/api';
 import { useFilter } from '../../contexts/FilterContext';
 import { useControlPlane } from '../../contexts/ControlContext';
 import { param } from '../../lib/routes';
-import { useScopedTicketDetail } from '../../lib/scope';
 
 export function useTicketDetail(snapshot: Snapshot, ticketId: string) {
   const { state } = useFilter();
   // Two projects can hold one id, so a link may name the owner. A link from
   // another project (the palette, a shared address) still opens the ticket.
   const owner = param(window.location.hash, 'in') ?? '';
-  const holds = (slug: string) => {
-    const p = snapshot.projects[slug];
-    return !!p && (!!p.ticketDetail[ticketId] || p.tickets.some(t => t.id === ticketId));
-  };
+  const holds = (slug: string) => !!snapshot.projects[slug]?.tickets.some(t => t.id === ticketId);
   const scope = [owner, state.project, ...Object.keys(snapshot.projects)].find(holds)
     ?? (state.project === 'all' && snapshot.projects[owner] ? owner : state.project);
-  const embedded = useScopedTicketDetail(snapshot, scope, ticketId);
-  const { mode } = useControlPlane();
+  const { mode, writes } = useControlPlane();
 
   // Every mutation endpoint is scoped by project slug: `all` is not one.
   const project = scope === 'all' ? '' : scope;
@@ -40,8 +34,8 @@ export function useTicketDetail(snapshot: Snapshot, ticketId: string) {
   // When a ticket disappears under the all-project filter, recheck its former
   // project so the server's 404 can supersede the cached detail.
   const fetchProject = project || (scope === 'all' && fetched?.detail.id === ticketId ? fetched.project : '');
-  const detail = embedded ?? (fetched?.project === fetchProject && fetched.detail.id === ticketId ? fetched.detail : null);
-  const needsFetch = !embedded && mode !== 'readonly' && fetchProject !== '';
+  const detail = fetched?.project === fetchProject && fetched.detail.id === ticketId ? fetched.detail : null;
+  const needsFetch = fetchProject !== '';
   const error = detailError?.project === fetchProject && detailError.id === ticketId ? detailError : null;
   const retry = useCallback(() => setRetryNonce(n => n + 1), []);
 
@@ -64,7 +58,7 @@ export function useTicketDetail(snapshot: Snapshot, ticketId: string) {
       },
     );
     return () => ctl.abort();
-  }, [needsFetch, fetchProject, ticketId, stamp, retryNonce]);
+  }, [needsFetch, fetchProject, ticketId, stamp, writes, retryNonce]);
 
   const [readiness, setReadiness] = useState<ReadinessResult | null>(null);
   useEffect(() => {

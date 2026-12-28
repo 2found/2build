@@ -18,10 +18,8 @@ npm --prefix web run build
 find "$dest" -mindepth 1 ! -name .keep -delete
 cp -R web/dist/. "$dest"/
 
-# data.js is deliberately not shipped: it is a snapshot of whoever ran the
-# build's local ticket state (~1 MB of it), and baking that into a public
-# binary would publish it. The served dashboard reads the JSON API, and the
-# snapshot path writes its own data.js next to the unpacked copy.
+# An old checkout may still hold a data.js with the builder's local ticket
+# state, which a public binary must not publish.
 rm -f "$dest/data.js"
 
 test -f "$dest/index.html" || { echo "build-webui: no index.html in $dest" >&2; exit 1; }

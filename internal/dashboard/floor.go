@@ -5,6 +5,7 @@ package dashboard
 // read, plus the workers (workers.go); no git process and no Orca call.
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -13,6 +14,9 @@ import (
 	"time"
 
 	"github.com/2found/2build/internal/factory"
+	"github.com/2found/2build/internal/foreman"
+	"github.com/2found/2build/internal/identity"
+	"github.com/2found/2build/internal/orca"
 	"github.com/2found/2build/internal/ticket"
 )
 
@@ -27,14 +31,14 @@ const (
 type floorProject struct {
 	slug    string
 	repoDir string // "" when no folder of this project is known
-	block   obj
+	block   *Project
 	factory *factory.Factory
 	tickets []*floorTicket
 }
 
 type floorTicket struct {
 	id, dir    string
-	row        obj // the summary in projects.<slug>.tickets
+	row        *Ticket // the row in projects.<slug>.tickets
 	doc        ticket.Doc
 	checkpoint map[string]interface{}
 
@@ -45,28 +49,27 @@ type floorTicket struct {
 	gate    string // the gate its pending approval stands at
 }
 
-// standFloor adds `factory`, `flow` and `upkeep` to every project block and
-// `floor` to every ticket on the floor, and returns the workers.
-func standFloor(o Options, projects []*floorProject, skillEvents arr, now time.Time) arr {
-	at, err := time.Parse(time.RFC3339, o.SnapshotAt)
-	if err != nil {
-		at = now
-	}
+// standFloor fills every project's factory, flow and upkeep and the floor of
+// every ticket on it, and returns the workers.
+func (s *Store) standFloor(o Options, projects []*floorProject, leads []foreman.Record, agents []orca.Agent, now time.Time) []Worker {
 	byID := map[string][]*floorTicket{}
 	for _, p := range projects {
-		p.repoDir = repoDirOf(o, p)
+		p.repoDir = s.repoDirOf(o, p)
 		f, problems, fallback := loadFactory(o, p.repoDir)
 		p.factory = f
-		view := f.View(problems, fallback, at)
-		if f.Name.En == "" {
-			view["name"] = factory.Text{En: p.slug}
+		if f.Dir != "" || len(problems) > 0 {
+			view := f.View(problems, fallback, time.Time{})
+			if f.Name.En == "" {
+				view["name"] = factory.Text{En: p.slug}
+			}
+			p.block.Factory = view
 		}
-		p.block["factory"], p.block["flow"], p.block["upkeep"] = view, nil, nil
+		p.block.Dir = p.repoDir
 		if o.Flow != nil {
-			p.block["flow"] = o.Flow(p.repoDir, o.EmbedDetails)
+			p.block.Flow = o.Flow(p.repoDir)
 		}
 		if o.Upkeep != nil {
-			p.block["upkeep"] = o.Upkeep(p.slug, p.repoDir, upkeepFixes(p.tickets))
+			p.block.Upkeep = o.Upkeep(p.slug, p.repoDir, upkeepFixes(p.tickets))
 		}
 		for _, t := range p.tickets {
 			t.project = p
@@ -74,13 +77,11 @@ func standFloor(o Options, projects []*floorProject, skillEvents arr, now time.T
 		}
 	}
 
-	workers := gatherWorkers(o, projects, byID, skillEvents, now)
+	workers := s.gatherWorkers(o, projects, byID, leads, agents, now)
 	for _, p := range projects {
 		for _, t := range p.tickets {
 			t.stage = standsAt(p.factory, t)
-			if floor := floorOf(t, now); floor != nil {
-				t.row["floor"] = floor
-			}
+			t.row.Floor = floorOf(t, now)
 		}
 	}
 	return workerRows(workers)
@@ -104,19 +105,15 @@ func loadFactory(o Options, repoDir string) (f *factory.Factory, problems []fact
 	return f, problems, fallback
 }
 
-// repoDirOf is the folder a project's factory files are read from: the launch
-// repo for the current project, else the newest ticket manifest naming an
-// absolute checkout that still exists.
-func repoDirOf(o Options, p *floorProject) string {
-	if p.slug == o.CurrentSlug && o.CurrentDir != "" {
-		return o.CurrentDir
+// repoDirOf is the folder a project's work happens in: recordedDir, else the newest ticket manifest naming an absolute checkout that still exists.
+func (s *Store) repoDirOf(o Options, p *floorProject) string {
+	if dir := s.recordedDir(o, p.slug); dir != "" {
+		return dir
 	}
 	newest := slices.Clone(p.tickets)
-	sort.SliceStable(newest, func(i, j int) bool {
-		return fieldStr(newest[i].row, "updated_at") > fieldStr(newest[j].row, "updated_at")
-	})
+	sort.SliceStable(newest, func(i, j int) bool { return newest[i].row.UpdatedAt > newest[j].row.UpdatedAt })
 	for _, t := range newest {
-		m, err := ticket.ReadManifest(filepath.Join(t.dir, "manifest.yaml"))
+		m, err := Cached(&s.files, filepath.Join(t.dir, "manifest.yaml"), ticket.ReadManifest)
 		if err != nil {
 			continue
 		}
@@ -124,10 +121,7 @@ func repoDirOf(o Options, p *floorProject) string {
 		// the project is this one's.
 		first := ""
 		for _, r := range m.Repos {
-			if !filepath.IsAbs(r.Canonical) {
-				continue
-			}
-			if info, err := os.Stat(r.Canonical); err != nil || !info.IsDir() {
+			if !isDir(r.Canonical) {
 				continue
 			}
 			if r.Name != "" && (p.slug == r.Name || strings.HasSuffix(p.slug, "-"+r.Name)) {
@@ -142,6 +136,41 @@ func repoDirOf(o Options, p *floorProject) string {
 		}
 	}
 	return ""
+}
+
+// recordedDir is the launch repo for the current project, else what
+// projects/<slug>/dir records, while that folder exists.
+func (s *Store) recordedDir(o Options, slug string) string {
+	if slug == o.CurrentSlug && o.CurrentDir != "" {
+		return o.CurrentDir
+	}
+	home := filepath.Join(o.StateDir, "projects", slug)
+	recorded, _ := Cached(&s.files, filepath.Join(home, "dir"), func(string) (string, error) {
+		return identity.ProjectDir(home), nil
+	})
+	if isDir(recorded) {
+		return recorded
+	}
+	return ""
+}
+
+func isDir(path string) bool {
+	if !filepath.IsAbs(path) {
+		return false
+	}
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
+}
+
+// readObject is a file holding one JSON object.
+func readObject(path string) (map[string]interface{}, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var v map[string]interface{}
+	err = json.Unmarshal(b, &v)
+	return v, err
 }
 
 func (t *floorTicket) status() string  { return t.doc.Get("status") }
@@ -200,7 +229,7 @@ func standsAt(f *factory.Factory, t *floorTicket) string {
 }
 
 // floorOf is the ticket's `floor`, or nil when it is not on the floor.
-func floorOf(t *floorTicket, now time.Time) obj {
+func floorOf(t *floorTicket, now time.Time) *Floor {
 	status := t.status()
 	if t.cancelled() || t.doc.Get("kind") == ticket.KindMilestone {
 		return nil
@@ -209,18 +238,18 @@ func floorOf(t *floorTicket, now time.Time) obj {
 		return nil
 	}
 	// When the stage was entered, else the last time the run or the record moved.
-	entered := orStr(t.run("updated_at"), fieldStr(t.row, "updated_at"))
+	entered := orStr(t.run("updated_at"), t.row.UpdatedAt)
 	if t.storedStage("id") == t.stage {
 		entered = orStr(t.storedStage("since"), entered)
 	}
-	floor := obj{"stage": t.stage}
-	set := func(state, since string) obj {
-		floor["state"], floor["since"] = state, nilIfEmpty(since)
+	floor := &Floor{Stage: t.stage}
+	set := func(state, since string) *Floor {
+		floor.State, floor.Since = state, since
 		return floor
 	}
 	switch {
 	case status == "done":
-		doneAt := orStr(t.doc.Get("done_at"), fieldStr(t.row, "updated_at"))
+		doneAt := orStr(t.doc.Get("done_at"), t.row.UpdatedAt)
 		if when, ok := parseTime(doneAt); !ok || now.Sub(when) > doneStaysFor {
 			return nil
 		}
@@ -228,13 +257,11 @@ func floorOf(t *floorTicket, now time.Time) obj {
 	case t.control() == ticket.ControlPaused:
 		return set("paused", t.doc.Get("control.at"))
 	case t.atGate():
-		if t.gate != "" {
-			floor["gate"] = t.gate
-		}
+		floor.Gate = t.gate
 		return set("gate", t.doc.Get("approval.at"))
 	}
 	if since, why, ok := stuckTicket(t, now); ok {
-		floor["why"] = why
+		floor.Why = why
 		return set("stuck", since)
 	}
 	if len(t.workers) > 0 {
@@ -249,7 +276,7 @@ func (t *floorTicket) blocked() (since, why string, ok bool) {
 	case t.run("status") == "blocked":
 		return t.run("updated_at"), orStr(t.run("note"), "Marked blocked"), true
 	case t.status() == "blocked":
-		return fieldStr(t.row, "updated_at"), "Marked blocked", true
+		return t.row.UpdatedAt, "Marked blocked", true
 	}
 	return "", "", false
 }

@@ -442,6 +442,9 @@ func runSessionWriter(payload []byte) {
 	}
 
 	writeSessionRecord(sessDir, key, cwd, deriveSessionTicket(cwd), false)
+	if cwd != "" {
+		recordProjectDir(cwd)
+	}
 	// Same once-a-minute cadence: every working agent doubles as the
 	// watcher's check-in while a Foreman batch is open.
 	ensureWatcher()
@@ -495,6 +498,9 @@ func writeSessionRecord(sessDir, sid, cwd, ticketID string, bind bool) {
 	sb.WriteString("last_seen_at: " + now + "\n")
 	sb.WriteString("pid: \n")
 	sb.WriteString("cwd: " + cwd + "\n")
+	if h := os.Getenv("ORCA_TERMINAL_HANDLE"); h != "" {
+		sb.WriteString("terminal: " + h + "\n")
+	}
 
 	tmp, err := os.CreateTemp(sessDir, ".session.*")
 	if err != nil {

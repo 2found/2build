@@ -8,7 +8,7 @@ import { Tag } from '../../components/Tag';
 import { FilesView } from './Documents';
 
 function readinessValue(readiness: ReadinessResult | null): ReactNode {
-  if (!readiness) return <span style={{ color: 'var(--text-secondary)' }}>snapshot only</span>;
+  if (!readiness) return <span style={{ color: 'var(--text-secondary)' }}>unknown</span>;
   if (!readiness.available) return <span title={readiness.reason} style={{ color: 'var(--text-secondary)' }}>unavailable</span>;
   if (readiness.ready) return <Tag tone="ok">ready</Tag>;
   const reasons = readiness.reason_codes?.join(', ') || 'not ready';

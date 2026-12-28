@@ -60,8 +60,8 @@ export function Base() {
       <h3>{t('flow')}</h3>
       <div className="fx-stats">
         <Figure label={t('shipped')} value={count(flow?.shipped.now)} was={before(flow?.shipped.before, count)} few={!!flow?.shipped.few} />
-        <Figure label={t('lead2')} value={took(flow?.lead.now)} was={before(flow?.lead.before, took)} few={!!flow?.lead.few} />
-        <Figure label={t('repair')} value={share(flow?.repair.now)} was={before(flow?.repair.before, share)} few={!!flow?.repair.few} />
+        {(!flow || flow.lead) && <Figure label={t('lead2')} value={took(flow?.lead?.now)} was={before(flow?.lead?.before, took)} few={!!flow?.lead?.few} />}
+        {(!flow || flow.repair) && <Figure label={t('repair')} value={share(flow?.repair?.now)} was={before(flow?.repair?.before, share)} few={!!flow?.repair?.few} />}
       </div>
     </section>
     <button type="button" className={`fx-cell fx-bp${problems ? ' is-bad' : ''}`} onClick={() => store.choose('setup')}>

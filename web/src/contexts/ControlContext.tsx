@@ -1,12 +1,8 @@
-// Whether this page can mutate anything, and the machinery every mutation
+// Whether this page can change anything, and the machinery every mutation
 // control shares: refresh-after-write and the live region that announces the
-// result.
-//
-// The three modes come straight from how the page was loaded (see data.ts):
-// a file:// snapshot has no server to POST to, and a served page whose poll
-// has started failing has one that is gone. Both render controls DISABLED
-// rather than hidden — a control that vanishes teaches the human the feature
-// does not exist.
+// result. A page whose poll has started failing has no server to write to: its
+// controls are DISABLED rather than hidden — a control that vanishes teaches
+// the human the feature does not exist.
 
 import {
   createContext,
@@ -16,13 +12,11 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { DataSource } from '../lib/data';
 
-export type MutationMode = 'served' | 'readonly' | 'lost';
+export type MutationMode = 'served' | 'lost';
 
 const REASON: Record<MutationMode, string> = {
   served: '',
-  readonly: 'Read-only snapshot. Run `bbs dashboard` to make changes.',
   lost: 'Lost connection to the dashboard server. Retry to re-enable changes.',
 };
 
@@ -33,6 +27,8 @@ interface ControlPlane {
   reason: string;
   /** Re-read the snapshot. Called after every successful mutation. */
   refresh: () => void;
+  /** Counts those re-reads: a page holding its own copy reads it again. */
+  writes: number;
   /** Announce a mutation result to assistive tech. */
   announce: (msg: string) => void;
 }
@@ -53,19 +49,17 @@ export function gateProps(reason: string) {
 
 export function ControlProvider({
   children,
-  source,
   error,
   refresh,
 }: {
   children: ReactNode;
-  source: DataSource;
   error: string | null;
   refresh: () => void;
 }) {
   const [message, setMessage] = useState('');
 
-  const mode: MutationMode =
-    source !== 'server' ? 'readonly' : error ? 'lost' : 'served';
+  const [writes, setWrites] = useState(0);
+  const mode: MutationMode = error ? 'lost' : 'served';
 
   const announce = useCallback((msg: string) => setMessage(msg), []);
 
@@ -74,10 +68,14 @@ export function ControlProvider({
       mode,
       canMutate: mode === 'served',
       reason: REASON[mode],
-      refresh,
+      writes,
+      refresh: () => {
+        setWrites(n => n + 1);
+        refresh();
+      },
       announce,
     }),
-    [mode, refresh, announce],
+    [mode, writes, refresh, announce],
   );
 
   return (
@@ -109,22 +107,11 @@ export function ControlProvider({
   );
 }
 
-/**
- * Views render outside a provider in exactly one case — the loading/no-snapshot
- * fallbacks in App — so this falls back to read-only rather than throwing. A
- * dashboard that crashes because it could not decide whether a button is
- * clickable is worse than one whose button is off.
- */
+/** Outside a provider there is no data yet, so nothing may be changed. */
+const NO_PLANE: ControlPlane = { mode: 'lost', canMutate: false, reason: REASON.lost, writes: 0, refresh: () => {}, announce: () => {} };
+
 export function useControlPlane(): ControlPlane {
-  return (
-    useContext(ControlContext) ?? {
-      mode: 'readonly',
-      canMutate: false,
-      reason: REASON.readonly,
-      refresh: () => {},
-      announce: () => {},
-    }
-  );
+  return useContext(ControlContext) ?? NO_PLANE;
 }
 
 export interface MutationState {
@@ -151,7 +138,7 @@ export function useMutation(): MutationState {
       setError(null);
       try {
         await fn();
-        // The poll would get there within 5s; refreshing now is what makes the
+        // The poll would get there by itself; refreshing now is what makes the
         // row settle at the moment the human acted.
         refresh();
         if (msg) announce(msg);

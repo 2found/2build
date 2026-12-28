@@ -59,12 +59,12 @@ func LoadPlan(projectHome, today string) []PlanRow {
 			docs[e.Name()] = d
 		}
 	}
-	return DerivePlan(dir, docs, today)
+	return DerivePlan(docs, func(id string) string { return Title(filepath.Join(dir, id), docs[id]) }, today)
 }
 
-// DerivePlan is LoadPlan over records the caller already read (the dashboard
-// composer reads every index.json once and derives from that).
-func DerivePlan(dir string, docs map[string]Doc, today string) []PlanRow {
+// DerivePlan is LoadPlan over records, and titles, the caller already holds (the
+// dashboard keeps both between polls).
+func DerivePlan(docs map[string]Doc, title func(id string) string, today string) []PlanRow {
 	// Parent: the record's own field, else whoever lists it as a child — real
 	// stores carry both half-links (see dag.go).
 	parent := map[string]string{}
@@ -133,7 +133,7 @@ func DerivePlan(dir string, docs map[string]Doc, today string) []PlanRow {
 	rows := make([]PlanRow, 0, len(docs))
 	for id, d := range docs {
 		r := PlanRow{
-			ID: id, Title: Title(filepath.Join(dir, id), d), Kind: KindOf(d), Status: d.Get("status"),
+			ID: id, Title: title(id), Kind: KindOf(d), Status: d.Get("status"),
 			Product: d.Get("product"), Role: d.Get("assigned_to.role"), Person: d.Get("assigned_to.person"),
 			Assignee: d.Get("assignee"), Labels: nonNilStrs(strList(d.Value("labels"))), Parent: parent[id],
 			Children: nonNilStrs(d.Children()), Start: d.Get("window.start"), Due: d.Get("window.due"),

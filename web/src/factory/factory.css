@@ -66,7 +66,7 @@
 .fx-need,.fx-crewlist li button{width:100%;display:flex;align-items:center;gap:10px;padding:7px 6px;border-radius:7px;min-height:48px}
 .fx-need:hover,.fx-crewlist li button:hover{background:var(--ui-2)}
 .fx-need-ic,.fx-act-ic{flex:none;width:30px;height:30px;border-radius:7px;display:grid;place-items:center;background:var(--ui-2)}
-.is-gate .fx-need-ic{background:var(--you);color:#241500}.fx-need.is-stuck .fx-need-ic,.is-stuck .fx-act-ic{background:var(--stuck);color:#fff}
+.is-gate .fx-need-ic,.is-ask .fx-need-ic,.is-take .fx-need-ic{background:var(--you);color:#241500}.fx-need.is-stuck .fx-need-ic,.is-stuck .fx-act-ic{background:var(--stuck);color:#fff}
 .fx-need-t{flex:1;min-width:0;display:block}
 .fx-need-t strong{display:block;font-weight:600;line-height:1.3;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .fx-need-t small{display:block;font-size:12.5px;color:var(--ui-mu);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -212,7 +212,7 @@
 .fx .fx-x{width:36px;height:36px;display:grid;place-items:center;border-radius:7px;margin:-6px -6px 0 0}.fx-x:hover{background:var(--ui-2)}
 .fx-pbody{flex:1;overflow:auto;padding:16px}.fx-panel h3{font-size:13px;font-weight:600;color:var(--ui-mu);margin:18px 0 8px}
 .fx-pneed,.fx-pw{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:8px;background:var(--ui-2)}.fx-pneed+.fx-pw{margin-top:8px}.fx-pneed small,.fx-pw small{display:block;font-size:13px}
-.fx-pneed.is-gate{background:var(--you-wash);color:var(--you-ink)}.fx-pneed.is-stuck{background:var(--stuck-wash);color:var(--stuck-ink)}.fx-pw>span{flex:none;width:44px;height:66px;margin:-8px 0}
+.fx-pneed.is-gate,.fx-pneed.is-ask,.fx-pneed.is-take{background:var(--you-wash);color:var(--you-ink)}.fx-pneed.is-stuck{background:var(--stuck-wash);color:var(--stuck-ink)}.fx-pw>span{flex:none;width:44px;height:66px;margin:-8px 0}
 .fx-way{display:flex}.fx-way li{flex:1;min-width:0;font-size:12px;color:var(--ui-mu)}.fx-way i{display:block;height:8px;background:var(--ui-2);border:1.5px solid var(--ui-card);border-width:0 1.5px 0 0}.fx-way .is-past i{background:var(--fx-m1)}.fx-way .is-here i{background:var(--ui-tx)}
 .fx-way span{display:none}.fx-way .is-here{flex:0 0 auto;color:var(--ui-tx);font-weight:600}.fx-way .is-here span{display:block;margin-top:5px}
 .fx-panel dl{margin-top:18px}.fx-panel dl div{display:flex;gap:12px;padding:8px 0;border-top:1px solid var(--ui-line)}.fx-panel dt{width:92px;flex:none;color:var(--ui-mu)}.fx-panel dd{min-width:0}
@@ -278,3 +278,26 @@
 .fx .is-tight:not(.has-stuck) .fx-plate,.fx .is-tight.is-told .fx-plate{max-width:calc(100% - 12px)}
 /* a slim building: smaller tiles, so three figures stay side by side */
 .fx-base.is-slim .fx-stats{column-gap:8px}.fx-base.is-slim .fx-stat strong{gap:1px}.fx-base.is-slim .fx-stat strong i{font-size:18px;min-width:14px;padding:0 2px}
+
+/* the request box: one line until someone types in it */
+.fx-ask{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center;padding:10px 16px;background:var(--ui-card);border-bottom:1px solid var(--ui-line)}
+.fx-ask>label{font:700 16px/1.2 var(--signage)}
+.fx-ask textarea,.fx-ask select{font:inherit;color:var(--ui-tx);background:var(--ui-bg);border:1.5px solid var(--ui-line);border-radius:7px}
+.fx-ask textarea{display:block;width:100%;min-height:38px;padding:7px 12px;resize:none;overflow:hidden}
+.fx-ask textarea::placeholder{color:var(--ui-mu);opacity:1}.fx-ask textarea:hover:not(:disabled),.fx-ask select:hover{border-color:var(--ui-mu)}
+.fx-ask:not(.is-open) textarea::placeholder{white-space:nowrap}.fx-ask.is-open textarea{min-height:84px;overflow:auto}.fx-ask.is-open>label{align-self:start;padding-top:9px}
+.fx-ask-row{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.fx-ask-row small{flex:1 1 180px;color:var(--ui-mu)}
+.fx-ask-place{display:flex;align-items:center;gap:8px}.fx-ask-place label{color:var(--ui-mu);font-size:13px}.fx-ask select{height:36px;padding:0 8px;max-width:220px}
+.fx-ask select.is-wanted{border-color:var(--fx-amber);box-shadow:0 0 0 1px var(--fx-amber)}
+.fx-ask-how{display:flex;border:1.5px solid var(--ui-line);border-radius:7px;overflow:hidden}
+.fx-ask-how label{display:flex;align-items:center;padding:0 12px;height:33px;font-size:13px;font-weight:500;cursor:pointer;color:var(--ui-mu)}
+.fx-ask-how label.is-on{background:var(--ui-2);color:var(--ui-tx);font-weight:600}
+.fx-ask-how input{position:absolute;opacity:0;pointer-events:none}.fx-ask-how label:focus-within{outline:3px solid var(--ui-focus);outline-offset:-3px;border-radius:7px}
+.fx-ask-said{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:13px}.fx-ask-said span{min-width:0}.fx-ask-said.is-bad{color:var(--stuck-ink)}
+.fx-ask>.fx-oops{grid-column:2}
+@container (max-width:619px){
+  .fx-ask{grid-template-columns:minmax(0,1fr);padding:8px 12px;gap:6px}.fx-ask>label{font-size:14px}.fx-ask.is-open>label{padding:0}
+  .fx-ask-row,.fx-ask-said,.fx-ask>.fx-oops{grid-column:1}.fx-ask-place{width:100%}.fx-ask select{flex:1;max-width:none;height:44px;font-size:16px}
+  .fx-ask textarea{font-size:16px}.fx-ask-how{width:100%}.fx-ask-how label{flex:1;justify-content:center;height:44px;padding:0 8px}.fx-ask-row small{flex-basis:100%}.fx-ask-row .fx-btn{flex:1;justify-content:center}
+}

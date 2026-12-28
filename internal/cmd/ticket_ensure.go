@@ -102,6 +102,7 @@ func runEnsure(args []string) {
 
 	// Fast-path: branch already encodes a ticket.
 	if env.Ticket != "" {
+		recordProjectDir("")
 		st := ticket.New(env)
 		reqPath := filepath.Join(st.Home(), "requirement.md")
 		if fromInput != "" && !fileExists(reqPath) {
@@ -117,7 +118,7 @@ func runEnsure(args []string) {
 				os.Exit(1)
 			}
 			st.HistoryAppendExtra("requirement_seeded", actorRole(), "")
-			if err := seedCheckpoint(env); err != nil {
+			if err := seedCheckpoint(env, gitOut("rev-parse", "HEAD")); err != nil {
 				fmt.Fprintf(os.Stderr, "ensure: warning — checkpoint.json seed failed (continuing): %v\n", err)
 			}
 			fmt.Printf("TICKET=%s\n", env.Ticket)
@@ -161,6 +162,7 @@ func runEnsure(args []string) {
 	branch := ""
 	baseBranch := ""
 	ensureWorktree, ensureCanonical := "", "."
+	reused := ""
 
 	if gfMode == "trunk" {
 		ticketID = newTicket
@@ -170,6 +172,12 @@ func runEnsure(args []string) {
 				branch = b
 			} else {
 				branch = "unknown"
+			}
+		}
+		baseBranch = baseBranchIn("")
+		if adopt == "" && fromInput == "" {
+			if reused = blankTicket(env, branch); reused != "" {
+				ticketID = reused
 			}
 		}
 		fmt.Fprintf(os.Stderr, "ensure: mode=trunk — %s stays on branch '%s' (no branch cut)\n", ticketID, branch)
@@ -293,6 +301,9 @@ func runEnsure(args []string) {
 		initExtra = string(b)
 	}
 	event := "ticket_initialized"
+	if reused != "" {
+		event = "ticket_reused"
+	}
 	if adopt != "" {
 		event = "worktree_cut"
 	}
@@ -303,14 +314,16 @@ func runEnsure(args []string) {
 	if mErr != nil {
 		fmt.Fprintln(os.Stderr, "ensure: warning — manifest.yaml seed failed (continuing)")
 	}
-	if err := seedCheckpoint(stEnv); err != nil {
+	if err := seedCheckpoint(stEnv, gitOut("rev-parse", "HEAD")); err != nil {
 		fmt.Fprintf(os.Stderr, "ensure: warning — checkpoint.json seed failed (continuing): %v\n", err)
 	}
+
+	recordProjectDir("")
 
 	fmt.Printf("TICKET=%s\n", ticketID)
 	fmt.Printf("BRANCH=%s\n", branch)
 	fmt.Printf("TICKET_HOME=%s\n", st.Home())
-	if adopt != "" {
+	if adopt != "" || reused != "" {
 		fmt.Println("CREATED=0")
 	} else {
 		fmt.Println("CREATED=1")
@@ -325,6 +338,42 @@ func runEnsure(args []string) {
 		fmt.Printf("export BABYSIT_TICKET=%s\n", ticketID)
 	}
 	os.Exit(0)
+}
+
+// blankTicket is the newest ticket of the checkout on branch that nothing was
+// ever written to: no title, requirement or plan, and not started. `ensure`
+// without input takes it again instead of leaving one more empty record. Its
+// start_sha moves to the current HEAD, where this work begins.
+func blankTicket(env identity.Env, branch string) string {
+	ids, _ := ticket.TicketIDs(env.ProjectHome)
+	best, newest := "", ""
+	for _, id := range ids {
+		env.Ticket = id
+		st := ticket.New(env)
+		doc, err := ticket.ReadDocStrict(st.IndexPath())
+		if err != nil || doc.Get("created_at") < newest || doc.Get("control.state") != "" ||
+			(doc.Get("status") != "" && doc.Get("status") != "triage") {
+			continue
+		}
+		m, err := ticket.ReadManifest(st.ManifestPath())
+		if err != nil || len(m.Repos) != 1 || m.Repos[0].Branch != branch || m.Repos[0].Worktree != "." {
+			continue
+		}
+		if ticket.Title(st.Home(), doc) != "" || fileExists(filepath.Join(st.Home(), "requirement.md")) || fileExists(filepath.Join(st.Home(), "plan.md")) {
+			continue
+		}
+		best, newest = id, doc.Get("created_at")
+	}
+	if best == "" {
+		return ""
+	}
+	env.Ticket = best
+	path := filepath.Join(ticket.New(env).Home(), "checkpoint.json")
+	if cp, err := readStrictObject(path, true); err == nil {
+		cp["start_sha"] = gitOut("rev-parse", "HEAD")
+		_ = writeJSONAtomic(path, cp)
+	}
+	return best
 }
 
 // ticketToCheckOut resolves a ticket that already exists (a backlog ticket from

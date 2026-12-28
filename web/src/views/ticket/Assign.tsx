@@ -18,7 +18,7 @@ export function AssignList({
 }: {
   project: string;
   ticket: string;
-  assignee: string | null;
+  assignee?: string | null;
   foremen: ForemanRow[];
   onDone: () => void;
 }) {
@@ -76,7 +76,7 @@ export function AssignRow({
 }: {
   project: string;
   ticket: string;
-  assignee: string | null;
+  assignee?: string | null;
   foremen: ForemanRow[];
   asButton?: boolean;
 }) {

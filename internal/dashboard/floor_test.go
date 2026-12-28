@@ -48,9 +48,9 @@ func TestFloorStageOrder(t *testing.T) {
 // The page is told which gate, since one stage can have several.
 func TestFloorNamesTheGate(t *testing.T) {
 	f, _ := factory.Load("")
-	k := &floorTicket{doc: ticket.Doc{"approval": map[string]interface{}{"state": "pending", "kind": "release"}}, row: obj{}}
+	k := &floorTicket{doc: ticket.Doc{"approval": map[string]interface{}{"state": "pending", "kind": "release"}}, row: &Ticket{}}
 	k.stage = standsAt(f, k)
-	if floor := floorOf(k, time.Now()); floor["gate"] != "release-go" || floor["stage"] != "qa" {
+	if floor := floorOf(k, time.Now()); floor.Gate != "release-go" || floor.Stage != "qa" {
 		t.Errorf("floor = %v", floor)
 	}
 }
@@ -88,12 +88,15 @@ func TestFloorStateOrder(t *testing.T) {
 		{name: "a parent at a gate", doc: ticket.Doc{"children": []interface{}{"bs-kid"}, "approval": gate}, want: "gate"},
 		{name: "a parent being worked", doc: ticket.Doc{"children": []interface{}{"bs-kid"}}, workers: worker, want: "running"},
 	} {
-		got := floorOf(&floorTicket{row: obj{}, doc: c.doc, checkpoint: c.cp, workers: c.workers, stage: "qa"}, time.Now())
-		state, _ := got["state"].(string)
+		got := floorOf(&floorTicket{row: &Ticket{}, doc: c.doc, checkpoint: c.cp, workers: c.workers, stage: "qa"}, time.Now())
+		state := ""
+		if got != nil {
+			state = got.State
+		}
 		if state != c.want {
 			t.Errorf("%s: state %q, want %q", c.name, state, c.want)
 		}
-		if state == "stuck" && got["why"] == "" {
+		if state == "stuck" && got.Why == "" {
 			t.Errorf("%s: stuck without a reason", c.name)
 		}
 	}

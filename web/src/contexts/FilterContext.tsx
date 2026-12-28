@@ -11,8 +11,7 @@ import {
 import type { Snapshot } from '../lib/data';
 import {
   filterReducer,
-  initialFilterState,
-  mergeFilterQuery,
+    mergeFilterQuery,
   normalizeProjectState,
   parseFilterQuery,
   serializeFilter,
@@ -29,32 +28,34 @@ interface FilterContextValue {
 
 const FilterContext = createContext<FilterContextValue | null>(null);
 
-function deriveInitialState(
-  activeProject: string | null | undefined,
-  projects: readonly string[],
-): FilterState {
-  const { query } = parseHash(window.location.hash);
-  const state = query
-    ? parseFilterQuery(query, activeProject ?? 'all')
-    : initialFilterState(activeProject ?? 'all');
-  return normalizeProjectState(state, projects);
+/** The last chosen project; the address outranks it. */
+const PROJECT_KEY = 'bbs:project';
+
+function remembered(): string {
+  try {
+    return localStorage.getItem(PROJECT_KEY) || 'all';
+  } catch {
+    return 'all';
+  }
 }
 
+function deriveInitialState(projects: readonly string[]): FilterState {
+  const { query } = parseHash(window.location.hash);
+  return normalizeProjectState(parseFilterQuery(query, remembered()), projects);
+}
 
 export function FilterProvider({
   children,
-  activeProject,
   projects,
 }: {
   children: ReactNode;
-  activeProject?: string | null;
   projects: Snapshot['projects'];
 }) {
   const projectSlugs = useMemo(() => Object.keys(projects).sort(), [projects]);
   const [storedState, reduce] = useReducer(
     filterReducer,
     undefined,
-    () => deriveInitialState(activeProject, projectSlugs),
+    () => deriveInitialState(projectSlugs),
   );
   const state = useMemo(
     () => normalizeProjectState(storedState, projectSlugs),
@@ -72,14 +73,19 @@ export function FilterProvider({
     }
     const { query } = parseHash(window.location.hash);
     replaceHashQuery(mergeFilterQuery(query, state));
+    if (state.project) {
+      try {
+        localStorage.setItem(PROJECT_KEY, state.project);
+      } catch { /* storage is off: the address still keeps it */ }
+    }
   }, [state, storedState]);
 
   // Sync from hash (e.g., user pastes deep-link URL).
   // Empty-query nav (in-app ticket link clicks, sidebar nav without project=,
   // window.location.hash assignments) preserves current filter state and
   // re-writes the URL to include it. Without this, parseFilterQuery('', default)
-  // would reset state to meta.active_project on every empty-query transition,
-  // making the active project auto-flip whenever any link omits ?project=.
+  // would reset state on every empty-query transition,
+  // making the project flip whenever any link omits ?project=.
   // Explicit ?project=all still clears (parsed as project='all'); deep-links
   // with empty query intentionally inherit the current session's project.
   useEffect(() => {

@@ -1,7 +1,7 @@
 package cmd
 
 // What the command layer adds to the dashboard for the factory floor: the
-// callbacks dashboard.Compose cannot reach by itself, for both transports.
+// callbacks dashboard.Compose cannot reach by itself.
 
 import (
 	"fmt"
@@ -16,9 +16,9 @@ import (
 var factoryCache factory.Cache
 
 // flowBlock answers projects.<slug>.flow; factory_flow.go sets it.
-var flowBlock func(repoDir string, static bool) map[string]any
+var flowBlock func(repoDir string) map[string]any
 
-// factoryOptions sets the floor's callbacks, for the served poll and data.js.
+// factoryOptions sets the floor's callbacks.
 func factoryOptions(o *dashboard.Options) {
 	o.Factory = factoryCache.Get
 	home := o.StateDir

@@ -138,6 +138,13 @@ mutations.
 
 ---
 
+## `projects/<slug>/dir`
+
+One line: the absolute path of the project's primary checkout. `bbs ticket
+ensure` and the session-writer hook write it when it differs, only for a project
+that already has state. The dashboard reads it first and falls back to the
+ticket manifests.
+
 ## `.babysit/sessions/<uuid>.yaml` schema
 
 One file per active Claude Code session at
@@ -166,6 +173,7 @@ started_at: 2026-05-01T11:48:59Z
 last_seen_at: 2026-05-01T12:14:22Z    # bumped by bbs autopilot checkpoint
 pid: 48291
 cwd: /Users/long/workspace/lohi/babysit/.babysit/worktrees/bs-abc12345_add-healthz
+terminal: term_2f41   # $ORCA_TERMINAL_HANDLE, when the session runs in Orca
 ```
 
 The existing `~/.babysit/sessions/<PPID>` touch-file (preamble line 137)

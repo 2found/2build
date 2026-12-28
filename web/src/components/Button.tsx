@@ -32,7 +32,7 @@ export function Button({
     <button
       type="button"
       {...rest}
-      className={`inline-flex items-center justify-center gap-1.5 font-medium ${size === 'lg' ? 'max-[639px]:min-h-[44px]' : ''} ${rest.className ?? ''}`}
+      className={`inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap font-medium ${size === 'lg' ? 'max-[639px]:min-h-[44px]' : ''} ${rest.className ?? ''}`}
       style={{
         ...sz,
         ...v.base,

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /* What each "needs you" link lands on, the stuck callout, the checkpoint's
-   answers, and the read-only page. */
+   answers, and the page that lost its server. */
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as api from '../../lib/api';
@@ -105,7 +105,7 @@ describe('?focus=stuck', () => {
   it('says why, copies the session command and assigns', async () => {
     const writeText = vi.fn(async () => {});
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
-    const ui = await show({ ...STUCK, snapshot: { workers: [worker('cc-90de')], foremen: [lead('fm-1')] } }, focusOn('stuck'));
+    const ui = await show({ ...STUCK, snapshot: { workers: [worker('cc-90de')], teams: [lead('fm-1')] } }, focusOn('stuck'));
     const callout = ui.$('[aria-label=Stuck]')!;
     expect(callout.textContent).toContain('Needs the old schedule data');
     expect(callout.textContent).toContain('Run note: Needs the old schedule');
@@ -119,9 +119,8 @@ describe('?focus=stuck', () => {
     expect(focused().textContent).toBe('Assign');
   });
 
-  it('takes a bound session when no worker is left, else offers to resume', async () => {
-    const sessions = { count: 1, sessions: [{ id: 'cx-1', ticket: ID, product: null, cwd: null, started_at: null, age_min: 100 }] };
-    const ui = await show({ ...STUCK, snapshot: { sessions } });
+  it('joins the session on the ticket, else offers to resume', async () => {
+    const ui = await show({ ...STUCK, snapshot: { workers: [worker('cx-1')] } });
     expect(ui.$('[aria-label=Stuck] code')!.textContent).toBe('eval "$(bbs ticket session attach cx-1)"');
     await ui.render({ ...STUCK });
     expect(ui.$('[aria-label=Stuck] code')!.textContent).toBe(`/bbs:autopilot ${ID}`);
@@ -151,7 +150,7 @@ describe('?focus=decide and actual', () => {
   });
 
   it('records the actual, and stays on the panel when the button goes away', async () => {
-    const overdue = { summary: { planning: plan({ check_overdue: true }) } };
+    const overdue = { summary: plan({ check_overdue: true }) };
     const ui = await show(overdue, focusOn('actual'));
     const dialog = ui.$('[role=dialog]')!;
     expect(dialog.textContent).toContain('Actual delta');
@@ -160,7 +159,7 @@ describe('?focus=decide and actual', () => {
     await ui.click('Record');
     expect(api.recordActual).toHaveBeenCalledWith('clinic', ID, '+2', 'hit', '', []);
     expect(focused().textContent).toBe('Record actual');
-    await ui.render({ summary: { planning: plan() } });
+    await ui.render({ summary: plan() });
     expect(focused().textContent).toBe('Edit');
   });
 
@@ -187,19 +186,18 @@ describe('controls', () => {
     const ui = await show({ detail: { control } });
     const banner = ui.all('button').filter(b => b.textContent === 'Resume')[1];
     await ui.click(banner);
-    await ui.render({ detail: { control: null } });
+    await ui.render({ detail: {} });
     expect(focused().textContent).toBe('Pause');
   });
 });
 
-describe('read-only', () => {
-  const REASON = 'Read-only snapshot. Run `bbs dashboard` to make changes.';
+describe('a lost connection', () => {
+  const REASON = 'Lost connection to the dashboard server. Retry to re-enable changes.';
 
   it('disables every action with its reason, and keeps the copy', async () => {
-    const overdue = plan({ check_overdue: true });
     const ui = await show(
-      { detail: { ...STUCK.detail, approval: PENDING }, summary: { ...STUCK.summary, planning: overdue } },
-      { source: 'snapshot', hash: `#/tickets/${ID}?focus=decide` },
+      { detail: { ...STUCK.detail, approval: PENDING }, summary: { ...STUCK.summary, ...plan({ check_overdue: true }) } },
+      { lost: 'offline', hash: `#/tickets/${ID}?focus=decide` },
     );
     expect(ui.$('[role=dialog]')).toBeNull();
     expect(focused().getAttribute('aria-label')).toBe('Planning');
@@ -214,7 +212,7 @@ describe('read-only', () => {
 
   it('disables the banner too', async () => {
     const control = { state: 'paused' as const, prior_status: 'planned', note: '', actor: 'me', at: '2026-12-28T10:01:00Z' };
-    const ui = await show({ detail: { control } }, { source: 'snapshot' });
+    const ui = await show({ detail: { control } }, { lost: 'offline' });
     const resumes = ui.all('button').filter(b => b.textContent === 'Resume') as HTMLButtonElement[];
     expect(resumes.map(b => [b.disabled, b.title])).toEqual([[true, REASON], [true, REASON]]);
   });

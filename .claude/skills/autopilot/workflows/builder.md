@@ -108,7 +108,7 @@ review and QA each repo's change against *its own* base, once per repo touched.
    ```bash
    (
      cd "$sibling"
-     ENSURE_OUT=$(bbs ticket ensure --no-branch)
+     ENSURE_OUT=$(bbs ticket ensure --no-branch --from-input "<the sibling's slice, one line>")
      export BABYSIT_TICKET=$(printf '%s\n' "$ENSURE_OUT" | sed -n 's/^TICKET=//p')
      # … all sibling-side implement / bbs ticket / qa calls run here …
    )

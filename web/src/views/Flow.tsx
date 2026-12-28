@@ -34,14 +34,14 @@ export function Flow({ snapshot }: { snapshot: Snapshot }) {
 
   return (
     <>
-      <TopBar title="Flow" warnings={snapshot.meta.warnings} />
+      <TopBar title="Flow" />
       <div className="pg space-y-6">
         {measured.length === 0 ? (
           <EmptyState title="No flow numbers" body="They are read from the git history of each project. Run `bbs factory flow` in a project to see why none came through." />
         ) : measured.map(({ slug, flow }) => (
-          <section key={slug} aria-label={slug}>
-            {(state.project === 'all') && <h2 className="sec">{slug}</h2>}
-            <div className="tblw" tabIndex={0} role="group" aria-label={`Flow of ${slug}`}>
+          <section key={slug} aria-label={snapshot.projects[slug].name}>
+            {(state.project === 'all') && <h2 className="sec">{snapshot.projects[slug].name}</h2>}
+            <div className="tblw" tabIndex={0} role="group" aria-label={`Flow of ${snapshot.projects[slug].name}`}>
               <table className="tbl">
                 <thead>
                   <tr><th scope="col">7 days</th><th scope="col">Now</th><th scope="col">The 7 before</th><th scope="col"><span className="sr-only">Note</span></th></tr>

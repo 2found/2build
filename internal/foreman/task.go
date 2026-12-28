@@ -256,6 +256,17 @@ func OpenTasksIn(babysitHome string) []Task {
 	})
 }
 
+// OpenTaskIn reads one Task of babysitHome, nil when its current Dispatch has
+// settled: the single-record form of OpenTasksIn, for a reader that keeps them.
+func OpenTaskIn(babysitHome, id string) (*Task, error) {
+	open := []byte(`"` + DispatchOpen + `"`)
+	t, err := loadTaskIn(filepath.Join(babysitHome, "tasks"), id, func(data []byte) bool { return !bytes.Contains(data, open) })
+	if d := t.Current(); err != nil || d == nil || DispatchSettled(d.Status) {
+		return nil, err
+	}
+	return &t, nil
+}
+
 func listTasks(babysitHome, foremanID string, skip func([]byte) bool) []Task {
 	dir := filepath.Join(babysitHome, "tasks")
 	entries, err := os.ReadDir(dir)

@@ -13,7 +13,7 @@ export function Numbers({ snapshot }: { snapshot: Snapshot }) {
     <Area title="Numbers" route="#/numbers" tab={tab} tabs={[['flow', 'Flow'], ['company', 'Company'], ['skills', 'Skills']]}>
       {tab === 'flow' && <Flow snapshot={snapshot} />}
       {tab === 'company' && <Company snapshot={snapshot} />}
-      {tab === 'skills' && <Analytics snapshot={snapshot} />}
+      {tab === 'skills' && <Analytics />}
     </Area>
   );
 }

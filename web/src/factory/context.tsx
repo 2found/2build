@@ -1,8 +1,8 @@
 /* What every part of the unit reads. */
 import { createContext, useCallback, useContext, useRef, useState, useSyncExternalStore } from 'react';
-import type { Action, ActionInput, FactorySnapshot } from './contract';
+import type { Action, ActionInput, FactorySnapshot, Text } from './contract';
 import type { Words } from './i18n';
-import type { Facts, Worker } from './state';
+import type { Facts, Ticket, Worker } from './state';
 import { workerState } from './state';
 import type { Store } from './store';
 
@@ -11,8 +11,8 @@ export type Target = { room: string } | { ticket: string; need?: string } | { wo
 export interface Actions {
   busy: ReadonlySet<string>;
   errors: Readonly<Record<string, string>>;
-  /** resolves false when the host refused; `key` names the control that shows why */
-  run<A extends Action>(key: string, name: A, input: ActionInput[A]): Promise<boolean>;
+  /** the host's answer, or false when it refused; `key` names the control that shows why */
+  run<A extends Action>(key: string, name: A, input: ActionInput[A]): Promise<false | object>;
   /** what the upkeep switch shows: the wish while it is being granted, else the fact */
   upkeepOn: boolean;
   setUpkeep(): void;
@@ -34,7 +34,7 @@ export const FxContext = createContext<Fx | null>(null);
 export const useFx = () => useContext(FxContext)!;
 
 /* actions the host answers with a page or a dialog of its own: nothing has been sent yet */
-const SILENT: Action[] = ['open_ticket', 'open_need', 'create_ticket', 'spawn_team', 'retire_team'];
+const SILENT: Action[] = ['open_session', 'open_ticket', 'open_need', 'create_ticket', 'spawn_team', 'retire_team', 'add_place', 'request'];
 
 export function useActions(store: Store, t: Words, say: (text: string) => void): Actions {
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
@@ -48,9 +48,9 @@ export function useActions(store: Store, t: Words, say: (text: string) => void):
     setBusy(new Set(pending.current));
     setErrors(({ [key]: _, ...rest }) => rest);
     try {
-      await store.get().host.onAction(name, input);
+      const answer = await store.get().host.onAction(name, input);
       if (!SILENT.includes(name)) say(t('sent'));
-      return true;
+      return typeof answer === 'object' && answer ? answer : {};
     } catch (e) {
       const message = (e as { message?: unknown })?.message;
       setErrors(all => ({ ...all, [key]: typeof message === 'string' && message ? message : t('failed') }));
@@ -88,6 +88,17 @@ export function Age({ since, wrap }: { since: string; wrap?: (age: string) => st
   });
   return <>{text}</>;
 }
+
+/** The parts that are known, on one line. */
+export const joined = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' · ');
+
+/** What a session is called: its own title, else its ticket's, else what it is of and runs on. */
+export const workerName = (w: Worker, ticket: { title: Text } | undefined, t: Words) =>
+  w.title ? t.l(w.title) : ticket ? t.l(ticket.title) : joined(w.group ?? t('noTicket'), w.harness);
+
+/** "Queued", with why, for a ticket that waits for an agent to take it; else ''. */
+export const queuedWords = (k: Ticket, t: Words) =>
+  k.state === 'waiting' && k.queued !== undefined ? joined(t('queued'), k.queued && t.l(k.queued)) : '';
 
 /* ── words for a worker, shared by the floor, the lists and the panel ── */
 export function workerWords(w: Worker, now: number, t: Words) {

@@ -250,14 +250,14 @@ func TestRefreshSeedsAndMigratesCheckpoint(t *testing.T) {
 	mustMkdirAll(t, home)
 	env := identity.Env{Slug: "project", Branch: "main", Ticket: "ap-05", ProjectHome: project}
 
-	if err := seedCheckpoint(env); err != nil {
+	if err := seedCheckpoint(env, gitOut("rev-parse", "HEAD")); err != nil {
 		t.Fatal(err)
 	}
 	cp := readJSONObject(filepath.Join(home, "checkpoint.json"))
 	if int64Value(cp["schema_version"]) != 2 || stringValue(cp["run_id"]) == "" || stringValue(cp["ticket"]) != "ap-05" || int64Value(cp["revision"]) != 1 {
 		t.Fatalf("seeded checkpoint is not v2: %#v", cp)
 	}
-	if err := seedCheckpoint(env); err != nil {
+	if err := seedCheckpoint(env, gitOut("rev-parse", "HEAD")); err != nil {
 		t.Fatal(err)
 	}
 	if again := readJSONObject(filepath.Join(home, "checkpoint.json")); int64Value(again["revision"]) != 1 {

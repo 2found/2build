@@ -25,7 +25,7 @@ export function MoreMenu({
   project: string;
   ticket: string;
   status: TicketStatus;
-  assignee: string | null;
+  assignee?: string | null;
   foremen: ForemanRow[];
   onDeleted: () => void;
 }) {

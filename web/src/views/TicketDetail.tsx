@@ -10,9 +10,10 @@ import { Tag } from '../components/Tag';
 import { TopBar } from '../components/TopBar';
 import { useFilter } from '../contexts/FilterContext';
 import { inEnglish, projectGate } from '../lib/factory';
-import { useScopedTickets } from '../lib/scope';
+import { ticketsIn } from '../lib/data';
 import { ApprovalSection } from './ticket/ApprovalSection';
 import { ControlActions, ControlBanner } from './ticket/Control';
+import { LineCallout } from './ticket/LineCallout';
 import { MoreMenu } from './ticket/MoreMenu';
 import { StuckCallout, stuckOf } from './ticket/StuckCallout';
 import { TicketTabs } from './ticket/TicketTabs';
@@ -38,7 +39,7 @@ function Ticket({ snapshot, ticketId }: Props) {
   if (!detail) {
     return (
       <>
-        <TopBar title={ticketId} warnings={snapshot.meta.warnings} />
+        <TopBar title={ticketId} />
         <div className="px-6 py-4 w-full space-y-3">
           {error ? (
             <>
@@ -48,7 +49,7 @@ function Ticket({ snapshot, ticketId }: Props) {
           ) : needsFetch ? (
             <div className="text-sm" style={{ color: 'var(--text-secondary)' }}>Loading ticket…</div>
           ) : (
-            <ErrorBox title="Ticket not found" body={`No detail for ${ticketId} in this snapshot.`} />
+            <ErrorBox title="Ticket not found" body={`No project here has a ticket ${ticketId}.`} />
           )}
         </div>
       </>
@@ -64,7 +65,7 @@ type PageProps = { snapshot: Snapshot }
 
 function Page({ snapshot, project, summary, detail, error, retry, readiness, tab, goal, setTab, done }: PageProps) {
   const { state } = useFilter();
-  const tickets = useScopedTickets(snapshot, project || 'all');
+  const tickets = ticketsIn(snapshot, project || 'all');
   const page = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   useKeepFocus(page, heading);
@@ -72,7 +73,7 @@ function Page({ snapshot, project, summary, detail, error, retry, readiness, tab
   const stuck = stuckOf(detail, summary);
   const gate = projectGate(snapshot.projects[project], detail.approval?.kind ?? '');
   // Pause and cancel never touch a running session — this is what says so.
-  const workerRunning = (snapshot.sessions?.sessions ?? []).some(s => s.ticket === detail.id);
+  const workerRunning = snapshot.workers.some(w => w.ticket === detail.id && w.project === project);
 
   // Arriving by a link leaves the keyboard on the page body; start it at the title.
   useEffect(() => {
@@ -81,7 +82,7 @@ function Page({ snapshot, project, summary, detail, error, retry, readiness, tab
   // A link can ask for something that is no longer there: it was answered meanwhile.
   const missing = (goal === 'approval' && !detail.approval)
     || (goal === 'stuck' && !stuck)
-    || ((goal === 'decide' || goal === 'actual') && !summary?.planning);
+    || ((goal === 'decide' || goal === 'actual') && !summary);
   useEffect(() => {
     if (!missing) return;
     heading.current?.focus();
@@ -113,7 +114,7 @@ function Page({ snapshot, project, summary, detail, error, retry, readiness, tab
 
   return (
     <>
-      <TopBar title={detail.id} warnings={snapshot.meta.warnings} breadcrumb={breadcrumb} />
+      <TopBar title={detail.id} breadcrumb={breadcrumb} />
       <div ref={page} className="pg space-y-4">
         <header className="flex items-start justify-between gap-3 flex-wrap">
           <div className="min-w-0" style={{ flex: '1 1 260px' }}>
@@ -133,7 +134,7 @@ function Page({ snapshot, project, summary, detail, error, retry, readiness, tab
               ticket={detail.id}
               status={detail.status}
               assignee={detail.assignee}
-              foremen={snapshot.foremen ?? []}
+              foremen={snapshot.teams}
               onDeleted={leave}
             />
           </div>
@@ -158,6 +159,8 @@ function Page({ snapshot, project, summary, detail, error, retry, readiness, tab
         {stuck && (
           <StuckCallout snapshot={snapshot} project={project} detail={detail} stuck={stuck} ask={goal === 'stuck'} onAsked={done} />
         )}
+
+        {summary && <LineCallout snapshot={snapshot} ticket={summary} />}
 
         <ApprovalSection project={project} detail={detail} gate={gate && inEnglish(gate)} ask={goal === 'approval'} onAsked={done} />
 

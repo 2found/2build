@@ -46,14 +46,35 @@ may be `null`; the UI then says unknown. It never fills a gap with a guess.
 When a stage has more than one gate, name the one a held ticket waits at in
 `gate`; without it the ticket stands at the first.
 
+Optional fields, each drawn only when sent:
+
+| Field | On | Meaning |
+|---|---|---|
+| `group` | tickets, workers, needs | What it is of, a project's name. Send it when the floor holds more than one |
+| `queued` | tickets | A `waiting` ticket that no agent has taken yet, and why (`''` when unknown) |
+| `offers` | tickets | What the person can do with it now: `start` (no agent has it) or `take` (finished, for them to accept) |
+| `places`, `place` | the snapshot | Projects a request can go to, and the one it goes to unless the person picks another |
+| `title` | workers | The session's name. Without it: its ticket's title, else `group` and harness |
+| `reachable` | workers | The host can show this session's terminal (`open_session`) |
+| `worker` | needs | The session that asks, on a need of kind `ask`; its `ticket` may be absent |
+
+Needs are drawn in the order sent; the dashboard sends gates, questions, finished
+work, stuck, then the rest, newest first in each kind. A need whose `since` is more than 14
+days old folds under "N older".
+
 ## Actions
 
 A control is shown only when its action is in `can`.
 
 | Action | Input | |
 |---|---|---|
+| `request` | `place`, `text`, `auto`, `shelf` | Take a request in the person's words. Shows the box above the floor. `auto`: build without asking first; `shelf`: only keep it. Resolve with `{ ticket, line, why? }`: `line` is `started`, `queued` or `''` (kept, and `why` when no agent could take it) |
+| `add_place` | none | Add a project |
+| `start` | `ticket`, `auto`, `now` | Have an agent start it. `now`: although it is queued. Offered on a ticket whose `offers` has `start` |
+| `take` | `ticket`, `release` | The person accepts the finished work: commit it, and release it when asked. Offered on a ticket whose `offers` has `take` |
 | `open_need` | `need`, `ticket`, `kind` | Show the thing that needs the person |
 | `open_ticket` | `ticket` | Show the ticket |
+| `open_session` | `worker` | Bring the session's terminal to the front. It answers an `ask` need |
 | `create_ticket` | none | Start a new ticket |
 | `pause`, `resume`, `cancel` | `ticket` | Control a ticket. `cancel` is confirmed first |
 | `upkeep_set` | `on` | Turn weekly upkeep on or off |
@@ -63,7 +84,8 @@ A control is shown only when its action is in `can`.
 | `retry` | none | Read again after the connection was lost |
 | `teams` | none | Not an action: it shows the Teams tab |
 
-`open_need`, `open_ticket`, `create_ticket`, `spawn_team` and `retire_team` are
+`open_session`, `open_need`, `open_ticket`, `create_ticket`, `spawn_team` and
+`retire_team` are
 expected to open the host's own page or dialog, so the UI reports no result for
 them. The host checks every action again; `can` only hides controls.
 

@@ -34,6 +34,12 @@ export function param(hash: string, key: string): string | null {
   return new URLSearchParams(split(hash).parts.join('&')).get(key);
 }
 
+/** A ticket's address. `in` names its project without selecting it: ids repeat,
+ *  and Back returns to what was selected. */
+export function ticketHref(project: string, ticket: string): string {
+  return `#/tickets/${encodeURIComponent(ticket)}?in=${encodeURIComponent(project)}`;
+}
+
 /** `hash` with these parameters set (first, in the order given) or, when empty, removed. */
 export function withParams(hash: string, set: Record<string, string | null | undefined>): string {
   const { route, parts } = split(hash);

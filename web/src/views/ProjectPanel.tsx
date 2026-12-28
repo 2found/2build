@@ -38,7 +38,7 @@ export function ProjectPanel({ project, ticket }: { project: string; ticket: str
     return () => { stopped = true; controller?.abort(); clearTimeout(timer); };
   }, [project, ticket, mode, revision]);
 
-  if (mode !== 'served') return <p className="text-sm">Live project readiness is available when the dashboard server is running. This saved snapshot cannot verify current revisions.</p>;
+  if (mode !== 'served') return <p className="text-sm">Project readiness is read live, and the connection to the dashboard server is lost.</p>;
   if (error) return <div className="space-y-3"><ErrorBox title="Project state unavailable" body={error} /><p>Readiness is unknown.</p><Button onClick={() => refresh(r => r + 1)}>Retry</Button></div>;
   if (!data) return <p role="status" className="text-sm">Reading project evidence…</p>;
 

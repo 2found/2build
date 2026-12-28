@@ -9,7 +9,7 @@ import { Modal } from './Modal';
 import { Field, inputStyle } from './Field';
 import { gateProps, useControlPlane, useMutation } from '../contexts/ControlContext';
 import { decideTicket, recordActual } from '../lib/api';
-import { ticketHref } from '../lib/plan';
+import { ticketHref } from '../lib/routes';
 
 export const frame: CSSProperties = { border: '1px solid var(--border-hairline)', borderRadius: 'var(--radius-md)', overflow: 'auto', backgroundColor: 'var(--surface-bg)' };
 export const mono: CSSProperties = { fontFamily: 'var(--font-mono)', fontSize: 12 };
@@ -18,9 +18,12 @@ export const sec: CSSProperties = { color: 'var(--text-secondary)' };
 export const HC = 'px-3 py-1 text-xs font-medium flex items-center';
 export const HS: CSSProperties = { color: 'var(--text-muted)' };
 
-export function Id({ id }: { id: string }) {
+/** A column wide enough for the longest ticket id on the list, in mono 12px. */
+export const idWidth = (chars: number) => `${Math.ceil(Math.max(chars, 4) * 7.5) + 24}px`;
+
+export function Id({ project, id }: { project: string; id: string }) {
   return (
-    <a href={ticketHref(id)} onClick={e => e.stopPropagation()} className="hover:underline" style={{ ...mono, color: 'var(--accent)', whiteSpace: 'nowrap' }}>
+    <a href={ticketHref(project, id)} onClick={e => e.stopPropagation()} className="hover:underline" style={{ ...mono, color: 'var(--accent)', whiteSpace: 'nowrap' }}>
       {id}
     </a>
   );
@@ -81,7 +84,7 @@ export function RecordActualModal({ t, onClose }: { t: LoopTarget; onClose: () =
         {pending ? 'Recording…' : 'Record'}
       </Button>
     </>}>
-      <p className="text-xs mb-3" style={sec}><Id id={t.id} /> · {t.title}{t.target ? ` · ${t.target}` : ''}{t.expected ? ` · expected ${t.expected}` : ''}</p>
+      <p className="text-xs mb-3" style={sec}><Id project={t.project} id={t.id} /> · {t.title}{t.target ? ` · ${t.target}` : ''}{t.expected ? ` · expected ${t.expected}` : ''}</p>
       <div className="space-y-3">
         <Field label="Actual delta" hint="What moved, in the metric's own unit.">{(fid, hid) => <input id={fid} aria-describedby={hid} value={delta} onChange={e => setDelta(e.target.value)} style={inputStyle} />}</Field>
         <Field label="Result" hint="Hit = moved at least half of the expected delta (§7).">{fid => (
@@ -114,7 +117,7 @@ export function DecideModal({ t, onClose }: { t: LoopTarget; onClose: () => void
         {pending ? 'Recording…' : 'Record decision'}
       </Button>
     </>}>
-      <p className="text-xs mb-3" style={sec}><Id id={t.id} /> · {t.title}{t.target ? ` · ${t.target}` : ''}</p>
+      <p className="text-xs mb-3" style={sec}><Id project={t.project} id={t.id} /> · {t.title}{t.target ? ` · ${t.target}` : ''}</p>
       <div className="space-y-3">
         <Field label="Decision" hint={t.target ? undefined : 'Go needs a target outcome — set it under Planning first.'}>{(fid, hid) => (
           <select id={fid} aria-describedby={hid} value={decision} onChange={e => setDecision(e.target.value as typeof decision)} style={inputStyle}>

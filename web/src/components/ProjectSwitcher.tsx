@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, Plus } from 'lucide-react';
 import type { Snapshot } from '../lib/data';
 import { useFilter } from '../contexts/FilterContext';
 import { mergeFilterQuery } from '../lib/filter';
@@ -21,7 +21,7 @@ export function ProjectSwitcher({ snapshot }: ProjectSwitcherProps) {
   const { state, dispatch } = useFilter();
   const slugs = Object.keys(snapshot.projects).sort();
   const currentProject = state.project;
-  const currentLabel = currentProject === 'all' ? 'All projects' : currentProject || 'No projects';
+  const currentLabel = currentProject === 'all' ? 'All projects' : snapshot.projects[currentProject]?.name || 'No projects';
 
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -60,7 +60,7 @@ export function ProjectSwitcher({ snapshot }: ProjectSwitcherProps) {
   }, [open, close]);
 
   const renderOption = (slug: string, label: string, count?: number) => (
-    <button key={slug} type="button" onClick={() => select(slug)} aria-current={currentProject === slug}>
+    <button key={slug} type="button" title={slug === 'all' ? undefined : slug} onClick={() => select(slug)} aria-current={currentProject === slug}>
       <span className="flex items-center gap-2 min-w-0">
         <Check size={12} strokeWidth={2} aria-hidden="true" style={{ opacity: currentProject === slug ? 1 : 0, color: 'var(--accent)' }} />
         <span className="truncate">{label}</span>
@@ -89,7 +89,11 @@ export function ProjectSwitcher({ snapshot }: ProjectSwitcherProps) {
         <div ref={panelRef} role="group" aria-label="Projects" className="tb-menu">
           {renderOption('all', 'All projects')}
           <div style={{ borderTop: '1px solid var(--border-hairline)', margin: '4px 0' }} />
-          {slugs.map(slug => renderOption(slug, slug, openTicketCount(snapshot, slug)))}
+          {slugs.map(slug => renderOption(slug, snapshot.projects[slug].name, openTicketCount(snapshot, slug)))}
+          <div style={{ borderTop: '1px solid var(--border-hairline)', margin: '4px 0' }} />
+          <button type="button" onClick={() => { close(); window.location.hash = '#/?add=1'; }}>
+            <span className="flex items-center gap-2"><Plus size={12} strokeWidth={2} aria-hidden="true" />Add a project</span>
+          </button>
         </div>
       )}
     </div>

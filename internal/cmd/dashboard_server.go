@@ -18,33 +18,46 @@ import (
 	"github.com/2found/2build/internal/ticket"
 )
 
-// The served dashboard is the control plane: the same reads the file:// snapshot
-// does, plus the mutations that used to be CLI-only. Two rules keep it honest:
-//
-//   - Reads go through dashboard.Compose, unmodified and unforked, so a served
-//     GET /api/snapshot returns exactly the object data.js embeds. One schema,
-//     one composer, two transports.
-//   - Writes go through the same store functions the CLI verbs call, under the
-//     same .index.lock. The server is a second writer to ticket state, not a
-//     second implementation of it.
+// The served dashboard is the control plane. Reads come from one
+// dashboard.Store; writes go through the same store functions the CLI verbs
+// call, under the same .index.lock: the server is a second writer to ticket
+// state, not a second implementation of it.
 type dashServer struct {
 	stateDir string
 	// distFS is the SPA to serve: web/dist on disk when a checkout has built
 	// it, else the copy embedded in the binary (internal/webui). distDir is the
-	// disk path, kept only for the message that names what is being served —
-	// it is empty when the embedded copy won.
+	// disk path, "" when the embedded copy won.
 	distFS  fs.FS
 	distDir string
 	version string
-	slug    string // deprecated --slug filter, honored here so both modes agree
-	// currentSlug is the project of the launch cwd — meta.active_project, so
-	// the SPA opens on the repo the human started the server from.
+	// currentSlug and currentDir are the project and primary checkout of the
+	// launch cwd.
 	currentSlug string
-	// currentDir is the launch cwd's repo root — meta.current_dir, which the
-	// spawn form prefills as the foreman's workspace folder.
-	currentDir string
-	reconcile  bool
-	origin     string // "http://127.0.0.1:<port>", filled in once listening
+	currentDir  string
+	reconcile   bool
+	origin      string // "http://127.0.0.1:<port>", filled in once listening
+
+	store      dashboard.Store
+	orca       *orcaCache // nil: Orca is not asked
+	queue      queueState
+	reconciler reconciler
+}
+
+// options is what every read of the state is made with.
+func (s *dashServer) options() dashboard.Options {
+	o := dashboard.Options{
+		StateDir:    s.stateDir,
+		Version:     s.version,
+		CurrentSlug: s.currentSlug,
+		CurrentDir:  s.currentDir,
+		Warn:        dashErr,
+		Waiting:     s.queue.waiting,
+	}
+	factoryOptions(&o)
+	if s.orca != nil {
+		o.Orca = s.orca.read
+	}
+	return o
 }
 
 // idRe is the shape of a slug or ticket id on the way to a file path. The CLI
@@ -56,6 +69,7 @@ var idRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 func (s *dashServer) mux() *http.ServeMux {
 	m := http.NewServeMux()
 	m.HandleFunc("GET /api/snapshot", s.handleSnapshot)
+	m.HandleFunc("GET /api/log", s.handleLog)
 	m.HandleFunc("POST /api/tickets", s.handleCreateTicket)
 	m.HandleFunc("POST /api/tickets/{project}/{ticket}/assign", s.handleAssign)
 	m.HandleFunc("POST /api/tickets/{project}/{ticket}/status", s.handleSetStatus)
@@ -76,18 +90,41 @@ func (s *dashServer) mux() *http.ServeMux {
 	m.HandleFunc("POST /api/foremen", s.handleSpawnForeman)
 	m.HandleFunc("POST /api/foremen/{id}/retire", s.handleRetireForeman)
 	s.factoryRoutes(m)
+	s.startRoutes(m)
 
-	// index.html loads ./data.js unconditionally, and web/dist/data.js is
-	// whatever the last snapshot run left there. Serving it here would boot the
-	// SPA in snapshot mode against stale state; serving nothing leaves
-	// window.__BBS_DATA__ undefined, which is exactly the signal the source
-	// switch reads to take the fetch path.
-	m.HandleFunc("GET /data.js", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/javascript")
-		fmt.Fprintln(w, "// served mode: the SPA fetches /api/snapshot")
+	// Asset names carry a content hash; index.html names them, so it is the one
+	// file a browser must ask about again.
+	files := http.FileServerFS(s.distFS)
+	m.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/assets/") {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		} else {
+			w.Header().Set("Cache-Control", "no-cache")
+		}
+		files.ServeHTTP(w, r)
 	})
-	m.Handle("/", http.FileServerFS(s.distFS))
 	return m
+}
+
+// hosts are the two names this server is reached by, as host:port.
+func (s *dashServer) hosts() (string, string) {
+	host := strings.TrimPrefix(s.origin, "http://")
+	_, port, _ := net.SplitHostPort(host)
+	return host, "localhost:" + port
+}
+
+// handler refuses every request, reads included, addressed to another name: a
+// page on a foreign host name that resolves to 127.0.0.1 (DNS rebinding) is
+// same-origin to the browser and could read the whole API.
+func (s *dashServer) handler() http.Handler {
+	mux := s.mux()
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if a, b := s.hosts(); r.Host != a && r.Host != b {
+			writeErr(w, http.StatusForbidden, fmt.Sprintf("request for host %q refused", r.Host))
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
 }
 
 func (s *dashServer) handleProject(w http.ResponseWriter, r *http.Request) {
@@ -107,8 +144,7 @@ func (s *dashServer) handleProject(w http.ResponseWriter, r *http.Request) {
 // handleReadiness exposes the release evaluator to the served dashboard. It
 // deliberately delegates to ticketV2Readiness rather than interpreting verdict
 // prose here: freshness depends on the ticket worktree, policy, and evidence
-// subject, which are the evaluator's single source of truth. Snapshot mode has
-// no local server and therefore must not claim a live readiness result.
+// subject, which are the evaluator's single source of truth.
 func (s *dashServer) handleReadiness(w http.ResponseWriter, r *http.Request) {
 	st, err := s.ticketStore(r.PathValue("project"), r.PathValue("ticket"))
 	if err != nil {
@@ -147,29 +183,23 @@ func (s *dashServer) handleReadiness(w http.ResponseWriter, r *http.Request) {
 // either no Origin (curl, the CLI) or our own.
 func (s *dashServer) guard(w http.ResponseWriter, r *http.Request) bool {
 	o := r.Header.Get("Origin")
-	if o == "" || o == s.origin {
+	if _, local := s.hosts(); o == "" || o == s.origin || o == "http://"+local {
 		return true
 	}
 	writeErr(w, http.StatusForbidden, fmt.Sprintf("cross-origin request from %s refused", o))
 	return false
 }
 
-// handleTicketDetail serves the body the poll no longer carries: the same
-// object Compose embeds under ticketDetail when EmbedDetails is set, fetched
-// on demand by the SPA's ticket page. It is a read, so it skips the origin
-// guard the mutations share — the idRe guard inside ticketStore is what keeps
-// the URL from reaching outside the state dir.
+// handleTicketDetail serves the body the poll does not carry. It is a read, so
+// it skips the origin guard; the idRe guard inside ticketStore keeps the URL
+// from reaching outside the state dir.
 func (s *dashServer) handleTicketDetail(w http.ResponseWriter, r *http.Request) {
 	st, err := s.ticketStore(r.PathValue("project"), r.PathValue("ticket"))
 	if err != nil {
 		writeErr(w, http.StatusNotFound, err.Error())
 		return
 	}
-	detail, ok := dashboard.TicketDetail(dashboard.Options{
-		StateDir: s.stateDir,
-		Version:  s.version,
-		Warn:     dashErr,
-	}, st.Env.ProjectHome, st.Home())
+	detail, ok := s.store.TicketDetail(s.options(), st.Env.Slug, st.Env.Ticket)
 	if !ok {
 		writeErr(w, http.StatusNotFound, "ticket index is missing or corrupt")
 		return
@@ -260,41 +290,16 @@ func (s *dashServer) handleCreateTicket(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	env.Ticket = newTicketID()
-	st := ticket.New(env)
-	st.EnsureDirs() // the lock file lives in the ticket dir, so this precedes it
-	reqPath := filepath.Join(st.Home(), "requirement.md")
-	title := strings.TrimSpace(req.Title)
-	if title == "" {
-		title = firstLineOf(req.Requirement)
-	}
-	err = withLock(st, func() error {
-		if err := os.WriteFile(reqPath, []byte(requirementBody(title, req.Requirement)), 0o644); err != nil {
-			return err
-		}
-		doc := st.LoadForMutate()
-		doc.EnsureDefaults(env.Ticket)
-		doc.Set("id", env.Ticket)
-		doc.Set("title", title)
-		doc.Set("pointers.requirement", "requirement.md")
-		if err := ticket.WriteDoc(st.IndexPath(), doc); err != nil {
-			return err
-		}
-		st.HistoryAppendExtra("ticket_initialized", actorRole(), "")
-		st.HistoryAppendExtra("requirement_seeded", actorRole(), "")
-		return nil
-	})
-	if err == nil {
-		if seedErr := seedCheckpoint(env); seedErr != nil {
-			fmt.Fprintf(os.Stderr, "bbs dashboard: %s: checkpoint.json seed failed (continuing): %v\n", env.Ticket, seedErr)
-		}
-	}
-	if err != nil {
+	st, err := seedTicket(env, req.Title, req.Requirement)
+	if st == nil {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "bbs dashboard: %s: checkpoint.json seed failed (continuing): %v\n", st.Env.Ticket, err)
+	}
 	writeJSON(w, http.StatusOK, map[string]string{
-		"ticket": env.Ticket, "home": st.Home(), "requirement": reqPath,
+		"ticket": st.Env.Ticket, "home": st.Home(), "requirement": filepath.Join(st.Home(), "requirement.md"),
 	})
 }
 
@@ -539,7 +544,7 @@ func (s *dashServer) handleApprovalComment(w http.ResponseWriter, r *http.Reques
 }
 
 // handlePrototype serves the mock as a real document so `Open in new tab` has
-// somewhere to go. The snapshot already embeds the HTML for the inline frame;
+// somewhere to go. The detail already embeds the HTML for the inline frame;
 // this exists because an iframe's srcdoc has no URL a human can open, share, or
 // reload at full width.
 func (s *dashServer) handlePrototype(w http.ResponseWriter, r *http.Request) {
@@ -643,9 +648,6 @@ func (s *dashServer) handleRetireForeman(w http.ResponseWriter, r *http.Request)
 // serveDashboard binds a localhost listener and serves until interrupted.
 func serveDashboard(s *dashServer, port int, open bool) error {
 	if s.distFS == nil {
-		// Same string as the snapshot path's, verbatim: `bbs dashboard` with no
-		// flags now lands here instead of there, and that is the message
-		// tests/test_bbs_dashboard.sh asserts on for the default invocation.
 		dashErr("web/dist/ missing; run: bbs-dashboard build")
 		os.Exit(1)
 	}
@@ -655,8 +657,12 @@ func serveDashboard(s *dashServer, port int, open bool) error {
 	if err != nil {
 		return fmt.Errorf("cannot listen on 127.0.0.1:%d: %w", port, err)
 	}
-	addr := ln.Addr().(*net.TCPAddr)
-	s.origin = fmt.Sprintf("http://127.0.0.1:%d", addr.Port)
+	s.origin = fmt.Sprintf("http://127.0.0.1:%d", ln.Addr().(*net.TCPAddr).Port)
+
+	// Asked once before the first poll, so that it does not answer "unknown".
+	s.orca = &orcaCache{}
+	s.orca.refresh()
+	go s.runQueue()
 
 	src := s.distDir
 	if src == "" {
@@ -666,7 +672,7 @@ func serveDashboard(s *dashServer, port int, open bool) error {
 	if open {
 		openBrowser(s.origin + "/")
 	}
-	return http.Serve(ln, s.mux())
+	return http.Serve(ln, s.handler())
 }
 
 func writeJSON(w http.ResponseWriter, code int, body interface{}) {
@@ -693,12 +699,9 @@ func decode(w http.ResponseWriter, r *http.Request, into interface{}) bool {
 	return true
 }
 
-// requirementBody is the file the ticket is listed by. dashboard.Compose takes
-// a ticket's display title from requirement.md's first `# ` heading and falls
-// back to the bare id — index.json's `title` is never read for display — so a
-// requirement typed into the browser with no heading would list as "bs-xxxxxxxx"
-// in the very dashboard that created it. Bodies that already open with a
-// heading are left exactly as typed.
+// requirementBody heads requirement.md with the title, which is what a record
+// without one is listed by. Bodies that already open with a heading are left
+// exactly as typed.
 func requirementBody(title, requirement string) string {
 	body := strings.TrimRight(requirement, "\n") + "\n"
 	for _, ln := range strings.Split(body, "\n") {

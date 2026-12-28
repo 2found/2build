@@ -1,27 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import type { PlanRow, Snapshot, TicketSummary } from './data';
+import type { Ticket } from './data';
 import {
-  NO_FACETS, applyFacets, boardColumn, decisionCsv, fmtDay, hoursGrid, milestoneProgress, needsYou, planItems, scoreGrid,
+  NO_FACETS, applyFacets, boardColumn, decisionCsv, fmtDay, hoursGrid, milestoneProgress, needsYou, scoreGrid,
 } from './plan';
 import { patchOf } from '../views/PlanningPanel';
 
-function row(id: string, over: Partial<PlanRow> = {}): PlanRow {
+function row(id: string, over: Partial<Ticket> = {}): Ticket {
   return {
-    id, title: id, kind: 'work', status: 'backlog', product: 'lohi', role: 'swe', person: '', assignee: '',
-    labels: [], parent: '', children: [], milestone: '', phase: '', start: '', due: '', done_at: '', control: '',
-    blocked_by: [], ready: false, check_due: '', check_overdue: false, loop: null, updated_at: '', ...over,
+    project: 'a', id, title: id, kind: 'work', status: 'backlog', product: 'lohi', role: 'swe',
+    labels: [], children: [], blocked_by: [], ...over,
   };
-}
-
-function snap(projects: Record<string, PlanRow[]>, approvals: Record<string, 'pending'> = {}): Snapshot {
-  const out: Record<string, unknown> = {};
-  for (const [slug, rows] of Object.entries(projects)) {
-    out[slug] = {
-      tickets: rows.map(r => ({ id: r.id, title: r.title, status: r.status, planning: r, approval: approvals[r.id] ? { state: 'pending' } : null }) as unknown as TicketSummary),
-      ticketDetail: {}, timeline: [], analytics: { rows: [], per_skill: [], per_day: [], outcome: [] },
-    };
-  }
-  return { projects: out } as unknown as Snapshot;
 }
 
 // The LoHi shape: one milestone, two phases, work under each.
@@ -33,32 +21,21 @@ const W2 = row('w2', { parent: 'p1', milestone: 'm', phase: 'p1', role: 'human',
 const W3 = row('w3', { parent: 'p2', milestone: 'm', phase: 'p2', blocked_by: ['w2'], status: 'blocked' });
 const ALL = [M, P1, P2, W1, W2, W3];
 
-describe('planItems', () => {
-  it('scopes to one project or merges all, skipping rows without a projection', () => {
-    const s = snap({ a: [W1], b: [W2] });
-    (s.projects.b.tickets as TicketSummary[]).push({ id: 'old' } as TicketSummary);
-    expect(planItems(s, 'a').map(i => i.p.id)).toEqual(['w1']);
-    expect(planItems(s, 'all').map(i => [i.project, i.p.id])).toEqual([['a', 'w1'], ['b', 'w2']]);
-  });
-});
-
 describe('needsYou', () => {
   it('fills each queue from server-derived facts only', () => {
     const undecided = row('o', { loop: { target_outcome: '+4tr' } });
     const decided = row('d', { loop: { target_outcome: '+4tr', decision: { value: 'go', at: null, by: 'x', note: null } } });
     const due = row('c', { status: 'done', check_overdue: true });
-    const s = snap({ a: [...ALL, undecided, decided, due] }, { p2: 'pending' });
-    const q = needsYou(planItems(s, 'a'));
-    expect(q.gates.map(i => i.p.id)).toEqual(['p2']);
-    expect(q.undecided.map(i => i.p.id)).toEqual(['o']);
-    expect(q.checks.map(i => i.p.id)).toEqual(['c']);
-    expect(q.mine.map(i => i.p.id)).toEqual(['w2']);
-    expect(q.blocked.map(i => i.p.id)).toEqual(['w3']);
+    const q = needsYou([...ALL, undecided, decided, due]);
+    expect(q.undecided.map(t => t.id)).toEqual(['o']);
+    expect(q.checks.map(t => t.id)).toEqual(['c']);
+    expect(q.mine.map(t => t.id)).toEqual(['w2']);
+    expect(q.blocked.map(t => t.id)).toEqual(['w3']);
   });
 
   it('drops settled and cancelled tickets from the work queues', () => {
-    const s = snap({ a: [row('x', { role: 'human', ready: true, control: 'cancelled' }), row('y', { status: 'cancelled', loop: { target_outcome: 't' } })] });
-    const q = needsYou(planItems(s, 'a'));
+    const control = { state: 'cancelled' as const, prior_status: 'planned', note: '', actor: 'me', at: '' };
+    const q = needsYou([row('x', { role: 'human', ready: true, control }), row('y', { status: 'cancelled', loop: { target_outcome: 't' } })]);
     expect(q.mine).toEqual([]);
     expect(q.undecided).toEqual([]);
   });
@@ -66,23 +43,24 @@ describe('needsYou', () => {
 
 describe('milestoneProgress', () => {
   it('counts work per phase in window order and flags a late phase', () => {
-    const pr = milestoneProgress(planItems(snap({ a: ALL }), 'a'), 'm', '2026-12-10')!;
-    expect(pr.phases.map(p => [p.item.p.id, p.done, p.total, p.late])).toEqual([['p1', 1, 2, true], ['p2', 0, 1, false]]);
+    /* another project's ticket under the same ids is not counted */
+    const pr = milestoneProgress([...ALL, row('w9', { project: 'b', milestone: 'm', phase: 'p1' })], 'a/m', '2026-12-10')!;
+    expect(pr.phases.map(p => [p.ticket.id, p.done, p.total, p.late])).toEqual([['p1', 1, 2, true], ['p2', 0, 1, false]]);
     expect([pr.workDone, pr.workTotal]).toEqual([1, 3]);
     expect(pr.elapsed).toBeCloseTo(38 / 90, 2);
   });
 
   it('returns null for an unknown id and no elapsed without a window', () => {
-    const items = planItems(snap({ a: [row('m2', { kind: 'milestone' })] }), 'a');
-    expect(milestoneProgress(items, 'nope', '2026-01-01')).toBeNull();
-    expect(milestoneProgress(items, 'm2', '2026-01-01')!.elapsed).toBeNull();
+    const rows = [row('m2', { kind: 'milestone' })];
+    expect(milestoneProgress(rows, 'a/nope', '2026-01-01')).toBeNull();
+    expect(milestoneProgress(rows, 'a/m2', '2026-01-01')!.elapsed).toBeNull();
   });
 });
 
 describe('facets and board', () => {
   it('ands every set facet', () => {
-    const items = planItems(snap({ a: ALL }), 'a').filter(i => i.p.kind === 'work');
-    expect(applyFacets(items, { ...NO_FACETS, phase: 'p1', role: 'human' }).map(i => i.p.id)).toEqual(['w2']);
+    const items = ALL.filter(t => t.kind === 'work');
+    expect(applyFacets(items, { ...NO_FACETS, phase: 'p1', role: 'human' }).map(t => t.id)).toEqual(['w2']);
     expect(applyFacets(items, NO_FACETS)).toHaveLength(3);
   });
 

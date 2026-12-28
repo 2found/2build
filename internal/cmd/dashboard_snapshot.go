@@ -1,45 +1,137 @@
 package cmd
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"sync"
 	"time"
 
 	"github.com/2found/2build/internal/agent"
-	"github.com/2found/2build/internal/dashboard"
 	"github.com/2found/2build/internal/foreman"
+	"github.com/2found/2build/internal/identity"
 	"github.com/2found/2build/internal/orca"
 	"github.com/2found/2build/internal/ticket"
 )
 
-// The poll, and the wakes the control plane's writes send.
+// The poll, the history, the pass behind them and the wakes writes send.
 
-func (s *dashServer) handleSnapshot(w http.ResponseWriter, _ *http.Request) {
-	// Reconcile before composing, so the dashboard never shows a rung the
-	// filesystem has already left behind — the same call the snapshot path
-	// makes, at the same point in the pipeline.
-	if s.reconcile {
+func (s *dashServer) handleSnapshot(w http.ResponseWriter, r *http.Request) {
+	s.kickReconcile()
+	var body bytes.Buffer
+	enc := json.NewEncoder(&body)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(s.store.Compose(s.options())); err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	sum := sha256.Sum256(body.Bytes())
+	etag := fmt.Sprintf(`"%x"`, sum[:12])
+	w.Header().Set("ETag", etag)
+	// Kept by the browser, asked about every time: fetch() sees a plain 200.
+	w.Header().Set("Cache-Control", "no-cache")
+	if r.Header.Get("If-None-Match") == etag {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(body.Bytes())
+}
+
+const (
+	logDefault = 500
+	logMax     = 2000
+)
+
+func (s *dashServer) handleLog(w http.ResponseWriter, r *http.Request) {
+	project := r.URL.Query().Get("project")
+	if project == "all" {
+		project = ""
+	}
+	if project != "" {
+		if _, err := s.projectEnv(project); err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+	}
+	limit := logDefault
+	if v := r.URL.Query().Get("limit"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 {
+			writeErr(w, http.StatusBadRequest, "limit must be a positive number")
+			return
+		}
+		limit = min(n, logMax)
+	}
+	writeJSON(w, http.StatusOK, s.store.Log(s.stateDir, project, limit))
+}
+
+// reconcileEvery spaces the passes that advance ticket statuses.
+const reconcileEvery = time.Minute
+
+// reconciler runs them behind the polls, one at a time.
+type reconciler struct {
+	mu      sync.Mutex
+	running bool
+	last    time.Time
+	done    sync.WaitGroup
+}
+
+// kickReconcile starts a pass when one is due: what it writes shows in a later
+// poll, so no poll waits for git.
+func (s *dashServer) kickReconcile() {
+	r := &s.reconciler
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if !s.reconcile || r.running || time.Since(r.last) < reconcileEvery {
+		return
+	}
+	r.running, r.last = true, time.Now()
+	r.done.Add(1)
+	go func() {
+		defer r.done.Done()
+		defer func() {
+			if p := recover(); p != nil {
+				dashErr(fmt.Sprintf("reconcile: %v", p))
+			}
+			r.mu.Lock()
+			defer r.mu.Unlock()
+			r.running = false
+		}()
 		reconcileProjects(s.stateDir)
+	}()
+}
+
+// reconcileProjects advances every project's ticket statuses. The per-ticket log
+// is discarded: this is a side effect of serving, not a report anybody asked
+// for. Failures still reach stderr from inside reconcileOne.
+func reconcileProjects(stateDir string) {
+	projects := filepath.Join(stateDir, "projects")
+	entries, err := os.ReadDir(projects)
+	if err != nil {
+		return
 	}
-	o := dashboard.Options{
-		StateDir:       s.stateDir,
-		Version:        s.version,
-		SnapshotAt:     time.Now().UTC().Format("2006-01-02T15:04:05Z"),
-		SlugOverride:   s.slug,
-		CurrentSlug:    s.currentSlug,
-		CurrentDir:     s.currentDir,
-		DecisionsCap:   2000,
-		SkillEventsCap: 2000,
-		// Served mode leaves detail bodies out of the poll: the SPA fetches
-		// them per ticket through handleTicketDetail. The file:// snapshot in
-		// dashboard.go sets EmbedDetails instead — one composer, two
-		// transports, and only the static one can afford to embed.
-		EmbedDetails: false,
-		Warn:         dashErr,
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		projDir := filepath.Join(projects, e.Name())
+		ids, err := ticket.TicketIDs(projDir)
+		if err != nil {
+			continue
+		}
+		env := identity.Env{ProjectHome: projDir}
+		for _, tid := range ids {
+			_ = reconcileOne(io.Discard, env, tid, false, true)
+		}
 	}
-	factoryOptions(&o)
-	writeJSON(w, http.StatusOK, dashboard.Compose(o))
 }
 
 // wakeResult is what the UI shows next to an assignment: whether the poke

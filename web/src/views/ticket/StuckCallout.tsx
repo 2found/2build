@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { TriangleAlert } from 'lucide-react';
-import type { Snapshot, TicketDetail, TicketSummary } from '../../lib/data';
+import type { Snapshot, Ticket, TicketDetail } from '../../lib/data';
 import { formatDate, formatRelative } from '../../lib/format';
 import { SETTLED } from '../../lib/plan';
 import { Button } from '../../components/Button';
@@ -14,7 +14,7 @@ import { reveal } from './focus';
 export interface Stuck { why: string; note: string; since: string | null }
 
 /** The floor says stuck, or somebody marked it blocked (a parent is off the floor). */
-export function stuckOf(detail: TicketDetail, summary: TicketSummary | undefined): Stuck | null {
+export function stuckOf(detail: TicketDetail, summary: Ticket | undefined): Stuck | null {
   const floor = summary?.floor;
   const run = detail.checkpoint ?? summary?.run;
   if (SETTLED.has(detail.status) || detail.control?.state === 'cancelled') return null;
@@ -25,7 +25,7 @@ export function stuckOf(detail: TicketDetail, summary: TicketSummary | undefined
   return {
     why,
     note: note === why ? '' : note,
-    since: (floor?.state === 'stuck' ? floor.since : run?.updated_at) ?? detail.updated_at,
+    since: (floor?.state === 'stuck' ? floor.since : run?.updated_at) ?? detail.updated_at ?? null,
   };
 }
 
@@ -33,9 +33,8 @@ export function stuckOf(detail: TicketDetail, summary: TicketSummary | undefined
 const SESSION_ID = /^[A-Za-z0-9_-]+$/;
 
 function commandFor(snapshot: Snapshot, project: string, ticket: string) {
-  const workers = (snapshot.workers ?? []).filter(w => w.ticket === ticket && (!w.project || w.project === project));
-  const session = [...workers.filter(w => w.stuck), ...workers].find(w => SESSION_ID.test(w.id))?.id
-    ?? snapshot.sessions?.sessions?.find(s => s.ticket === ticket)?.id;
+  const workers = snapshot.workers.filter(w => w.ticket === ticket && (!w.project || w.project === project));
+  const session = [...workers.filter(w => w.stuck), ...workers].find(w => SESSION_ID.test(w.id))?.id;
   if (session) return { text: `eval "$(bbs ticket session attach ${session})"`, hint: 'Run this in a terminal to pick up the ticket as that session.' };
   if (workers.some(w => w.via === 'orca')) return null;
   return { text: `/bbs:autopilot ${ticket}`, hint: 'No session is left to join. In a coding agent, this resumes the ticket from its last checkpoint.' };
@@ -120,7 +119,7 @@ export function StuckCallout({
           <span className="text-sm">A team worker holds this ticket, with no session to join.</span>
         )}
         <div className="ml-auto">
-          <AssignRow project={project} ticket={detail.id} assignee={detail.assignee} foremen={snapshot.foremen ?? []} asButton />
+          <AssignRow project={project} ticket={detail.id} assignee={detail.assignee} foremen={snapshot.teams} asButton />
         </div>
         {command && <p className="w-full text-xs" style={{ color: 'var(--text-secondary)' }}>{command.hint}</p>}
       </div>

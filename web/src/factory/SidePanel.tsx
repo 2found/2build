@@ -1,7 +1,7 @@
 /* One room, one ticket, or one session without a ticket. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './art';
-import { Age, Oops, useFx, workerWords, type Target } from './context';
+import { Age, joined, Oops, queuedWords, useFx, workerName, workerWords, type Target } from './context';
 import { Doing } from './Crew';
 import { StateTag, WorkerLine } from './ListView';
 import { Robot } from './Robot';
@@ -19,11 +19,20 @@ export function SidePanel({ target, close }: { target: Target; close: () => void
   if ('room' in target) shown = roomView(target.room, fx);
   else if ('worker' in target) {
     const w = snapshot.workers.find(w => w.id === target.worker);
-    if (w) shown = { title: t('noTicket'), sub: w.harness, body: <><WorkerBox w={w} /><dl><Session w={w} /></dl></> };
+    if (w) {
+      const title = workerName(w, w.ticket === null ? undefined : facts.ticket.get(w.ticket), t);
+      const of = joined(w.group, w.harness);
+      const need = snapshot.needs.find(n => n.worker === w.id);
+      shown = {
+        title, sub: of === title ? null : of,
+        body: <>{need && <NeedBox need={need} />}<WorkerBox w={w} /><dl><Session w={w} /></dl></>,
+        foot: fx.can('open_session') && w.reachable ? <footer><Oops k={`session:${w.id}`} /><ShowInOrca w={w} main /></footer> : undefined,
+      };
+    }
   } else {
     const ticket = facts.ticket.get(target.ticket);
     const need = snapshot.needs.find(n => (target.need ? n.id === target.need : n.ticket === target.ticket));
-    if (ticket) shown = { title: t.l(ticket.title), sub: <code>{ticket.ref ?? ticket.id}</code>, body: <TicketBody ticket={ticket} need={need} />, foot: <TicketActions ticket={ticket} need={need} /> };
+    if (ticket) shown = { title: t.l(ticket.title), sub: <code>{joined(ticket.group, ticket.ref ?? ticket.id)}</code>, body: <TicketBody ticket={ticket} need={need} />, foot: <TicketActions ticket={ticket} need={need} /> };
     else if (need) shown = { title: t.l(need.title), sub: null, body: <NeedBox need={need} /> };
   }
 
@@ -56,9 +65,9 @@ function roomView(id: string, { t, facts, snapshot, open }: ReturnType<typeof us
           const w = facts.workerOf.get(k.id);
           return (
             <li key={k.id}>
-              <button type="button" data-ticket={k.id} onClick={() => open({ ticket: k.id })}>
+              <button type="button" data-ticket={k.id} title={joined(k.group, t.l(k.title), queuedWords(k, t))} onClick={() => open({ ticket: k.id })}>
                 <strong>{t.l(k.title)}</strong>
-                <small>{w ? <WorkerLine w={w} /> : <><StateTag state={k.state} />{k.since && <span><Age since={k.since} /></span>}</>}</small>
+                <small>{k.group && <span>{k.group}</span>}{w ? <WorkerLine w={w} /> : <><StateTag ticket={k} />{k.since && <span><Age since={k.since} /></span>}</>}</small>
               </button>
             </li>
           );
@@ -91,6 +100,19 @@ function WorkerBox({ w, role }: { w: Worker; role?: string }) {
         <small>{w.activity ? <>{t('lastSeen')}: <Age since={w.activity.at} wrap={age => t('ago', { t: age })} /></> : t('unknownWhy')}</small>
       </div>
     </div>
+  );
+}
+
+/** Brings the session's terminal to the front, where the host can. */
+function ShowInOrca({ w, main }: { w: Worker; main?: boolean }) {
+  const { t, can, actions } = useFx();
+  const key = `session:${w.id}`;
+  if (!w.reachable || !can('open_session')) return null;
+  return (
+    <button type="button" className={`fx-btn${main ? ' is-main' : ''}`} disabled={actions.busy.has(key)}
+      onClick={() => void actions.run(key, 'open_session', { worker: w.id })}>
+      {t('showOrca')}
+    </button>
   );
 }
 
@@ -129,7 +151,7 @@ function TicketBody({ ticket, need }: { ticket: Ticket; need?: Need }) {
     </ol>
     {at < 0 && <p className="fx-dim">{t('oldStage', { s: ticket.stage })}</p>}
     <dl>
-      <Row name={t('state')}><StateTag state={ticket.state} /></Row>
+      <Row name={t('state')}><StateTag ticket={ticket} /></Row>
       <Row name={t('worker')}>{w ? <>{w.harness}{w.model && ` · ${w.model}`}</> : t('noSession')}</Row>
       {w && <Row name={t('runs')}>{t(w.via === 'orca' ? 'orca' : 'directRun')}</Row>}
       {w && <Row name={t('session')}><code>{w.id}</code></Row>}
@@ -142,6 +164,7 @@ function TicketBody({ ticket, need }: { ticket: Ticket; need?: Need }) {
 function TicketActions({ ticket, need }: { ticket: Ticket; need?: Need }) {
   const { t, can, live, snapshot, actions } = useFx();
   const [sure, setSure] = useState(false);
+  const [taking, setTaking] = useState(false);
   const keep = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (sure) keep.current?.focus(); }, [sure]);
 
@@ -149,8 +172,23 @@ function TicketActions({ ticket, need }: { ticket: Ticket; need?: Need }) {
   const off = { disabled: !live || busy, title: live ? undefined : t(snapshot.connection === 'lost' ? 'lost' : 'stat') };
   const input = { ticket: ticket.id };
   const done = ticket.state === 'done', paused = ticket.state === 'paused';
-  const toNeed = need && can('open_need'), toTicket = can('open_ticket');
+  /* the session on this ticket that can be shown: the one asking, when one is */
+  const session = snapshot.workers.find(w => w.id === need?.worker && w.reachable)
+    ?? snapshot.workers.find(w => w.ticket === ticket.id && w.reachable);
+  const asks = need?.kind === 'ask' && !!session && can('open_session');
+  const toNeed = need && need.kind !== 'ask' && can('open_need'), toTicket = can('open_ticket');
 
+  if (taking) {
+    const take = (release: boolean) => { setTaking(false); void actions.run(key, 'take', { ...input, release }); };
+    return (
+      <footer>
+        <p>{t('takeSure')}</p>
+        <button type="button" className="fx-btn" onClick={() => setTaking(false)}>{t('back')}</button>
+        <button type="button" className="fx-btn" {...off} onClick={() => take(true)}>{t('takeRelease')}</button>
+        <button type="button" className="fx-btn is-main" {...off} onClick={() => take(false)}>{t('take')}</button>
+      </footer>
+    );
+  }
   if (sure) {
     return (
       <footer>
@@ -164,15 +202,23 @@ function TicketActions({ ticket, need }: { ticket: Ticket; need?: Need }) {
     <footer>
       <Oops k={key} />
       {need && <Oops k={`need:${need.id}`} />}
+      {session && <Oops k={`session:${session.id}`} />}
       {!done && paused && can('resume') && <button type="button" className="fx-btn" {...off} onClick={() => void actions.run(key, 'resume', input)}>{t('resume')}</button>}
       {!done && !paused && can('pause') && <button type="button" className="fx-btn" {...off} onClick={() => void actions.run(key, 'pause', input)}>{t('pause')}</button>}
       {!done && can('cancel') && <button type="button" className="fx-btn" {...off} onClick={() => setSure(true)}>{t('cancel')}</button>}
+      {session && <ShowInOrca w={session} main={asks} />}
+      {can('start') && ticket.offers?.includes('start') && (
+        <button type="button" className="fx-btn" {...off} onClick={() => void actions.run(key, 'start', { ...input, now: ticket.queued !== undefined })}>
+          {t(ticket.queued !== undefined ? 'startNow' : 'start')}
+        </button>
+      )}
+      {can('take') && ticket.offers?.includes('take') && <button type="button" className="fx-btn" {...off} onClick={() => setTaking(true)}>{t('takeIt')}</button>}
       {(toNeed || toTicket) && (
-        <button type="button" className="fx-btn is-main"
+        <button type="button" className={`fx-btn${asks ? '' : ' is-main'}`}
           onClick={() => void (toNeed
             ? actions.run(`need:${need.id}`, 'open_need', { need: need.id, ticket: need.ticket, kind: need.kind })
             : actions.run(key, 'open_ticket', input))}>
-          {need && need.kind !== 'stuck' ? t(`b_${need.kind}`) : t('open')}
+          {need && need.kind !== 'stuck' && need.kind !== 'ask' ? t(`b_${need.kind}`) : t('open')}
         </button>
       )}
     </footer>

@@ -1,7 +1,5 @@
 import { useContext, type ReactNode } from 'react';
-import type { SnapshotWarning } from '../lib/data';
 import { SubNav } from './Segmented';
-import { SnapshotWarnings } from './SnapshotWarnings';
 
 /** A page's head: its title, its actions and, inside an Area, the sub-views. */
 export function TopBar({
@@ -9,15 +7,11 @@ export function TopBar({
   count,
   breadcrumb,
   actions,
-  warnings,
 }: {
   title: string;
   count?: number;
   breadcrumb?: ReactNode;
   actions?: ReactNode;
-  /** Ticket dirs the snapshot walk could not read — rendered once, below the
-   *  bar, so a missing ticket is announced rather than silently absent. */
-  warnings?: SnapshotWarning[];
 }) {
   const area = useContext(SubNav);
   return (
@@ -36,7 +30,6 @@ export function TopBar({
           {area?.tabs}
         </div>
       </div>
-      <SnapshotWarnings warnings={warnings} />
     </>
   );
 }

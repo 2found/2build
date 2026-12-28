@@ -1,14 +1,15 @@
 import { Kbd } from './Kbd';
 import { Segmented } from './Segmented';
 import { BUCKET_LABEL, BUCKET_ORDER } from '../lib/priority';
-import type { Meta } from '../lib/data';
 import { formatDate } from '../lib/format';
 import { chooseLocale, LANGUAGES, useLocale } from '../lib/locale';
 
 interface ShortcutsHelpProps {
   open: boolean;
   onClose: () => void;
-  meta: Meta | null;
+  version?: string;
+  /** When the server last answered. */
+  seenAt?: number;
 }
 
 const go = (key: string) => <><Kbd>G</Kbd> <Kbd>{key}</Kbd></>;
@@ -34,18 +35,18 @@ const BINDINGS: { keys: React.ReactNode; desc: string }[] = [
 ];
 
 /** The version and the age of the data, as the old sidebar showed them. */
-export function VersionLine({ meta }: { meta: Meta }) {
+export function VersionLine({ version, seenAt }: { version?: string; seenAt?: number }) {
   // `unknown` is the server saying it could not resolve its own version —
   // prefixing it with `v` made that read as a version string called "unknown".
-  const version = !meta.babysit_version ? '' : meta.babysit_version === 'unknown' ? 'version unknown · ' : `v${meta.babysit_version} · `;
+  const shown = !version ? '' : version === 'unknown' ? 'version unknown · ' : `v${version} · `;
   return (
     <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-      {meta.active_project ? `${meta.active_project} · ` : ''}{version}snapshot {formatDate(meta.generated_at || meta.snapshot_at)}
+      {shown}data as of {formatDate(seenAt ? new Date(seenAt).toISOString() : null)}
     </p>
   );
 }
 
-export function ShortcutsHelp({ open, onClose, meta }: ShortcutsHelpProps) {
+export function ShortcutsHelp({ open, onClose, version, seenAt }: ShortcutsHelpProps) {
   const locale = useLocale();
   if (!open) return null;
   return (
@@ -112,7 +113,7 @@ export function ShortcutsHelp({ open, onClose, meta }: ShortcutsHelpProps) {
           <Segmented label="Factory floor language" value={locale} items={LANGUAGES} onSelect={key => chooseLocale(key === 'vi' ? 'vi' : 'en')} />
         </div>
 
-        {meta && <div className="mt-4 pt-3" style={{ borderTop: '1px solid var(--border-hairline)' }}><VersionLine meta={meta} /></div>}
+        {version !== undefined && <div className="mt-4 pt-3" style={{ borderTop: '1px solid var(--border-hairline)' }}><VersionLine version={version} seenAt={seenAt} /></div>}
       </div>
     </div>
   );

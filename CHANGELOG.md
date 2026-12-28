@@ -2,6 +2,21 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.155.0 — 2026-12-28
+
+- **dashboard: say what you want in one box.** It sits above the factory floor. Type the request in your own words, pick the project, and choose "Ask me first" (you see the plan before anything is built) or "Just build it". An agent starts on it in [Orca](https://www.onorca.dev), with permission prompts off.
+- **dashboard: a request waits its turn.** While another agent works in that folder, or files there are not committed, or Orca is closed, the request waits in line, says why, and starts by itself. "Start anyway" skips the line. This works while `bbs dashboard` is running.
+- **dashboard: first run without a terminal.** With no project yet, the page checks Orca and your agent, then adds a project: pick a folder, or one Orca already has. A folder without git gets it on your yes. Add more later from the project menu.
+- **dashboard: questions reach you.** A session in Orca that waits for an answer comes first under "Needs you", and one press brings that session forward.
+- **dashboard: finished work has a next step.** A ticket that is done offers "Commit" and "Commit and release". Each asks once, then an agent does it.
+- **dashboard: opens on every project** and says which one each item belongs to. What has waited more than two weeks folds away and is not counted.
+- **dashboard: much lighter.** On a machine with 350 tickets a refresh went from 1.3-2.8 s and 3 MB to under 0.1 s and about 0.2 MB, and an unchanged page downloads nothing.
+- **tickets close themselves when their work is committed on `main`.** They used to stay "in review" for ever. For the ones from before: `bbs ticket reconcile --close-reviewed-before <date> --dry-run` lists what it would close; leave out `--dry-run` to close them.
+- **dashboard: only answers requests addressed to this machine**, reading included, so a web page can no longer reach it through a made-up host name.
+- bbs works in a git submodule: factory files, upkeep and new teams use its real folder.
+- **Removed:** the dashboard's static file mode, with `--snapshot`, `--server`, `--dev` and `--slug`. `bbs dashboard` serves the page.
+- **Upgrade:** close a running `bbs dashboard` and start it again.
+
 ## 1.154.0 — 2026-12-28
 
 - **2build is now called 2factory.** `bbs`, the `bbs:` skills, `.babysit` folders, `BABYSIT_*` variables, the `2build` plugin, the Homebrew formula and every `2found/2build` URL keep their names. [Names and branding](BRANDING.md)

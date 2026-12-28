@@ -4,6 +4,7 @@
 import { useMemo, type CSSProperties } from 'react';
 import { ArrowRight, Check, Clock, Play, TriangleAlert } from 'lucide-react';
 import type { DagNode, DagState, ManifestRepo, TicketDag } from '../../lib/data';
+import { ticketHref } from '../../lib/routes';
 
 // ---------------------------------------------------------------------------
 // The project DAG — a decomposed ticket's fan-out, in the waves the server
@@ -53,7 +54,7 @@ const DAG_META_STYLE: CSSProperties = {
   color: 'var(--text-secondary)',
 };
 
-export function DagPanel({ dag }: { dag: TicketDag }) {
+export function DagPanel({ project, dag }: { project: string; dag: TicketDag }) {
   const byId = useMemo(() => new Map(dag.nodes.map(n => [n.id, n])), [dag.nodes]);
   const outside = dag.nodes.filter(n => n.external);
   const c = dag.counts;
@@ -100,6 +101,7 @@ export function DagPanel({ dag }: { dag: TicketDag }) {
       )}
       {outside.length > 0 && (
         <DagLane
+          project={project}
           caption="Outside this subtree"
           meta="blockers that live in another branch of the project"
           nodes={outside}
@@ -108,7 +110,7 @@ export function DagPanel({ dag }: { dag: TicketDag }) {
       )}
       {dag.waves.map((wave, i) => {
         const nodes = wave.map(id => byId.get(id)).filter((n): n is DagNode => !!n);
-        return <DagLane key={i} caption={`Wave ${i}`} meta={dagMeta(nodes)} nodes={nodes} byId={byId} />;
+        return <DagLane key={i} project={project} caption={`Wave ${i}`} meta={dagMeta(nodes)} nodes={nodes} byId={byId} />;
       })}
     </div>
   );
@@ -117,7 +119,8 @@ export function DagPanel({ dag }: { dag: TicketDag }) {
 // One lane: a caption, its count, and the cards in it. Waves and the outside
 // lane render through the same component, because a lane is a grouping, not a
 // kind of thing — the cards themselves carry what differs.
-function DagLane({ caption, meta, nodes, byId }: {
+function DagLane({ project, caption, meta, nodes, byId }: {
+  project: string;
   caption: string;
   meta: string;
   nodes: DagNode[];
@@ -150,13 +153,13 @@ function DagLane({ caption, meta, nodes, byId }: {
         className="grid gap-2"
         style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(228px, 100%), 1fr))', alignItems: 'start' }}
       >
-        {nodes.map(n => <DagCard key={n.id} node={n} byId={byId} />)}
+        {nodes.map(n => <DagCard key={n.id} project={project} node={n} byId={byId} />)}
       </div>
     </section>
   );
 }
 
-function DagCard({ node, byId }: { node: DagNode; byId: Map<string, DagNode> }) {
+function DagCard({ project, node, byId }: { project: string; node: DagNode; byId: Map<string, DagNode> }) {
   const state = DAG_STATE[node.state] ?? DAG_STATE.not_found;
   const Glyph = state.glyph;
   // A settled card is an outcome, not a set of questions: its status and
@@ -186,7 +189,7 @@ function DagCard({ node, byId }: { node: DagNode; byId: Map<string, DagNode> }) 
           <span>{state.label}</span>
         </span>
         <a
-          href={`#/tickets/${node.id}`}
+          href={ticketHref(project, node.id)}
           className="font-mono truncate"
           style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-primary)' }}
         >
@@ -224,7 +227,7 @@ function DagCard({ node, byId }: { node: DagNode; byId: Map<string, DagNode> }) 
             <div className="flex flex-wrap items-center gap-1" style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
               <span>› {nested.length} nested · {nested.filter(n => n.state === 'done').length} done</span>
               <span style={{ color: 'var(--text-muted)' }}>—</span>
-              <a href={`#/tickets/${node.id}`} style={{ color: 'var(--accent)' }}>open its DAG</a>
+              <a href={ticketHref(project, node.id)} style={{ color: 'var(--accent)' }}>open its DAG</a>
             </div>
           )}
           {blockers.length > 0 && (
@@ -234,7 +237,7 @@ function DagCard({ node, byId }: { node: DagNode; byId: Map<string, DagNode> }) 
                 <span key={b.id}>
                   {i > 0 && ', '}
                   <a
-                    href={`#/tickets/${b.id}`}
+                    href={ticketHref(project, b.id)}
                     className="font-mono"
                     style={{ color: b.blocker?.state === 'done' ? 'var(--text-secondary)' : 'var(--status-blocked-text)' }}
                   >

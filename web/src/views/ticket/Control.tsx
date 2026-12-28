@@ -111,7 +111,7 @@ export function ControlActions({
   project: string;
   ticket: string;
   status: string;
-  control: TicketControl | null;
+  control?: TicketControl | null;
 }) {
   const { reason } = useControlPlane();
   const { act, pending, error } = useControlAction(project, ticket);

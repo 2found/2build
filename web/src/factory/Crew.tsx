@@ -1,6 +1,6 @@
 /* "On shift": the text form of the robots. */
 import { Icon } from './art';
-import { Age, useFx, workerWords } from './context';
+import { Age, joined, useFx, workerName, workerWords } from './context';
 import { WORKER_ORDER, workerState, type Worker } from './state';
 
 /** state and age of one worker, in words */
@@ -28,11 +28,11 @@ export function Crew() {
           const ticket = w.ticket === null ? undefined : facts.ticket.get(w.ticket);
           return (
             <li key={w.id}>
-              <button type="button" data-worker={w.id} className={`is-${words.state}`}
+              <button type="button" data-worker={w.id} className={`is-${words.state}`} title={joined(ticket && w.group, workerName(w, ticket, t))}
                 onClick={e => open(ticket ? { ticket: ticket.id } : { worker: w.id }, e.currentTarget)}>
                 <span className="fx-act-ic"><Icon name={words.icon} /></span>
                 <span className="fx-need-t">
-                  <strong>{ticket ? t.l(ticket.title) : `${t('noTicket')} · ${w.harness}`}</strong>
+                  <strong>{workerName(w, ticket, t)}</strong>
                   <small><Doing w={w} /></small>
                 </span>
               </button>

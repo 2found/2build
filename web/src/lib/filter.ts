@@ -18,13 +18,13 @@ export type FilterAction =
   | { type: 'toggle'; facet: 'status' | 'phase' | 'label' | 'foreman' | 'control'; value: string }
   | { type: 'clear' };
 
-export function initialFilterState(activeProject?: string): FilterState {
-  return { project: activeProject ?? 'all', status: [], phase: [], label: [], foreman: [], control: [] };
+export function initialFilterState(project = 'all'): FilterState {
+  return { project, status: [], phase: [], label: [], foreman: [], control: [] };
 }
 export function normalizeProjectState(state: FilterState, projects: readonly string[]): FilterState {
   const project = state.project === 'all' || projects.includes(state.project)
     ? state.project
-    : projects[0] ?? '';
+    : projects.length ? 'all' : '';
   return project === state.project ? state : { ...state, project };
 }
 

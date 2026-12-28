@@ -1,12 +1,12 @@
 // The shell: the top bar with the five areas (a bottom bar on a phone), the one
-// bar that says the data is not live, and what every page shares.
+// bar that says the connection is lost, and what every page shares.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChartColumn, Factory, Flag, Package, ScrollText, Search } from 'lucide-react';
 import { Sign } from '../factory/art';
 import { useControlPlane } from '../contexts/ControlContext';
 import { useFilterOptional } from '../contexts/FilterContext';
-import type { Meta, Snapshot } from '../lib/data';
+import type { Snapshot } from '../lib/data';
 import { needsCount } from '../lib/factory';
 import { FocusScopeContext, FilterKeyContext, useGlobalKeyboard, type FocusScope, type FilterKeyRef } from '../lib/keyboard';
 import { chooseLocale, LANGUAGES, useLocale } from '../lib/locale';
@@ -34,11 +34,13 @@ function screenLabel(hash: string): string {
 }
 
 /** How many things need the person in the selected scope: the floor's own count. */
-function useNeeds(snapshot: Snapshot | null | undefined, project: string): number {
+function useNeeds(snapshot: Snapshot | undefined, project: string, seenAt: number): number {
   const { mode } = useControlPlane();
-  return useMemo(() => (snapshot
-    ? needsCount(snapshot, project, mode === 'served' ? 'live' : mode === 'lost' ? 'lost' : 'static')
-    : 0), [snapshot, project, mode]);
+  const when = mode === 'served' ? Math.floor(Date.now() / 60_000) : seenAt;
+  return useMemo(
+    () => (snapshot ? needsCount(snapshot, project, mode === 'served' ? Date.now() : seenAt) : 0),
+    [snapshot, project, mode, when],
+  );
 }
 
 /** The sticky head's height, so a page head and the floor can sit under it. */
@@ -58,16 +60,16 @@ function useHeadHeight() {
 }
 
 export function Layout({
-  meta,
   snapshot,
+  seenAt = 0,
   active,
   bar,
   children,
 }: {
-  meta: Meta | null;
-  snapshot?: Snapshot | null;
+  snapshot?: Snapshot;
+  seenAt?: number;
   active: string;
-  /** Says the data is old or cannot be changed, under the top bar. */
+  /** Says nothing can be changed, under the top bar. */
   bar?: ReactNode;
   children: ReactNode;
 }) {
@@ -91,15 +93,16 @@ export function Layout({
   const filter = useFilterOptional();
   const project = filter?.state.project ?? 'all';
   const locale = useLocale();
-  const needs = useNeeds(snapshot, project);
+  const needs = useNeeds(snapshot, project, seenAt);
   const area = areaOf(active);
   const head = useHeadHeight();
 
   const screen = screenLabel(active);
+  const projectName = snapshot?.projects[project]?.name ?? project;
   useEffect(() => {
-    const workspace = project === 'all' ? 'All projects' : project || 'No projects';
+    const workspace = project === 'all' ? 'All projects' : projectName || 'No projects';
     document.title = `${needs ? `(${needs}) ` : ''}${screen} | ${workspace}`;
-  }, [needs, screen, project]);
+  }, [needs, screen, project, projectName]);
 
   // Factory, asked for from elsewhere, returns to the floor tab last open.
   const floorTab = useRef<string | null>(null);
@@ -154,7 +157,7 @@ export function Layout({
           onClose={() => setPaletteOpen(false)}
           snapshot={snapshot}
         />
-        <ShortcutsHelp open={helpOpen} onClose={() => setHelpOpen(false)} meta={meta} />
+        <ShortcutsHelp open={helpOpen} onClose={() => setHelpOpen(false)} version={snapshot?.version} seenAt={seenAt} />
       </FilterKeyContext.Provider>
     </FocusScopeContext.Provider>
   );

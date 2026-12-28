@@ -281,6 +281,9 @@ func (r Record) Live() bool {
 // Load reads one record.
 func Load(id string) (Record, error) { return loadFrom(Dir(), id) }
 
+// LoadIn reads one record of the registry at dir.
+func LoadIn(dir, id string) (Record, error) { return loadFrom(dir, id) }
+
 func loadFrom(dir, id string) (Record, error) {
 	var r Record
 	if err := ValidID(id); err != nil {

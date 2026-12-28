@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -307,14 +306,14 @@ func TestFlowBlockNeverWaits(t *testing.T) {
 	c.now = func() time.Time { clock.Lock(); defer clock.Unlock(); return now }
 	advance := func(d time.Duration) { clock.Lock(); defer clock.Unlock(); now = now.Add(d) }
 
-	if c.block("", false) != nil || c.block("", true) != nil {
+	if c.block("") != nil {
 		t.Fatal("a project with no folder has no numbers")
 	}
 	// The readings are held, so a poll that waited would never get here.
 	repos := []string{"a", "b", "c", "d", "e", "f"}
 	for range 3 {
 		for _, r := range repos {
-			if got := c.block(r, false); got != nil {
+			if got := c.block(r); got != nil {
 				t.Fatalf("%s: %v before any reading", r, got)
 			}
 		}
@@ -322,7 +321,7 @@ func TestFlowBlockNeverWaits(t *testing.T) {
 	close(fake.release)
 	settle(t, c)
 	for _, r := range repos {
-		if got := c.block(r, false); got == nil || got["ref"] != r || fake.count(r) != 1 {
+		if got := c.block(r); got == nil || got["ref"] != r || fake.count(r) != 1 {
 			t.Fatalf("%s: %v after %d readings", r, got, fake.count(r))
 		}
 	}
@@ -334,7 +333,7 @@ func TestFlowBlockNeverWaits(t *testing.T) {
 	fake.release = make(chan struct{})
 	advance(flowFreshFor)
 	for range 3 {
-		if got := c.block("a", false); got == nil {
+		if got := c.block("a"); got == nil {
 			t.Fatal("the old answer is served while refreshing")
 		}
 	}
@@ -343,7 +342,7 @@ func TestFlowBlockNeverWaits(t *testing.T) {
 	settle(t, c)
 	// A failed reading is kept as long as a good one.
 	for range 3 {
-		if got := c.block("a", false); got != nil {
+		if got := c.block("a"); got != nil {
 			t.Fatalf("after a failure: %v", got)
 		}
 		settle(t, c)
@@ -355,9 +354,9 @@ func TestFlowBlockNeverWaits(t *testing.T) {
 	// A panic is a failed reading, not the end of the process.
 	fake.err, fake.panics = nil, true
 	advance(flowFreshFor)
-	c.block("a", false)
+	c.block("a")
 	settle(t, c)
-	if c.block("a", false) != nil || fake.count("a") != 3 {
+	if c.block("a") != nil || fake.count("a") != 3 {
 		t.Fatalf("after a panic: %d readings", fake.count("a"))
 	}
 	if len(c.slots) != 0 {
@@ -365,34 +364,18 @@ func TestFlowBlockNeverWaits(t *testing.T) {
 	}
 }
 
-func TestFlowBlockStaticAndWiring(t *testing.T) {
-	fake := newFakeFlow()
-	close(fake.release)
-	c := newFlowCache(fake.measure)
-	// A static snapshot gets the numbers at once, and composing twice reads once.
-	for range 2 {
-		if got := c.block("a", true); got == nil || got["ref"] != "a" {
-			t.Fatalf("static: %v", got)
-		}
-	}
-	fake.err = errors.New("broken")
-	for range 2 {
-		if c.block("b", true) != nil {
-			t.Fatal("static failure must be null")
-		}
-	}
-	if fake.count("a") != 1 || fake.count("b") != 1 {
-		t.Errorf("readings: %v", fake.calls)
-	}
-
+func TestFlowBlockWiring(t *testing.T) {
 	var o dashboard.Options
 	o.StateDir = t.TempDir()
 	factoryOptions(&o)
 	repo := copyRepo(t, "a.txt", "a\n")
-	if got := o.Flow(repo, true); got == nil || got["ref"] != "main" {
-		t.Errorf("the dashboard's callback: %v", got)
+	// The first poll has nothing yet; the reading runs behind it.
+	deadline := time.Now().Add(20 * time.Second)
+	got := o.Flow(repo)
+	for ; got == nil && time.Now().Before(deadline); got = o.Flow(repo) {
+		time.Sleep(10 * time.Millisecond)
 	}
-	if got := o.Flow(filepath.Join(os.TempDir(), "bbs-no-such-folder"), true); got != nil {
-		t.Errorf("missing folder: %v", got)
+	if got["ref"] != "main" || got["at"] != nil {
+		t.Errorf("the dashboard's callback: %v", got)
 	}
 }

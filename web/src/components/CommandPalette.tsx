@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { fuzzySearch, type PaletteItem } from '../lib/fuzzy';
 import type { Snapshot } from '../lib/data';
 import { useFilterOptional } from '../contexts/FilterContext';
-import { keep } from '../lib/routes';
+import { keep, ticketHref } from '../lib/routes';
 
 // Static views registry
 const view = (id: string, label: string, route: string): PaletteItem => ({ id, label, kind: 'view', route });
@@ -30,26 +30,25 @@ const PALETTE_INDEX_CAP = 2000;
 
 function buildIndex(snapshot: Snapshot | null | undefined, scope: string): { items: PaletteItem[]; truncated: number } {
   const items: PaletteItem[] = [...STATIC_VIEWS];
-  // a ticket needs a project: the selected one, or the first when all are shown
-  const target = scope === 'all' ? Object.keys(snapshot?.projects ?? {}).sort()[0] : scope;
-  if (target) items.push(view('new-ticket', 'New ticket', `#/tickets?project=${encodeURIComponent(target)}&create=1`));
+  const projects = Object.entries(snapshot?.projects ?? {});
+  if (projects.length) items.push(view('new-request', 'New request', '#/?ask=1'), view('add-project', 'Add a project', '#/?add=1'));
 
   if (!snapshot) return { items, truncated: 0 };
 
   let total = items.length;
 
-  // Projects
-  for (const slug of Object.keys(snapshot.projects)) {
-    items.push({ id: slug, label: slug, kind: 'project', route: `#/?project=${encodeURIComponent(slug)}` });
+  for (const [slug, p] of projects) {
+    items.push({ id: slug, label: p.name, kind: 'project', route: `#/?project=${encodeURIComponent(slug)}` });
     total += 1;
   }
 
   // Tickets (across all projects)
-  for (const [slug, proj] of Object.entries(snapshot.projects)) {
-    for (const t of proj.tickets) {
+  for (const [slug, p] of projects) {
+    for (const t of p.tickets) {
       total += 1;
       if (items.length < PALETTE_INDEX_CAP) {
-        items.push({ id: t.id, label: t.title || t.id, kind: 'ticket', route: `#/tickets/${t.id}?in=${encodeURIComponent(slug)}` });
+        const title = t.title || t.id;
+        items.push({ id: t.id, label: scope === 'all' ? `${title} · ${p.name}` : title, kind: 'ticket', route: ticketHref(slug, t.id) });
       }
     }
   }
@@ -221,7 +220,7 @@ export function CommandPalette({ open, onClose, snapshot }: CommandPaletteProps)
           ) : (
             results.map((item, i) => (
               <div
-                key={`${item.kind}:${item.id}`}
+                key={item.route}
                 role="option"
                 aria-selected={i === activeIdx}
                 data-active={i === activeIdx ? 'true' : undefined}

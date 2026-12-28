@@ -59,7 +59,7 @@ tokens:
 2factory is where one person watches and runs a software factory: tickets,
 agent sessions, approvals, plans and numbers read from `~/.babysit`. They glance
 more than they read. Two questions decide every screen: *what needs me* and
-*what changed*. It ships as a served dashboard, a static `file://` snapshot and
+*what changed*. It ships as a served dashboard and
 a [frame for other hosts](docs/factory-ui.md). The seven jobs it serves are in
 [docs/ux/flows.md](docs/ux/flows.md).
 
@@ -146,7 +146,7 @@ Work loops (arm, head, gear) run only in lit rooms, with `transform` and
 `opacity` only. A package ride takes 0.7 to 5.2 s by distance and plays once per
 stage change. The beacon pulses every 1.8 s. Control feedback takes 180ms or
 less. Under reduced motion, nothing moves. Nothing moves when the connection is
-lost or the page is a saved snapshot.
+lost or the host shows a saved snapshot.
 
 ## Components Inventory
 
@@ -165,13 +165,16 @@ Import dashboard components from `web/src/components/<Name>`.
 - ⭐ `FactoryApp`: the whole page. Tabs: Floor, List, Teams, Setup.
 - `Floor`, `Room`, `Gate`, `Packages`, `Base`, `Bars`: the drawn building.
 - `Robot`, `machines`, `art`: the drawings. `art.Icon` for icons inside the unit.
+- ⭐ `RequestBar`: the one box that takes a request.
 - `Needs`: what needs you. `Crew`: who is on shift. `SidePanel`: one room or one
   ticket.
 - `ListView`, `Teams`, `Setup`: the other three tabs.
 
 **Dialogs and notices**
 - ⭐ `Modal`: every dialog. `Field`: a labelled input.
-- `TeamModals`: start and retire a team. `SnapshotWarnings`: what the snapshot
+- `Welcome`: the first run (Orca, an agent, a project) and `AddProjectModal`.
+- `LineCallout`: a ticket waiting to start, in line, or finished.
+- `TeamModals`: start and retire a team. `Unreadable`: what the server
   could not read. `Journal`: a team's log.
 
 **Data display**

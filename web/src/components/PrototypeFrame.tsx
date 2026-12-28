@@ -11,7 +11,6 @@ import { prototypeUrl, type CommentDraft } from '../lib/api';
 import type { TicketPrototype } from '../lib/data';
 import { EmptyState } from './EmptyState';
 import { snippet } from '../lib/format';
-import { useControlPlane } from '../contexts/ControlContext';
 
 /** Where a comment points, before the human has written its body. */
 export type Anchor = Omit<CommentDraft, 'body'>;
@@ -45,9 +44,7 @@ function elementPath(el: Element) {
 }
 
 /**
- * `srcdoc` from the snapshot rather than the endpoint, because the file://
- * snapshot has no endpoint and the human reviewing a design deserves the same
- * screen either way. The sandbox stays at the design's `allow-same-origin`
+ * `srcdoc` from the ticket's detail. The sandbox stays at the design's `allow-same-origin`
  * only: the frame needs it to style itself, and withholding `allow-scripts`
  * means the mock cannot reach the API that is sitting on that origin.
  *
@@ -71,7 +68,6 @@ export function PrototypeFrame({
   onPick?: (a: Anchor) => void;
   height?: number;
 }) {
-  const { canMutate } = useControlPlane();
   const frame = useRef<HTMLIFrameElement>(null);
   const [loaded, setLoaded] = useState(0);
   const picking = commenting && !!onPick;
@@ -118,9 +114,6 @@ export function PrototypeFrame({
       />
     );
   }
-  // Over file:// the endpoint does not exist, so the tab link points at the
-  // file the snapshot named. Absolute path, so it resolves from any host page.
-  const href = canMutate ? prototypeUrl(project, ticket) : `file://${prototype.path}`;
 
   return (
     <div>
@@ -133,7 +126,7 @@ export function PrototypeFrame({
           {prototype.path}
         </span>
         <a
-          href={href}
+          href={prototypeUrl(project, ticket)}
           target="_blank"
           rel="noreferrer"
           className="inline-flex items-center gap-1 shrink-0 hover:underline"

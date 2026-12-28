@@ -97,7 +97,7 @@ several writers in one checkout: parallel work is `team`.
    (`git commit --allow-empty -m init`), so the ticket has a base.
    Then ensure a ticket dir with `requirement.md` and `checkpoint.json`:
    ```bash
-   ENSURE_OUT=$(bbs ticket ensure --no-branch)
+   ENSURE_OUT=$(bbs ticket ensure --no-branch --from-input "<the ask, one line>")
    TICKET=$(printf '%s\n' "$ENSURE_OUT" | sed -n 's/^TICKET=//p')
    ```
    Parse, never eval — `TICKET_HOME` is an unquoted path. Then carry the id

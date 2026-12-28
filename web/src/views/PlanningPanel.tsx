@@ -4,8 +4,7 @@
 // validators and writer as `bbs ticket set-*`; only changed fields log.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { PlanRow } from '../lib/data';
-import { LOOP_STAGES, PLAN_ROLES } from '../lib/data';
+import { LOOP_STAGES, PLAN_ROLES, type Ticket } from '../lib/data';
 import { setTicketFields, type FieldsPatch } from '../lib/api';
 import { Button } from '../components/Button';
 import { Modal } from '../components/Modal';
@@ -20,11 +19,11 @@ interface Draft {
   start: string; due: string; stage: string; target: string; expected: string; checkAfter: string; checkFrom: string;
 }
 
-function draftOf(p: PlanRow): Draft {
-  const l = p.loop ?? {};
+function draftOf(t: Ticket): Draft {
+  const l = t.loop ?? {};
   return {
-    title: p.title, kind: p.kind, product: p.product, role: p.role, person: p.person, labels: p.labels.join(', '),
-    start: p.start, due: p.due, stage: l.stage ?? '', target: l.target_outcome ?? '', expected: l.expected_delta ?? '',
+    title: t.title, kind: t.kind, product: t.product ?? '', role: t.role ?? '', person: t.person ?? '', labels: t.labels.join(', '),
+    start: t.start ?? '', due: t.due ?? '', stage: l.stage ?? '', target: l.target_outcome ?? '', expected: l.expected_delta ?? '',
     checkAfter: l.check_after_days ? String(l.check_after_days) : '', checkFrom: l.check_from ?? '',
   };
 }
@@ -53,7 +52,7 @@ export function patchOf(was: Draft, now: Draft): FieldsPatch {
   return patch;
 }
 
-function EditModal({ project, p, onClose }: { project: string; p: PlanRow; onClose: () => void }) {
+function EditModal({ p, onClose }: { p: Ticket; onClose: () => void }) {
   const { reason } = useControlPlane();
   const { run, pending, error } = useMutation();
   const [was] = useState(() => draftOf(p));
@@ -63,7 +62,7 @@ function EditModal({ project, p, onClose }: { project: string; p: PlanRow; onClo
   const badDays = d.checkAfter.trim() !== '' && !/^\d+$/.test(d.checkAfter.trim());
   const bind = (k: keyof Draft) => ({ value: d[k], onChange: (e: { target: { value: string } }) => setD({ ...d, [k]: e.target.value }), style: inputStyle });
   const submit = async () => {
-    if (await run(() => setTicketFields(project, p.id, patch), `${p.id} updated`)) onClose();
+    if (await run(() => setTicketFields(p.project, p.id, patch), `${p.id} updated`)) onClose();
   };
   return (
     <Modal open onClose={onClose} title="Edit planning" width={600} actions={<>
@@ -90,8 +89,8 @@ function EditModal({ project, p, onClose }: { project: string; p: PlanRow; onClo
   );
 }
 
-export function PlanningPanel({ project, p, title, ask = null, onAsked }: {
-  project: string; p: PlanRow; title: (id: string) => string;
+export function PlanningPanel({ t: p, title, ask = null, onAsked }: {
+  t: Ticket; title: (id: string) => string;
   /** `?focus=decide|actual`: open that dialog. */
   ask?: 'decide' | 'actual' | null;
   onAsked?: () => void;
@@ -112,8 +111,8 @@ export function PlanningPanel({ project, p, title, ask = null, onAsked }: {
     onAsked?.();
   }, [ask, onAsked]);
   const l = p.loop ?? {};
-  const target = { project, id: p.id, title: p.title, target: l.target_outcome, expected: l.expected_delta };
-  const link = (id: string) => id ? <span title={title(id)}><Id id={id} /> <span style={muted}>{title(id) !== id ? title(id) : ''}</span></span> : '—';
+  const target = { project: p.project, id: p.id, title: p.title, target: l.target_outcome, expected: l.expected_delta };
+  const link = (id?: string) => id ? <span title={title(id)}><Id project={p.project} id={id} /> <span style={muted}>{title(id) !== id ? title(id) : ''}</span></span> : '—';
   const rows: [string, ReactNode][] = [
     ['Kind', p.kind],
     ['Product', p.product || '—'],
@@ -122,7 +121,7 @@ export function PlanningPanel({ project, p, title, ask = null, onAsked }: {
     ['Milestone', link(p.milestone === p.id ? '' : p.milestone)],
     ['Phase', link(p.phase === p.id ? '' : p.phase)],
     ['Window', fmtWindow(p.start, p.due)],
-    ['Waiting on', p.blocked_by.length ? <span className="flex flex-wrap gap-2">{p.blocked_by.map(b => <Id key={b} id={b} />)}</span> : p.ready ? <Tag tone="accent">ready</Tag> : '—'],
+    ['Waiting on', p.blocked_by.length ? <span className="flex flex-wrap gap-2">{p.blocked_by.map(b => <Id key={b} project={p.project} id={b} />)}</span> : p.ready ? <Tag tone="accent">ready</Tag> : '—'],
     ['Stage', l.stage || '—'],
     ['Target', l.target_outcome || '—'],
     ['Expected', l.expected_delta || '—'],
@@ -148,7 +147,7 @@ export function PlanningPanel({ project, p, title, ask = null, onAsked }: {
           </div>
         ))}
       </dl>
-      {modal === 'edit' && <EditModal project={project} p={p} onClose={() => setModal('')} />}
+      {modal === 'edit' && <EditModal p={p} onClose={() => setModal('')} />}
       {modal === 'decide' && <DecideModal t={target} onClose={() => setModal('')} />}
       {modal === 'actual' && <RecordActualModal t={target} onClose={() => setModal('')} />}
     </section>

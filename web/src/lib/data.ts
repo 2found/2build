@@ -1,19 +1,7 @@
-// Snapshot schema — single source of truth for BOTH data sources.
-//
-// The same `Snapshot` object arrives two ways, and nothing downstream of
-// `loadSnapshot` / `fetchSnapshot` can tell which:
-//
-//   snapshot mode — `bbs dashboard --snapshot` writes `web/dist/data.js` and
-//     the page is opened over file://. `<script src="./data.js">` sets
-//     `window.__BBS_DATA__` before the SPA boots. Read-only: there is no
-//     server to POST to, so mutation controls render disabled.
-//   served mode — `bbs dashboard` runs a localhost server that composes the
-//     very same object and serves it at `GET /api/snapshot`. Its `/data.js`
-//     is deliberately empty, which is what leaves `window.__BBS_DATA__`
-//     undefined and selects this branch.
+// The dashboard's data: `GET /api/snapshot` (schema 3), polled, and the shapes
+// of one ticket. The history is read apart, by lib/log.ts.
 
-import type { FactorySnapshot, Kind } from '../factory/contract';
-import type { ApiError } from './api';
+import type { FactorySnapshot, Fig, Kind } from '../factory/contract';
 
 export type TicketStatus =
   | 'triage' | 'backlog' | 'planned' | 'decomposed'
@@ -21,41 +9,11 @@ export type TicketStatus =
   | 'done' | 'cancelled' | 'duplicate'
   | 'unknown';
 
-// v2 meta — replaces v1 Meta
-export interface Meta {
-  schema_version: 2;
-  generated_at: string;
-  babysit_version: string;
-  active_project: string | null;
-  // The repo folder the dashboard server was launched from. Prefilled as the
-  // workspace folder when spawning a foreman. Absent on pre-1.63 snapshots,
-  // empty when the server was launched outside a git repo.
-  current_dir?: string;
-  truncations: TruncationMarker[];
-  // Ticket dirs the walk skipped; absent on snapshots composed before the
-  // warnings channel shipped. Empty = nothing unreadable.
-  warnings?: SnapshotWarning[];
-  // v1 compat fields (may be absent on v2 snapshots)
-  snapshot_at?: string;
-  slug?: string;
-  active_pair?: { ticket: string; workflow: string; step: string; branch: string } | null;
-  _stale?: boolean;
-}
-
-// One ticket dir the snapshot walk could not read — corrupt index, missing
-// index.json, or a rejected slug. `ticket` is "" when the skip names a whole
-// project dir rather than a ticket.
+// A ticket record the server could not read. `ticket` is "" for a project folder.
 export interface SnapshotWarning {
   project: string;
   ticket: string;
   reason: string;
-}
-
-export interface TruncationMarker {
-  kind: 'decisions' | 'skillEvents' | 'tickets';
-  kept: number;
-  total: number;
-  forced?: boolean;
 }
 
 // A human's override of the lifecycle, orthogonal to `status`. `prior_status`
@@ -112,9 +70,6 @@ export interface TicketPrototype {
   html: string | null;
 }
 
-// ─── the factory floor. Every field is optional: a data.js written by an older
-// bbs carries none of them and must still load. ───
-
 /** Where a ticket stands. Absent on a ticket that is off the floor. */
 export interface TicketFloor {
   stage: string;
@@ -136,6 +91,12 @@ export interface WorkerRow {
   harness: string;
   model: string | null;
   via: 'orca' | 'direct';
+  /** Orca's own name for the session. */
+  title?: string;
+  /** The Orca terminal it can be shown in. */
+  terminal?: string;
+  /** It put a question to the person. */
+  asks?: boolean;
   activity: { kind: Kind; at: string } | null;
   stuck: { since: string | null; why: string } | null;
   seen_at: string | null;
@@ -149,37 +110,6 @@ export interface UpkeepBlock {
   running: boolean;
   last?: { ticket: string; title: string; at: string; status: string } | null;
   note?: string | null;
-}
-
-export interface TicketSummary {
-  floor?: TicketFloor;
-  id: string;
-  title: string;
-  status: TicketStatus;
-  phase: string | null;
-  branch: string | null;
-  parent: string | null;
-  size: string | null;
-  updated_at: string | null;
-  created_at: string | null;
-  /** Foreman id this ticket is assigned to; null when unassigned. */
-  assignee: string | null;
-  control: TicketControl | null;
-  /** Pending or last-answered design checkpoint; null when never published. */
-  approval: TicketApproval | null;
-  /** Child ticket ids from index.json — the parent's fan-out in the DAG. */
-  children: string[] | null;
-  /** The ticket's checkpoint.json projected onto the summary, so a list can
-   *  render the current workflow/step without opening every detail. */
-  run: CheckpointRow | null;
-  /** Served snapshots leave ticketDetail empty and set this instead: the
-   *  detail body is fetchable through GET /api/tickets/{project}/{ticket}.
-   *  Absent on data.js written before lazy detail shipped. */
-  detail_available?: boolean;
-  /** The planning projection (bs-w5p3c6mq): stored planning fields plus what
-   *  the server derives from the whole project. Absent on snapshots written
-   *  before the planning fields shipped. */
-  planning?: PlanRow;
 }
 
 export type PlanKind = 'milestone' | 'phase' | 'work';
@@ -203,34 +133,48 @@ export interface LoopBlock {
   actual?: LoopActual | null;
 }
 
-/** `internal/ticket/plan.go` PlanRow, serialized as-is. */
-export interface PlanRow {
+/** One ticket, one flat row. The server leaves empty values out; `load` fills
+ *  the fields every view reads without asking. */
+export interface Ticket {
+  /** Stamped at load: the slug of the project that holds it. */
+  project: string;
   id: string;
   title: string;
+  status: TicketStatus;
   kind: PlanKind;
-  status: string;
-  product: string;
-  role: string;
-  person: string;
-  /** The Team lead claim — not the role. */
-  assignee: string;
-  labels: string[];
-  parent: string;
+  parent?: string;
   children: string[];
-  milestone: string;
-  phase: string;
-  start: string;
-  due: string;
-  done_at: string;
-  control: string;
-  /** Effective blockers still open: own, inherited from ancestors, containers
-   *  expanded to their open work. */
+  size?: string;
+  /** The Team that holds it, not the role. */
+  assignee?: string;
+  branch?: string;
+  role?: string;
+  person?: string;
+  product?: string;
+  labels: string[];
+  milestone?: string;
+  /** The id of its phase ticket. */
+  phase?: string;
+  start?: string;
+  due?: string;
+  done_at?: string;
+  created_at?: string;
+  updated_at?: string;
+  /** Effective blockers still open, worked out by the server. */
   blocked_by: string[];
-  ready: boolean;
-  check_due: string;
-  check_overdue: boolean;
-  loop: LoopBlock | null;
-  updated_at: string;
+  ready?: boolean;
+  check_due?: string;
+  check_overdue?: boolean;
+  loop?: LoopBlock;
+  /** No title, requirement or plan: left out unless a session is on it. */
+  blank?: boolean;
+  control?: TicketControl;
+  /** Without comments in the snapshot; the detail has them. */
+  approval?: TicketApproval;
+  run?: { workflow: string; step: string; status: string; note?: string; updated_at: string };
+  floor?: TicketFloor;
+  /** Where the ticket is in the line to be picked up by an agent. */
+  line?: { state: 'queued' | 'started' | 'taken'; at: string; auto?: boolean; session?: string; terminal?: string; why?: string };
 }
 
 // Where a sub-ticket sits in its parent's plan — index.json `origin`.
@@ -352,8 +296,8 @@ export interface TicketDag {
   counts: DagCounts;
 }
 
-export interface TicketDetail extends TicketSummary {
-	project_contract?: string | null;
+export interface TicketDetail extends Omit<Ticket, 'project'> {
+  project_contract?: string | null;
   requirement: string | null;
   plan: string | null;
   design: string | null;
@@ -384,98 +328,6 @@ export interface TicketDetail extends TicketSummary {
   dag: TicketDag | null;
 }
 
-export interface TimelineEvent {
-  ts: string;
-  ticket: string;
-  workflow?: string;
-  step?: string;
-  status?: string;
-  note?: string;
-  event?: string;
-  actor?: string;
-  branch?: string;
-  [k: string]: unknown;
-}
-
-export interface SkillUsageRow {
-  ts: string;
-  skill: string;
-  event: string;
-  session?: string;
-  duration_s?: number;
-  outcome?: string;
-  [k: string]: unknown;
-}
-
-export interface AnalyticsRollup {
-  rows: SkillUsageRow[];
-  per_skill: { skill: string; runs: number; total_s: number; success: number; error: number }[];
-  per_day: { day: string; runs: number }[];
-  outcome: { outcome: string; count: number }[];
-}
-
-// Per-project data block under projects[slug]
-export interface ProjectBlock {
-  tickets: TicketSummary[];
-  ticketDetail: Record<string, TicketDetail>;
-  timeline: TimelineEvent[];
-  analytics: AnalyticsRollup;
-  factory?: FactorySnapshot['factory'] | null;
-  flow?: FactorySnapshot['flow'];
-  upkeep?: UpkeepBlock | null;
-}
-
-// v2 new row types
-export interface DecisionRow {
-  ts: string;
-  skill: string;
-  phase: string;
-  classification: string;
-  principle: string;
-  decision: string;
-  context?: string;
-  [k: string]: unknown;
-}
-
-export interface SkillEventRow {
-  ts: string;
-  skill: string;
-  event: 'start' | 'end' | string;
-  session?: string;
-  duration_s?: number;
-  outcome?: string;
-  provider_usage?: {
-    available: boolean;
-    input_tokens?: number | null;
-    output_tokens?: number | null;
-    total_tokens?: number | null;
-    reason?: string;
-  };
-  [k: string]: unknown;
-}
-
-// Active session — one per live ~/.babysit/sessions/<id>.yaml file (mtime
-// within the last 120 minutes). `ticket` / `product` / `cwd` come from
-// parsing the yaml body; missing fields are null when the file was
-// half-written or pre-1.18.
-export interface ActiveSession {
-  id: string;
-  ticket: string | null;
-  product: string | null;
-  cwd: string | null;
-  started_at: string | null;
-  age_min: number;
-}
-
-// Sessions block — count is the live total (mtime ≤ 120m). `slugs` and
-// `sessions` are kept in parallel: `slugs` for v1.18 back-compat, `sessions`
-// for the structured render path. Order: freshest first (smallest age_min).
-export interface SessionsInfo {
-  count: number;
-  slugs?: string[];
-  sessions?: ActiveSession[];
-}
-
 // One ~/.babysit/foremen/<id>.yaml record. `assigned` is derived server-side
 // from the tickets; liveness is NOT — the raw `heartbeat` stamp is graded at
 // render time, since a snapshot that baked "live" in would keep claiming it
@@ -503,181 +355,82 @@ export function foremanLive(f: ForemanRow, now = Date.now()): boolean {
   return Number.isFinite(t) && now - t < FOREMAN_STALE_MS;
 }
 
+type Factory = FactorySnapshot['factory'];
+/** A factory line as the server sends it: no clock in the body. */
+export type FactoryBlock = Omit<Factory, 'check'> & { check: { problems: Factory['check']['problems'] } };
+
+export interface Project {
+  /** Filled at load: the folder's name, or the slug when two folders share one. */
+  name: string;
+  dir: string;
+  /** Only when the project's own files are used or are broken; absent = `line`. */
+  factory?: FactoryBlock;
+  flow?: { shipped: Fig; lead: Fig & { untimed?: number }; repair: Fig };
+  upkeep?: UpkeepBlock;
+  tickets: Ticket[];
+}
+
 export interface Snapshot {
-  meta: Meta;
-  // v2: per-project data keyed by slug
-  projects: Record<string, ProjectBlock>;
-  // v2: global data sources
-  decisions: DecisionRow[];
-  skillEvents: SkillEventRow[];
-  journalTail: string[];
-  sessions: SessionsInfo;
-  foremen: ForemanRow[];
-  workers?: WorkerRow[];
-  // v1 compat fields (present on v1 snapshots, absent on v2)
-  tickets?: TicketSummary[];
-  ticketDetail?: Record<string, TicketDetail>;
-  timeline?: TimelineEvent[];
-  analytics?: AnalyticsRollup;
+  schema: 3;
+  version: string;
+  /** Where the dashboard was started: the default when creating a ticket or a team. */
+  home: { project: string; dir: string };
+  /** Whether Orca, which runs the sessions, can be reached. */
+  orca?: 'ready' | 'closed' | 'missing';
+  /** The built-in factory. */
+  line: FactoryBlock;
+  projects: Record<string, Project>;
+  workers: WorkerRow[];
+  teams: ForemanRow[];
+  warnings: SnapshotWarning[];
 }
 
-// _stale is set on the loaded snapshot when schema_version < 2
-export interface LoadedSnapshot extends Snapshot {
-  _stale: boolean;
+/** The tickets of one project, or of every one. */
+export function ticketsIn(snapshot: Snapshot, project: string): Ticket[] {
+  return project === 'all'
+    ? Object.values(snapshot.projects).flatMap(p => p.tickets)
+    : snapshot.projects[project]?.tickets ?? [];
 }
 
-declare global {
-  interface Window { __BBS_DATA__?: Snapshot }
-}
+/** A ticket's key across projects: ids repeat. Slugs hold no slash. */
+export const ticketKey = (project: string, ticket: string) => `${project}/${ticket}`;
 
-const _emptyAnalytics: AnalyticsRollup = { rows: [], per_skill: [], per_day: [], outcome: [] };
+const folder = (dir = '') => dir.replace(/\/+$/, '').split('/').pop() ?? '';
 
-/** Which of the two sources this page is running against. */
-export type DataSource = 'snapshot' | 'server';
-
-/**
- * `window.__BBS_DATA__` is the switch. The served page ships an empty
- * `/data.js`, so its absence means "there is a server behind this page" —
- * which is also what makes the mutation controls available.
- */
-export function dataSource(): DataSource {
-  return typeof window !== 'undefined' && window.__BBS_DATA__ ? 'snapshot' : 'server';
-}
-
-export function loadSnapshot(): LoadedSnapshot {
-  if (typeof window === 'undefined' || !window.__BBS_DATA__) {
-    throw new Error('data.js not loaded — run `bbs-dashboard build` then re-snapshot');
-  }
-  return normalizeSnapshot(window.__BBS_DATA__);
-}
-
-/** Served mode: the same object, over HTTP. */
-export async function fetchSnapshot(signal?: AbortSignal): Promise<LoadedSnapshot> {
-  const res = await fetch('/api/snapshot', { signal, headers: { Accept: 'application/json' } });
-  if (!res.ok) {
-    throw new Error(`GET /api/snapshot failed: ${res.status} ${res.statusText}`);
-  }
-  return normalizeSnapshot(await res.json());
-}
-
-/** Served mode: one ticket's detail body, fetched on demand. The served
- *  snapshot leaves ticketDetail empty (see EmbedDetails in
- *  internal/dashboard); this is the other half of that split. A 404 means
- *  the ticket is gone or its index is unreadable — the caller renders the
- *  not-found state, not a retry loop. */
-export async function fetchTicketDetail(
-  project: string,
-  ticket: string,
-  signal?: AbortSignal,
-): Promise<TicketDetail> {
-  const res = await fetch(
-    `/api/tickets/${encodeURIComponent(project)}/${encodeURIComponent(ticket)}`,
-    { signal, headers: { Accept: 'application/json' } },
-  );
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const err = new Error(body.error ?? `GET ticket detail failed: ${res.status} ${res.statusText}`) as ApiError;
-    err.status = res.status;
-    throw err;
-  }
-  return normalizeDetail(body as TicketDetail);
-}
-
-/**
- * The per-detail defensive defaults normalizeSnapshot applies to embedded
- * details — extracted so a lazily fetched detail gets the identical pass.
- * Mutates and returns its argument, same as normalizeSnapshot.
- */
-export function normalizeDetail(d: TicketDetail): TicketDetail {
-  d.history ??= [];
-  d.handoffs ??= [];
-  d.verdicts ??= [];
-  d.verdict_statuses ??= {};
-  d.reviews ??= [];
-  d.evidence ??= [];
-  d.repos ??= [];
-  d.assignee ??= null;
-  d.control ??= null;
-  d.approval ??= null;
-  d.design ??= null;
-  d.report ??= null;
-  d.prototype ??= null;
-  d.children ??= null;
-  d.run ??= null;
-  d.origin ??= null;
-  d.relations ??= null;
-  d.siblings ??= [];
-  d.dag ??= null;
-  return d;
-}
-
-/**
- * The defensive-defaults pass both sources share. It mutates and returns its
- * argument — the snapshot path has always handed views the same object
- * `window.__BBS_DATA__` points at, and copying it here would only double the
- * memory of a multi-megabyte snapshot.
- */
-export function normalizeSnapshot(raw: unknown): LoadedSnapshot {
-  const s = raw as LoadedSnapshot;
-
-  // Runtime schema check: if not v2, mark stale and apply defensive defaults.
-  const version = (s.meta as { schema_version?: number })?.schema_version ?? 1;
-  if (version < 2) {
-    s.meta = { ...(s.meta as object) as Meta, schema_version: 2, generated_at: (s.meta as { snapshot_at?: string })?.snapshot_at ?? '', active_project: (s.meta as { slug?: string })?.slug ?? null, truncations: [], _stale: true };
-    s._stale = true;
-  } else {
-    s._stale = false;
-  }
-
-  // Defensive defaults for v2 fields
+/** Fills what the server leaves out, stamps each ticket with its project and
+ *  drops blank records no session is on. Mutates and returns its argument. */
+export function load(raw: unknown): Snapshot {
+  const s = raw as Snapshot;
+  s.home ??= { project: '', dir: '' };
   s.projects ??= {};
-  for (const slug of Object.keys(s.projects)) {
-    const p = s.projects[slug];
-    p.tickets ??= [];
-    p.ticketDetail ??= {};
-    p.timeline ??= [];
-    p.analytics ??= { ..._emptyAnalytics };
-    // A data.js written before the control plane shipped has neither key; the
-    // views read them unconditionally, so default here rather than at every
-    // call site.
-    for (const t of p.tickets) {
-      t.assignee ??= null;
-      t.control ??= null;
-      t.approval ??= null;
-      t.children ??= null;
-      t.run ??= null;
-    }
-    for (const id of Object.keys(p.ticketDetail)) {
-      normalizeDetail(p.ticketDetail[id]);
-    }
-  }
-  s.decisions ??= [];
-  s.skillEvents ??= [];
-  s.journalTail ??= [];
-  s.sessions ??= { count: 0, slugs: [], sessions: [] };
-  if (typeof s.sessions === 'object' && !('count' in s.sessions)) {
-    s.sessions = { count: (s.sessions as unknown as ActiveSession[]).length ?? 0, sessions: [] };
-  }
-  s.sessions.sessions ??= [];
-  s.foremen ??= [];
   s.workers ??= [];
-  s.meta.truncations ??= [];
-  s.meta.warnings ??= [];
-
-  // v1 compat: if top-level tickets/timeline/analytics present (v1 shape),
-  // migrate them into projects[slug] for v1 SPA components that might read them.
-  // (v2 SPA reads from s.projects[slug]; this is a best-effort shim for stale files.)
-  if (s._stale && (s.tickets || s.timeline || s.analytics)) {
-    const slug = (s.meta as { slug?: string })?.slug ?? '__v1__';
-    if (!s.projects[slug]) {
-      s.projects[slug] = {
-        tickets: s.tickets ?? [],
-        ticketDetail: s.ticketDetail ?? {},
-        timeline: s.timeline ?? [],
-        analytics: s.analytics ?? { ..._emptyAnalytics },
-      };
+  s.teams ??= [];
+  s.warnings ??= [];
+  const held = new Set(s.workers.flatMap(w => (w.ticket ? [ticketKey(w.project, w.ticket)] : [])));
+  const folders = Object.values(s.projects).map(p => folder(p.dir));
+  for (const [slug, p] of Object.entries(s.projects)) {
+    const own = folder(p.dir);
+    p.name = own && folders.indexOf(own) === folders.lastIndexOf(own) ? own : slug;
+    p.tickets = (p.tickets ?? []).filter(t => !t.blank || held.has(ticketKey(slug, t.id)));
+    for (const t of p.tickets) {
+      t.project = slug;
+      t.title ??= '';
+      t.kind ??= 'work';
+      t.children ??= [];
+      t.labels ??= [];
+      t.blocked_by ??= [];
     }
   }
-
   return s;
+}
+
+/** `null` when the server answers 304: what the caller holds is still true. */
+export async function fetchSnapshot(etag: string, signal?: AbortSignal): Promise<{ snapshot: Snapshot; etag: string } | null> {
+  const res = await fetch('/api/snapshot', {
+    signal,
+    headers: { Accept: 'application/json', ...(etag ? { 'If-None-Match': etag } : {}) },
+  });
+  if (res.status === 304) return null;
+  if (!res.ok) throw new Error(`GET /api/snapshot failed: ${res.status} ${res.statusText}`);
+  return { snapshot: load(await res.json()), etag: res.headers.get('ETag') ?? '' };
 }

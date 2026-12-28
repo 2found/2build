@@ -1,6 +1,6 @@
 // The tab strip and what each tab holds.
 
-import type { Snapshot, TicketDetail, TicketSummary } from '../../lib/data';
+import type { Snapshot, Ticket, TicketDetail } from '../../lib/data';
 import type { ReadinessResult } from '../../lib/api';
 import { PlanningPanel } from '../PlanningPanel';
 import { ProjectPanel } from '../ProjectPanel';
@@ -28,9 +28,9 @@ export function TicketTabs({
   snapshot: Snapshot;
   project: string;
   detail: TicketDetail;
-  summary: TicketSummary | undefined;
+  summary: Ticket | undefined;
   /** The project's tickets, for names and child statuses. */
-  tickets: TicketSummary[];
+  tickets: Ticket[];
   readiness: ReadinessResult | null;
   running: string | null;
   tab: Tab;
@@ -72,16 +72,16 @@ export function TicketTabs({
         {tab === 'overview' && (
           <div className="grid gap-4 items-start grid-cols-1 lg:grid-cols-2">
             <Facts
+              project={project}
               detail={detail}
               running={running}
               childTickets={childTickets}
-              team={<AssignRow project={project} ticket={detail.id} assignee={detail.assignee} foremen={snapshot.foremen ?? []} />}
+              team={<AssignRow project={project} ticket={detail.id} assignee={detail.assignee} foremen={snapshot.teams} />}
             />
-            {summary?.planning && (
+            {summary && (
               <PlanningPanel
-                project={project}
-                p={summary.planning}
-                title={id => tickets.find(t => t.id === id)?.planning?.title || id}
+                t={summary}
+                title={id => tickets.find(t => t.id === id)?.title || id}
                 ask={goal === 'decide' || goal === 'actual' ? goal : null}
                 onAsked={onFocused}
               />
@@ -94,7 +94,7 @@ export function TicketTabs({
           <div className="space-y-6">
             {hasProject && <ProjectPanel project={project} ticket={detail.id} />}
             {detail.dag && (
-              <section aria-label="Dependency waves"><h2 className="sr-only">Dependency waves</h2><DagPanel dag={detail.dag} /></section>
+              <section aria-label="Dependency waves"><h2 className="sr-only">Dependency waves</h2><DagPanel project={project} dag={detail.dag} /></section>
             )}
             {detail.repos.length > 0 && (
               <section aria-label="Repos">

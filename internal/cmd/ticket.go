@@ -244,6 +244,8 @@ commit; Foreman integrates and lands one commit per phase:
   list <kind> [selectors]                  list ticket files of a kind
   reconcile [--ticket <id> | --all] [--dry-run] [--quiet]
                     advance index.json.status from observable filesystem state
+  reconcile --close-reviewed-before <YYYY-MM-DD> [--dry-run]
+                    close old in_review tickets that have no landing record
   lint --mode discovery|enforce [--path DIR] [--manifest FILE]
                     flag inline $TH/… constructions inside bash fenced blocks
   worktree-remove <path>       git worktree remove with bounded retry — survives

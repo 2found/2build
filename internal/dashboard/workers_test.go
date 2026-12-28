@@ -24,22 +24,22 @@ func session(t *testing.T, state, id, ticketID, cwd string, ago time.Duration) {
 	aged(t, put(t, state, "sessions/"+id+".yaml", "version: 1\nticket: "+ticketID+"\ncwd: "+cwd+"\n"), ago)
 }
 
-func compose(state string, team ...TeamWorker) (tickets map[string]obj, workers map[string]obj, project obj) {
+func compose(state string, team ...TeamWorker) (tickets map[string]Floor, workers map[string]Worker, project *Project) {
 	var cache factory.Cache
 	s := Compose(Options{
-		StateDir: state, SnapshotAt: stamp(0), DecisionsCap: 10, SkillEventsCap: 10,
+		StateDir:    state,
 		Factory:     cache.Get,
 		TeamWorkers: func() []TeamWorker { return team },
 	})
-	project, _ = s["projects"].(obj)["proj"].(obj)
-	tickets, workers = map[string]obj{}, map[string]obj{}
-	for _, r := range project["tickets"].(arr) {
-		row := r.(obj)
-		tickets[row["id"].(string)], _ = row["floor"].(obj)
+	project = s.Projects["proj"]
+	tickets, workers = map[string]Floor{}, map[string]Worker{}
+	for _, row := range project.Tickets {
+		if row.Floor != nil {
+			tickets[row.ID] = *row.Floor
+		}
 	}
-	for _, r := range s["workers"].(arr) {
-		row := r.(obj)
-		workers[row["id"].(string)] = row
+	for _, w := range s.Workers {
+		workers[w.ID] = w
 	}
 	return tickets, workers, project
 }
@@ -58,23 +58,24 @@ func TestFloorDirectSessionOnMain(t *testing.T) {
 	put(t, state, "analytics/skill-usage.jsonl", `{"skill":"qa","agent_session":"live","model":"opus"}`+"\n")
 
 	tickets, workers, project := compose(state)
-	if f := tickets["bs-a"]; f["stage"] != "review" || f["state"] != "running" {
+	if f := tickets["bs-a"]; f.Stage != "review" || f.State != "running" {
 		t.Errorf("floor = %v", f)
 	}
 	if len(workers) != 2 {
 		t.Fatalf("workers = %v, want the live one and the finished ticket's", workers)
 	}
 	w := workers["cc-live"]
-	if w["ticket"] != "bs-a" || w["stage"] != "review" || w["project"] != "proj" || w["harness"] != "claude" ||
-		w["via"] != "direct" || w["model"] != "opus" || w["activity"].(obj)["kind"] != "test" || w["stuck"] != nil {
+	if w.Ticket != "bs-a" || w.Stage != "review" || w.Project != "proj" || w.Harness != "claude" ||
+		w.Via != "direct" || w.Model != "opus" || w.Activity.Kind != "test" || w.Stuck != nil {
 		t.Errorf("worker = %v", w)
 	}
 	// A done ticket's session is on no ticket; a broken activity file is unknown.
-	if w := workers["cx-finished"]; w["ticket"] != nil || w["stage"] != nil || w["activity"] != nil || w["project"] != "proj" || w["harness"] != "codex" {
+	if w := workers["cx-finished"]; w.Ticket != "" || w.Stage != "" || w.Activity != nil || w.Project != "proj" || w.Harness != "codex" {
 		t.Errorf("finished = %v", w)
 	}
-	if name := project["factory"].(map[string]any)["name"].(factory.Text); name.En != "proj" {
-		t.Errorf("name = %v", name)
+	// A project without files of its own draws the shared line.
+	if project.Factory != nil || project.Dir != repo {
+		t.Errorf("project = %+v", project)
 	}
 }
 
@@ -83,7 +84,7 @@ func TestFloorActivityKeepsASessionLive(t *testing.T) {
 	ticketOn(t, state, t.TempDir(), "bs-a", "in_progress", "implement")
 	session(t, state, "cc-s", "bs-a", "/nowhere", 45*time.Minute)
 	put(t, state, "activity/cc-s.json", `{"v":1,"kind":"edit","at":"`+stamp(time.Minute)+`"}`)
-	if _, workers, _ := compose(state); workers["cc-s"] == nil {
+	if _, workers, _ := compose(state); workers["cc-s"].ID == "" {
 		t.Error("a session with recent activity is not listed")
 	}
 }
@@ -100,18 +101,18 @@ func TestFloorTeamDispatches(t *testing.T) {
 		TeamWorker{Dispatch: "t3.d1", Ticket: "bs-c", Kind: "ticket", Project: "proj", Agent: "claude", LaunchedAt: stamp(time.Hour)},
 	)
 	// Joined by worktree: one worker, the session's id and the Dispatch's facts.
-	if w := workers["cc-s"]; w["via"] != "orca" || w["ticket"] != "bs-a" || w["stage"] != "assemble" || w["harness"] != "omp" || w["model"] != "m" {
+	if w := workers["cc-s"]; w.Via != "orca" || w.Ticket != "bs-a" || w.Stage != "assemble" || w.Harness != "omp" || w.Model != "m" {
 		t.Errorf("joined = %v", w)
 	}
-	if f := tickets["bs-a"]; f["stage"] != "assemble" || f["state"] != "running" {
+	if f := tickets["bs-a"]; f.Stage != "assemble" || f.State != "running" {
 		t.Errorf("bs-a = %v", f)
 	}
 	w := workers["t2.d1"]
-	if w["activity"] != nil || w["stuck"] == nil || tickets["bs-b"]["state"] != "stuck" || tickets["bs-b"]["why"] != "No report after 3 nudges" {
+	if w.Activity != nil || w.Stuck == nil || tickets["bs-b"].State != "stuck" || tickets["bs-b"].Why != "No report after 3 nudges" {
 		t.Errorf("stalled = %v, floor %v", w, tickets["bs-b"])
 	}
 	// Unwatched and launched long ago: nothing says it is there.
-	if workers["t3.d1"] != nil || tickets["bs-c"]["state"] != "waiting" {
+	if workers["t3.d1"].ID != "" || tickets["bs-c"].State != "waiting" {
 		t.Errorf("unseen dispatch = %v, floor %v", workers["t3.d1"], tickets["bs-c"])
 	}
 }
@@ -125,7 +126,7 @@ func TestFloorDispatchLeavesABoundSession(t *testing.T) {
 	session(t, state, "cc-s", "bs-mine", repo, time.Minute)
 	_, workers, _ := compose(state,
 		TeamWorker{Dispatch: "t1.d1", Ticket: "bs-a", Kind: "ticket", Project: "proj", Agent: "claude", Worktree: repo, LaunchedAt: stamp(time.Minute)})
-	if w := workers["cc-s"]; w == nil || w["ticket"] != "bs-mine" || w["via"] == "orca" {
+	if w := workers["cc-s"]; w.Ticket != "bs-mine" || w.Via == "orca" {
 		t.Errorf("the session on another ticket = %v", w)
 	}
 }
@@ -139,11 +140,11 @@ func TestFloorFollowsTheFactoryFiles(t *testing.T) {
 	write("blueprint:\n  start: { to: polish }\n  stages:\n    polish:\n      displayName: Polish\n      steps: [polish, \"*\"]\n      to: end\n")
 	var cache factory.Cache
 	floor := func() (string, []map[string]any, any) {
-		s := Compose(Options{StateDir: state, SnapshotAt: stamp(0), Factory: cache.Get})
-		p := s["projects"].(obj)["proj"].(obj)
-		view := p["factory"].(map[string]any)
-		row := p["tickets"].(arr)[0].(obj)
-		return row["floor"].(obj)["stage"].(string), view["check"].(map[string]any)["problems"].([]map[string]any), view["fallback"]
+		p := Compose(Options{StateDir: state, Factory: cache.Get}).Projects["proj"]
+		if p.Factory == nil {
+			t.Fatal("a project with its own files has no factory")
+		}
+		return p.Tickets[0].Floor.Stage, p.Factory["check"].(map[string]any)["problems"].([]map[string]any), p.Factory["fallback"]
 	}
 	if stage, problems, fallback := floor(); stage != "polish" || len(problems) != 0 || fallback != nil {
 		t.Fatalf("custom stage: %s %v %v", stage, problems, fallback)
@@ -159,8 +160,8 @@ func TestFloorFollowsTheFactoryFiles(t *testing.T) {
 	if err := os.RemoveAll(filepath.Join(repo, ".babysit")); err != nil {
 		t.Fatal(err)
 	}
-	panics := Compose(Options{StateDir: state, SnapshotAt: stamp(0), Factory: func(string) (*factory.Factory, []factory.Problem, string) { panic("boom") }})
-	if panics["projects"].(obj)["proj"].(obj)["factory"] == nil {
-		t.Error("a panicking factory took the project's block")
+	panics := Compose(Options{StateDir: state, Factory: func(string) (*factory.Factory, []factory.Problem, string) { panic("boom") }})
+	if p := panics.Projects["proj"]; p.Tickets[0].Floor == nil {
+		t.Error("a panicking factory took the project's floor")
 	}
 }

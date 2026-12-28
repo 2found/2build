@@ -108,6 +108,8 @@ export const Roof = memo(function Roof({ width, height }: { width: number; heigh
 /* ── small line icons (16 px grid) ── */
 const IC: Record<string, string> = {
   gate: 'M2.5 14V5M13.5 14V5M2.5 7.5h11M5 7.5l2-2.5M9 7.5l2-2.5M1 14h14', stuck: 'M8 2l6.5 11.5h-13zM8 6.5v3.2M8 11.6v.1', decide: 'M8 2v12M3.5 4.5h9M3.5 4.5L1.5 9.5h4zM12.5 4.5l-2 5h4z', check: 'M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v2M10.5 2v2M6 10l1.5 1.5L10.5 9',
+  take: 'M2.5 8.500l3.500 3.500 7.500-8',
+  ask: 'M2 2.5h12v9H8.5L5 14.5v-3H2zM6.5 5.6a1.5 1.5 0 112 1.4c-.4.2-.5.5-.5.9M8 9.7v.1',
   mine: 'M8 8a2.7 2.7 0 100-5.4A2.7 2.7 0 008 8zM3 14c.4-3 2.4-4.2 5-4.2s4.6 1.2 5 4.2', edit: 'M3 13l.6-3L11 2.6l2.4 2.4L6 12.4z', run: 'M3 4.5l3.5 3.5L3 11.5M8.5 12H13', test: 'M2.5 4.5L4 6l2.5-3M2.5 10.5L4 12l2.5-3M9 5h4.5M9 11h4.5', read: 'M8 4C6.5 3 4.5 2.7 2 3v9.5c2.5-.3 4.5 0 6 1 1.5-1 3.5-1.3 6-1V3c-2.5-.3-4.5 0-6 1zM8 4v9.5',
   browse: 'M8 14A6 6 0 108 2a6 6 0 000 12zM2 8h12M8 2c2 2 2.5 4 2.5 6S10 12 8 14c-2-2-2.5-4-2.5-6S6 4 8 2z', think: 'M4 8h.1M8 8h.1M12 8h.1', quiet: 'M8 14A6 6 0 108 2a6 6 0 000 12zM8 4.5V8l2.3 1.5', unknown: 'M6 6c0-1.3.9-2 2-2s2 .7 2 1.9C10 7.3 8 7.4 8 9M8 11.7v.1',
   close: 'M3.5 3.5l9 9M12.5 3.5l-9 9', back: 'M10 3.5L5.5 8 10 12.5', plus: 'M8 3v10M3 8h10', ok: 'M3 8.5l3.2 3.2L13 4.8',
