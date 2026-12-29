@@ -39,6 +39,18 @@ type Step struct {
 	Why      string `json:"why"`
 	Open     int    `json:"open"` // backlog items not done
 	Done     int    `json:"done"`
+	// Ready are the items agents can build now, each on its own, the one of
+	// Input first.
+	Ready []Ask `json:"ready,omitempty"`
+	// Unreleased: something changed since the last version. Of leaves it out:
+	// it asks git, and only whoever runs a product without a person needs it.
+	Unreleased bool `json:"unreleased"`
+}
+
+// Ask is one item to build.
+type Ask struct {
+	Title string `json:"title"`
+	Input string `json:"input"`
 }
 
 // Item is one line of docs/BACKLOG.md.
@@ -47,11 +59,15 @@ type Item struct {
 	Title string
 	Skill string // what its Paste line runs; "" without one
 	Paste string // the request that line gives
+	// After names the items that come before it. Without the line that is every
+	// item above; "nothing" is none.
+	After []string
 }
 
 var (
 	itemLine  = regexp.MustCompile(`^\s*[-*] \[([ xX])\] (.+)$`)
 	pasteLine = regexp.MustCompile("^\\s*Paste: `[/$](?:bbs:)?([a-z-]+)(?: \"(.+)\")?")
+	afterLine = regexp.MustCompile(`(?i)^\s*After: (.+)$`)
 	bold      = regexp.MustCompile(`\*\*(.+?)\*\*`)
 	roundLine = regexp.MustCompile(`(?mi)^#+ round\b`)
 	decision  = regexp.MustCompile(`(?mi)^[-*\s]*\**decision\**:\**\s*(build|change|stop)\b`)
@@ -123,7 +139,7 @@ func Of(dir string) Step {
 		}
 	}
 	first, yours := open(items)
-	if (first == nil && s.Done > 0 || first != nil && first.Skill == "release") && unreleased(dir) {
+	if (first == nil && s.Done > 0 || first != nil && first.Skill == "release") && Unreleased(dir) {
 		s.Step, s.Why = Release, "What is built so far is not released."
 		return s
 	}
@@ -132,10 +148,7 @@ func Of(dir string) Step {
 		first, yours = open(items)
 	}
 	if first != nil {
-		s.Step, s.Workflow, s.Input = Build, "builder", cmp.Or(first.Paste, first.Title)
-		if !strings.Contains(s.Input, backlogFile) {
-			s.Input += " (an item of " + backlogFile + ")" // who builds it ticks it
-		}
+		s.Step, s.Workflow, s.Input, s.Ready = Build, "builder", first.ask(), ready(items, first)
 		s.Why = "Next on the list: " + first.Title
 		return s
 	}
@@ -162,6 +175,37 @@ func open(items []Item) (first *Item, yours int) {
 	return first, yours
 }
 
+// ask is the request that builds i, and says where it is ticked.
+func (i Item) ask() string {
+	input := cmp.Or(i.Paste, i.Title)
+	if !strings.Contains(input, backlogFile) {
+		input += " (an item of " + backlogFile + ")"
+	}
+	return input
+}
+
+// ready are first and the items after it that wait for nothing still open. An
+// open release ends the list: what is below it belongs to the next one.
+func ready(items []Item, first *Item) (out []Ask) {
+	pasted := slices.ContainsFunc(items, func(i Item) bool { return i.Skill != "" })
+	isOpen := func(title string) bool {
+		return !strings.EqualFold(title, "nothing") && !slices.ContainsFunc(items, func(i Item) bool { return i.Done && strings.EqualFold(i.Title, title) })
+	}
+	for i := range items {
+		item := &items[i]
+		if item.Skill == "release" && !item.Done {
+			break
+		}
+		if item.Done || pasted && item.Skill != "autopilot" {
+			continue
+		}
+		if item == first || len(item.After) > 0 && !slices.ContainsFunc(item.After, isOpen) {
+			out = append(out, Ask{Title: item.Title, Input: item.ask()})
+		}
+	}
+	return out
+}
+
 // Items are the lines of a backlog, in order.
 func Items(backlog string) (out []Item) {
 	for line := range strings.Lines(backlog) {
@@ -174,6 +218,10 @@ func Items(backlog string) (out []Item) {
 			out = append(out, Item{Done: m[1] != " ", Title: strings.TrimSpace(title)})
 		} else if m := pasteLine.FindStringSubmatch(line); m != nil && len(out) > 0 {
 			out[len(out)-1].Skill, out[len(out)-1].Paste = m[1], m[2]
+		} else if m := afterLine.FindStringSubmatch(line); m != nil && len(out) > 0 {
+			for name := range strings.SplitSeq(m[1], ";") {
+				out[len(out)-1].After = append(out[len(out)-1].After, strings.TrimSpace(name))
+			}
 		}
 	}
 	return out
@@ -222,9 +270,9 @@ func holds(dir string) (service, other bool) {
 	return service, other
 }
 
-// unreleased reports a change to the product after its last version tag
+// Unreleased reports a change to the product after its last version tag
 // (v1.2.0, or web-v1.2.0 for one of several), or no such tag.
-func unreleased(dir string) bool {
+func Unreleased(dir string) bool {
 	tag, err := git.Run(dir, "describe", "--tags", "--abbrev=0", "--match", "*v[0-9]*")
 	if err != nil {
 		return true

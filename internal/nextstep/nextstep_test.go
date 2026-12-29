@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -95,6 +96,39 @@ func TestItemsReadWhatEachRuns(t *testing.T) {
 	dir := t.TempDir()
 	if got := Request(dir); got != "" {
 		t.Errorf("request of an empty folder = %q", got)
+	}
+}
+
+func TestReadyItemsWaitForNothing(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{"go.mod": "module x", "docs/BACKLOG.md": `
+- [x] **Sign in**
+- [ ] **Store the key**
+- [ ] **Book a visit**
+  Paste: ` + "`/bbs:autopilot \"Book a visit\"`" + `
+- [ ] **Move a visit**
+  Paste: ` + "`/bbs:autopilot \"Move a visit\"`" + `
+- [ ] **Dark mode**
+  Paste: ` + "`/bbs:autopilot \"Dark mode\"`" + `
+  After: nothing
+- [ ] **Profile**
+  After: sign in
+  Paste: ` + "`/bbs:autopilot \"Profile\"`" + `
+- [ ] **Share a visit**
+  Paste: ` + "`/bbs:autopilot \"Share a visit\"`" + `
+  After: Sign in; Book a visit
+- [ ] **Second release**
+  Paste: ` + "`/bbs:release`" + `
+- [ ] **Later**
+  Paste: ` + "`/bbs:autopilot \"Later\"`" + `
+  After: nothing
+`})
+	got, titles := Of(dir), []string{}
+	for _, a := range got.Ready {
+		titles = append(titles, a.Title)
+	}
+	if want := []string{"Book a visit", "Dark mode", "Profile"}; !slices.Equal(titles, want) || got.Ready[0].Input != got.Input {
+		t.Errorf("ready = %q (%q first), want %q", titles, got.Input, want)
 	}
 }
 

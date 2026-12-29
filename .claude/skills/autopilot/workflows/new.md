@@ -191,7 +191,11 @@ paths, and the old address redirects once the product has its own.
    - [ ] **<what the user can do after it>** (R1, R3)
      Paste: `/bbs:autopilot "<one-line requirement> — R1, R3 in docs/REQUIREMENT.md, screens in prototype/<file>"`
    ```
-   in the preamble's `SKILL_REF` form.
+   in the preamble's `SKILL_REF` form. An item waits for every item above
+   it. When it does not need them, say so on a third line, so a factory can
+   build it at the same time: `After: nothing`, or `After: <item>; <item>`
+   with their bold titles. Two items that change the same screen or table
+   are not independent.
 2. **Skeleton commit**, the one commit autopilot ever makes (SKILL.md
    § Rules): only when this run started from a repository with no project
    code (its history holds nothing but autopilot's empty first commit), after readiness reports ready and `git status` shows no secret or

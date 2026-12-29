@@ -15,7 +15,7 @@ line what you are about to do before doing it.
 
 It reads `Prototype approved:` and `Market round: skipped` in
 `docs/REQUIREMENT.md`, the `## Round <n>` headings and `Decision:` lines of
-`docs/MARKET.md`, the ticks and `Paste:` lines of `docs/BACKLOG.md` (an item
+`docs/MARKET.md`, the ticks, `Paste:` and `After:` lines of `docs/BACKLOG.md` (an item
 without one waits for a person) and the last version tag. Keep those lines as
 written.
 

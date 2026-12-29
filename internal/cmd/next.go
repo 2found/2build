@@ -27,11 +27,20 @@ docs/BACKLOG.md, the services and the last version tag; nothing is stored.
   release     finished items wait for their release
   listen      all of it is live: take what users ask for
   stopped     the last market round said stop
-  unplanned   a project without these files: say what you want`,
+  unplanned   a project without these files: say what you want
+
+--json also names every item that can be built now ("ready"), for whoever runs
+several jobs at once, and says whether anything changed since the last version
+("unreleased").`,
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			s := nextstep.Of(dir)
 			if asJSON {
+				switch s.Step {
+				case nextstep.Prototype, nextstep.Market, nextstep.Setup, nextstep.Stopped:
+				default:
+					s.Unreleased = s.Step == nextstep.Release || nextstep.Unreleased(dir)
+				}
 				return json.NewEncoder(c.OutOrStdout()).Encode(s)
 			}
 			out := c.OutOrStdout()

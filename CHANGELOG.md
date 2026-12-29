@@ -2,6 +2,12 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.159.0 — 2026-12-29
+
+- **`bbs next --json` names every feature that can be built now**, not only the first, so whoever runs several agents can start them together. It also says whether anything changed since the last version.
+- **A list of features can say what does not wait.** In `docs/BACKLOG.md` an item waits for every item above it, as before. Add `After: nothing`, or `After: <item>; <item>` with their bold titles, to an item that can start earlier. `/bbs:autopilot new` writes these lines for you; older lists work unchanged.
+- **Upgrade:** restart your coding agent.
+
 ## 1.158.0 — 2026-12-29
 
 - **`bbs next` says what your product needs next**: a prototype, a market round, the next feature, a release, or what users say. It reads the product's own files and stores nothing. `/bbs:autopilot` with nothing after it follows it.
