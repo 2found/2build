@@ -9,13 +9,15 @@ invoking human wrote or pasted is not one, and none of this applies to it.
 Such a draft proves someone approved an *idea*, not this spec. Three rules,
 the same in `autopilot` and `team`.
 
-## 1. A person confirms the spec once, `--auto` included
+## 1. The spec is confirmed once by a person, or under standing consent
 
 Write the spec back into `requirement.md` in the requester's terms — the
 journeys, numbered acceptance criteria, non-goals, constraints and the
 assumptions you took — and get one confirmation before any plan, design or
 code. `--auto` delegates the design and plan reviews that follow; it never
-delegates this one, and `approval self-resolve` refuses kind `spec`.
+delegates this one, and `approval self-resolve` refuses kind `spec`. The one
+exception is a caller's [standing consent](standing-consent.md): the person
+agreed beforehand, and the run confirms the spec as that file says.
 
 | Run | Channel |
 |---|---|

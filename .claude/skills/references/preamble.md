@@ -134,6 +134,8 @@ the skill where possible.
 - `PROACTIVE=false`: run only requested skills; silently skip auto-invocation.
 - `TELEMETRY=off`: skip all telemetry; otherwise local only.
 - `SPAWNED=true`: skip welcome text and optional summaries.
+- `STANDING_CONSENT`, printed only when the caller set it: who approves a spec
+  or a plan follows [standing consent](standing-consent.md).
 
 ### Ticket consistency — the four-layer invariant
 1. Resolve identity on startup/resume: `BABYSIT_TICKET` → manifest cwd-match →

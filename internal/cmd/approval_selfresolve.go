@@ -126,10 +126,12 @@ func floorHits(text string) []string {
 // justified, and nothing exceeds the request — all three mean exactly as much
 // for a Go package as for a screen. Making them nullable too would turn the
 // escape hatch into a way to approve anything.
-var rubricKeys = []struct {
+type rubricKey struct {
 	canon, match string
 	nullable     bool
-}{
+}
+
+var rubricKeys = []rubricKey{
 	{canon: "coverage", match: "coverage"},
 	{canon: "host-page consistency", match: "host", nullable: true},
 	{canon: "reuse", match: "reuse"},
@@ -180,6 +182,10 @@ var rubricNoise = map[string]bool{
 // naturally writes (`- **Coverage** — …`, `* Reuse: …`). It returns the
 // evidence per canonical key and the keys still missing.
 func parseRubric(text string) (filled map[string]string, missing []string) {
+	return parseRubricKeys(text, rubricKeys)
+}
+
+func parseRubricKeys(text string, keys []rubricKey) (filled map[string]string, missing []string) {
 	filled = map[string]string{}
 	for _, line := range strings.Split(text, "\n") {
 		l := strings.TrimSpace(line)
@@ -194,7 +200,7 @@ func parseRubric(text string) (filled map[string]string, missing []string) {
 		}
 		key = strings.ToLower(strings.Trim(strings.TrimSpace(key), "*`_"))
 		val = strings.TrimSpace(val)
-		for _, rk := range rubricKeys {
+		for _, rk := range keys {
 			if !strings.HasPrefix(key, rk.match) || filled[rk.canon] != "" {
 				continue
 			}
@@ -216,7 +222,7 @@ func parseRubric(text string) (filled map[string]string, missing []string) {
 			}
 		}
 	}
-	for _, rk := range rubricKeys {
+	for _, rk := range keys {
 		if filled[rk.canon] == "" {
 			missing = append(missing, rk.canon)
 		}
@@ -239,6 +245,14 @@ var designArtifacts = []string{"requirement.md", "plan.md", "design.md", "protot
 // nothing at all for exactly the tickets that have a design spec.
 var designPointers = []string{"pointers.requirement", "pointers.plan", "pointers.design", "pointers.prototype"}
 
+// artifactPath resolves an artifact's name or pointer against the ticket.
+func artifactPath(st *ticket.Store, p string) string {
+	if filepath.IsAbs(p) {
+		return p
+	}
+	return filepath.Join(st.Home(), p)
+}
+
 // designText is the corpus the floor is checked against: what the foreman
 // asserts in the rubric plus what the worker actually wrote. Reading the
 // artifacts and not just the rubric is what keeps the floor from being
@@ -251,9 +265,7 @@ func designText(st *ticket.Store, rubric string) string {
 		if p == "" {
 			return
 		}
-		if !filepath.IsAbs(p) {
-			p = filepath.Join(st.Home(), p)
-		}
+		p = artifactPath(st, p)
 		if seen[p] {
 			return
 		}
@@ -275,7 +287,7 @@ func designText(st *ticket.Store, rubric string) string {
 
 // runApprovalSelfResolve is `bbs ticket approval self-resolve`.
 func runApprovalSelfResolve(st *ticket.Store, env identity.Env, args []string) {
-	fmID, rubricPath, rubric := os.Getenv("BABYSIT_FOREMAN"), "", ""
+	fmID, rubricPath, rubric, readPath := os.Getenv("BABYSIT_FOREMAN"), "", "", ""
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
 		case "--team", "--foreman":
@@ -284,9 +296,18 @@ func runApprovalSelfResolve(st *ticket.Store, env identity.Env, args []string) {
 			rubricPath, i = valueOf(args, i, "--rubric-file"), i+1
 		case "--rubric":
 			rubric, i = valueOf(args, i, "--rubric"), i+1
+		case "--read-file":
+			readPath, i = valueOf(args, i, "--read-file"), i+1
 		}
 	}
-	if fmID == "" {
+	consent := readStandingConsent()
+	if why := consent.needsPerson(); why != "" {
+		fmt.Fprintf(os.Stderr, "CONSENT: %s is not approved: %s\n", env.Ticket, why)
+		fmt.Println("escalate")
+		os.Exit(exitGrant)
+	}
+	useConsent := consent.By != "" && (fmID == "" || consent.covers(ticket.ReadDoc(st.IndexPath()).Get("approval.kind")))
+	if fmID == "" && !useConsent {
 		fmt.Fprintln(os.Stderr, "approval self-resolve: needs --team <id> (or BABYSIT_FOREMAN)")
 		os.Exit(2)
 	}
@@ -302,11 +323,28 @@ func runApprovalSelfResolve(st *ticket.Store, env identity.Env, args []string) {
 		fmt.Fprintln(os.Stderr, "approval self-resolve: needs --rubric or --rubric-file — an approval with no evidence is not an approval")
 		os.Exit(2)
 	}
-	rec, err := foreman.Load(fmID)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "approval self-resolve: %v\n", err)
-		os.Exit(1)
+	var team *foreman.Record
+	if fmID != "" {
+		loaded, err := foreman.Load(fmID)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "approval self-resolve: %v\n", err)
+			os.Exit(1)
+		}
+		team = &loaded
 	}
+	if useConsent {
+		report := ""
+		if readPath != "" {
+			b, err := os.ReadFile(readPath)
+			if err != nil || strings.TrimSpace(string(b)) == "" {
+				fmt.Fprintf(os.Stderr, "approval self-resolve: --read-file %s is missing or empty\n", readPath)
+				os.Exit(2)
+			}
+			report = string(b)
+		}
+		runConsentSelfResolve(st, env, consent, team, rubric, report)
+	}
+	rec := *team
 
 	// Gate order is load-bearing (floor → rubric → Allows). selfResolveGate
 	// owns it so tests can assert the order without going through os.Exit.
@@ -393,6 +431,7 @@ func selfResolveGate(st *ticket.Store, env identity.Env, rec foreman.Record, rub
 	}
 	// The spec of a requirement an agent drafted is confirmed by the person
 	// it was drafted for; --auto delegates design and plan reviews, not this.
+	// Under a caller's standing consent it never gets here (consentGate).
 	if ticket.ReadDoc(st.IndexPath()).Get("approval.kind") == "spec" {
 		return exitGrant, nil, "a spec confirmation is the requester's decision; relay it, never self-resolve it"
 	}
@@ -424,6 +463,7 @@ func isProjectGate(kind string) bool {
 		return false
 	}
 	_, known := builtin.GateFor(kind)
+	known = known || kind == "spec"
 	// The floor reads the primary checkout; a ticket's worktree can hold a
 	// newer line. A gate in either one is the owner's.
 	primary, _ := git.PrimaryWorktreeIn("")

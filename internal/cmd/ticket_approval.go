@@ -169,6 +169,12 @@ func formatComment(n approvalNote) string {
 // `missing` is set when there is nothing pending — the dashboard turns that into
 // a 409 rather than inventing a record to resolve.
 func approvalResolve(st *ticket.Store, action, note, actor string) (state string, missing bool, err error) {
+	return approvalResolveWith(st, action, note, actor, nil)
+}
+
+// approvalResolveWith also keeps extra in the resolution: what an approval no
+// person gave rested on.
+func approvalResolveWith(st *ticket.Store, action, note, actor string, extra map[string]interface{}) (state string, missing bool, err error) {
 	outcome, ok := approvalOutcome[action]
 	if !ok {
 		return "", false, fmt.Errorf("unknown decision %q (approve|redirect|drop)", action)
@@ -190,9 +196,11 @@ func approvalResolve(st *ticket.Store, action, note, actor string) (state string
 		}
 		at := time.Now().UTC().Format(time.RFC3339)
 		doc.Set("approval.state", outcome)
-		resolved, err := json.Marshal(map[string]interface{}{
-			"outcome": outcome, "actor": actor, "at": at, "note": note,
-		})
+		resolution := map[string]interface{}{"outcome": outcome, "actor": actor, "at": at, "note": note}
+		for k, v := range extra {
+			resolution[k] = v
+		}
+		resolved, err := json.Marshal(resolution)
 		if err != nil {
 			return err
 		}

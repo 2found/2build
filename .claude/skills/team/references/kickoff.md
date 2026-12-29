@@ -68,7 +68,7 @@ corrects goes round once more, not mid-run. Under `--auto` ask nothing but a
 User Challenge; the spec and its assumptions go to the design review instead.
 
 A requirement **an agent drafted** (a Soot `company-loop` draft, another
-agent's ticket) is the exception: a person confirms its spec once even under
+agent's ticket) is the exception: its spec is confirmed once even under
 `--auto`, its after-release criteria are rewritten into checkable ones, and
 its effort estimate bounds the design — all three per
 [agent-drafted requirements](../references/agent-drafted-requirements.md).

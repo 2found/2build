@@ -111,7 +111,8 @@ Before phase tickets, worktrees, or production dispatch:
      it: `self-resolve` clears the floor for a plan whose parent design a
      human approved, and the plan goes to you (`task ask`), never the human —
      review it at `high` effort against the brief. Under a design you
-     approved yourself (`--auto`), the floor still reaches a human.
+     approved yourself (`--auto`), the floor still reaches a human. A caller's
+     [standing consent](../references/standing-consent.md) replaces this bullet.
    - `M`/`L` — **self-approve**: the worker judges its plan against the
      accepted parent artifacts with `human-review`, writes the five-line
      rubric with named evidence, runs `approval publish --kind plan`, and

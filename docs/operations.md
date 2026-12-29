@@ -75,7 +75,8 @@ Bounded judgments use one `semantic-decision` step, judged by the current LLM. T
 Team's parent plan requires human review unless explicit, persisted `--auto`
 delegates it. Ticket plans are approved within the accepted parent plan
 and current bounds: `XS`/`S` have none, `M`/`L` by the ticket worker as Team's delegate,
-escalating to Team only on the floor or a material deviation; one that neither may approve parks that ticket only. A phase's
+escalating to Team only on the floor or a material deviation; one that neither may approve parks that ticket only
+([standing consent](../.claude/skills/references/standing-consent.md) replaces the floor rule for its caller). A phase's
 production release go is never delegated: `approval self-resolve` refuses kind
 `release` under every posture and grant. Semantic judgment evaluates the rubric; `approval
 self-resolve` still enforces floor → rubric → authority → approval. A model's
@@ -485,6 +486,9 @@ what still goes to a human.
 - `bbs team grant <id>` only narrows the default: `--hours`, `--max`,
   `--tickets`. `--unbounded` must be typed. `bbs team grant revoke <id>`
   returns to the unbounded default; it does **not** force human-held.
+- A caller that runs agents where nobody sits, such as a Soot factory, can pass
+  the owner's yes to specs and plans in two environment variables.
+  [Standing consent](../.claude/skills/references/standing-consent.md) owns them.
 
 ## Watching a team
 

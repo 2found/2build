@@ -41,9 +41,9 @@ workflow steps.
    - Seed `requirement.md` with open decisions listed, never papered over
      ([finding-unknowns](../../../shared/finding-unknowns.md)).
    - A requirement an agent drafted (a Soot draft, another agent's ticket) is
-     confirmed by a person once before step 4, `--auto` included, with its
-     after-release criteria rewritten and its effort estimate as the plan's size
-     bound: [agent-drafted requirements](../../../shared/agent-drafted-requirements.md).
+     confirmed once before step 4, `--auto` included, with its after-release
+     criteria rewritten and its effort estimate as the plan's size bound; who
+     confirms it is in [agent-drafted requirements](../../../shared/agent-drafted-requirements.md).
    - Before edits, record the starting HEAD, integration base and pre-existing
      working changes in the checkpoint; keep that baseline on resume, so the
      ticket's own changes stay distinguishable.

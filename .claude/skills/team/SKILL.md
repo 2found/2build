@@ -38,8 +38,9 @@ The CLI enforces these; never work around a refusal, it names what is missing.
 - Only the **last** phase asks for a release go, and it is the human's alone under
   every posture. Earlier phases are `none` (ship with the handover) or `auto` (the
   human allowed it when approving the design). A failed release stops the line.
-- A ticket plan that touches money, auth or irreversible data is approved by you,
-  not the human, only when the human approved the project design it builds on.
+- A ticket plan on money, auth or irreversible data is approved by you, not the
+  human, only if the human approved its project design or under
+  [standing consent](../references/standing-consent.md).
 - Phases integrate and release in order; one that changes a contract another team
   owns does not integrate. A gate declared in `.babysit/factory/` stops the phase
   for a person, `--auto` included ([factory gates](../references/factory-gates.md)).

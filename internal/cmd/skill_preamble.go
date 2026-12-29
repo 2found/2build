@@ -62,6 +62,9 @@ func skillPreamble(rec skillRuntimeRecord) {
 	} {
 		fmt.Printf("%s: %s\n", field[0], field[1])
 	}
+	if c := readStandingConsent(); c.By != "" || c.StartedBy != "" {
+		fmt.Printf("STANDING_CONSENT: %s (started by: %s)\n", orDefault(c.By, "none"), orDefault(c.StartedBy, "not said"))
+	}
 
 	a := &apState{slug: env.Slug, branch: env.Branch, ticket: env.Ticket, stateRoot: env.ProjectHome}
 	if snapshot, err := collectAutopilotSnapshot(a, ""); err == nil {

@@ -207,6 +207,9 @@ Subcommands:
   approval comments                        list the comments on the open decision
   approval self-resolve --team ID (--rubric JSON | --rubric-file FILE)
                     a team lead records the approval verdict with its evidence
+  approval self-resolve (--rubric JSON | --rubric-file FILE) [--read-file FILE]
+                    the run approves its own spec or plan, only under the
+                    caller's BABYSIT_STANDING_CONSENT and BABYSIT_STARTED_BY=inside
   set-sibling --role R --repo REPO --ticket T
   set-pointer <key> <value>
   ensure-size                   resolve ticket_size (XS|S|M|L); estimate from diff if unset

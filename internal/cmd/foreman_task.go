@@ -171,6 +171,12 @@ func renderTaskSpec(t foreman.Task, spec string) string {
 	if t.ProjectHome != "" {
 		exports = "BABYSIT_PROJECT_HOME=" + t.ProjectHome + " " + exports
 	}
+	// Who began the work and what the owner agreed to hold for the worker too.
+	for _, name := range []string{consentEnv, startedByEnv} {
+		if v := os.Getenv(name); v != "" {
+			exports += " " + name + "=" + shellQuote(v)
+		}
+	}
 	fmt.Fprintf(&b, "Before any bbs command: `export %s`.\n\n", exports)
 	b.WriteString(strings.TrimRight(spec, "\n"))
 	b.WriteString(prototypeSection(t))

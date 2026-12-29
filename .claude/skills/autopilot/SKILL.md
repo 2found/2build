@@ -92,6 +92,12 @@ set-pointer autopilot_auto true`, so a resume keeps it.
    continue on `proceed`, repair `revise` once in place. A genuine User Challenge
    ends the run with a `NEEDS_CONTEXT` block through the invocation channel.
 
+### Standing consent
+When the preamble printed `STANDING_CONSENT`, [that file](../references/standing-consent.md)
+decides who approves the spec and the plan, with or without `--auto`: each gets
+an approval record before code, in place of the design question, step 4 and the
+money, auth and irreversible-data stop.
+
 ## The work loop
 The workflow file is a mode router plus gate list, not a script: pick the mode from
 durable state, honor the gates, and work freely between them.

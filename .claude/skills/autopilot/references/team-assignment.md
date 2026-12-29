@@ -58,7 +58,9 @@ steps and ends when the ticket is ready for its phase's integration:
    it while pending, continue on `approved` (revise on a redirect), and end
    the Dispatch with `NEEDS_CONTEXT` only if it is still pending after two
    hours.
-   Never implement on an unapproved plan record.
+   Never implement on an unapproved plan record. With `STANDING_CONSENT` printed,
+   the rubric and what exits 3 to 5 mean are in
+   [standing consent](../references/standing-consent.md).
 3. **Build** with focused checks only — typecheck, lint and the unit tests
    of the touched code, through
    [`bbs check`](../references/preamble.md#long-commands), fixed until green — and report as soon as they pass:
