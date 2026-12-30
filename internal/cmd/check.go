@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"sort"
@@ -363,7 +364,7 @@ func cutRunes(s string, n int) string {
 
 // checkTree identifies the content a check in dir sees: every tracked and
 // untracked file of its checkout. Empty means a result cannot be reused: no
-// git, or a submodule with edits, whose content the parent's tree leaves out.
+// git, or a submodule with edits, whose content the parent's index leaves out.
 func checkTree(dir string) string {
 	top := gitOutIn(dir, "rev-parse", "--show-toplevel")
 	if top == "" {
@@ -382,11 +383,85 @@ func checkTree(dir string) string {
 			}
 		}
 	}
-	tree, err := worktreeTree(top)
+	digest, err := contentDigest(top)
 	if err != nil {
 		return ""
 	}
-	return tree
+	return digest
+}
+
+const checkIndexPrefix = "tree-"
+
+// contentDigest hashes the mode, path and content of every tracked and
+// untracked file of the checkout at top, .gitignore honored. An index of its
+// own under checksHome remembers what each file hashed to, so git reads only
+// files whose stat changed. --info-only hashes without storing: nothing is
+// written into the repository. The digest is no tree object; what needs one
+// calls worktreeTree.
+func contentDigest(top string) (string, error) {
+	sum := sha256.Sum256([]byte(top))
+	key := checkIndexPrefix + hex.EncodeToString(sum[:8])
+	// One at a time per checkout: a second caller waits, then finds it hashed.
+	unlock, err := lockCheckKey(key)
+	if err != nil {
+		return "", err
+	}
+	defer unlock()
+	index := filepath.Join(checkKeyDir(key), "index")
+	os.Remove(index + ".lock") // left by a killed run; ours is the only one now
+
+	git := func(env []string, stdin string, args ...string) ([]string, error) {
+		// The first two keep the private index one plain file. Without the LFS
+		// filter an untracked large file is not copied into .git/lfs.
+		c := exec.Command("git", append([]string{"-c", "core.splitIndex=false", "-c", "core.fsmonitor=false",
+			"-c", "filter.lfs.process=", "-c", "filter.lfs.clean=", "-c", "filter.lfs.required=false"}, args...)...)
+		c.Dir = top
+		c.Env = append(os.Environ(), env...)
+		c.Stdin = strings.NewReader(stdin)
+		out, err := c.Output()
+		if err != nil {
+			return nil, fmt.Errorf("git %s: %w", args[0], err)
+		}
+		return strings.FieldsFunc(string(out), func(r rune) bool { return r == 0 }), nil
+	}
+
+	// The repository's own index says which files count.
+	listed, err := git(nil, "", "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+	if err != nil {
+		return "", err
+	}
+	deleted, err := git(nil, "", "diff-files", "-z", "--name-only", "--diff-filter=D")
+	if err != nil {
+		return "", err
+	}
+	present := make(map[string]bool, len(listed))
+	for _, path := range listed {
+		present[strings.TrimSuffix(path, "/")] = true // a nested repository ends in /
+	}
+	for _, path := range deleted {
+		delete(present, path)
+	}
+	var paths strings.Builder
+	for path := range present {
+		paths.WriteString(path + "\x00")
+	}
+	private := []string{"GIT_INDEX_FILE=" + index}
+	if _, err := git(private, paths.String(), "update-index", "-z", "--add", "--remove", "--replace", "--info-only", "--stdin"); err != nil {
+		os.Remove(index) // it may be the unreadable part; the next call starts over
+		return "", err
+	}
+	entries, err := git(private, "", "ls-files", "-z", "--stage")
+	if err != nil {
+		return "", err
+	}
+	digest := sha256.New()
+	for _, entry := range entries {
+		// The index may still hold files that are gone or ignored by now.
+		if _, path, _ := strings.Cut(entry, "\t"); present[path] {
+			digest.Write([]byte(entry + "\x00"))
+		}
+	}
+	return hex.EncodeToString(digest.Sum(nil)), nil
 }
 
 // ─── queue ───────────────────────────────────────────────────────────────────
@@ -526,6 +601,13 @@ func pruneCheckJobs(now time.Time) {
 			continue
 		}
 		os.RemoveAll(checkJobDir(e.Name()))
+	}
+	// Every use of a checkout's index touches its directory.
+	keys, _ := filepath.Glob(checkKeyDir(checkIndexPrefix + "*"))
+	for _, dir := range keys {
+		if fi, err := os.Stat(dir); err == nil && now.Sub(fi.ModTime()) >= checkKeepJobs {
+			os.RemoveAll(dir)
+		}
 	}
 }
 

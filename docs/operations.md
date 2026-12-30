@@ -177,6 +177,11 @@ a network service, an environment variable or an ignored file is not part of tha
 content: use `--fresh` for a check that depends on one. Runs and logs live in `~/.babysit/checks/` for
 seven days.
 
+To tell whether files changed, `bbs check` keeps an index per checkout in
+`~/.babysit/checks/keys/tree-*`, dropped after seven days without use. The first
+check of a checkout reads every file once; later ones read only files that
+changed. Nothing is written into the repository's `.git`.
+
 ### Project review and delivery evidence
 
 Team clarifies the requirement, then has one worker prepare the basic
