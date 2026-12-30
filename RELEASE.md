@@ -110,8 +110,8 @@ restore the local CLI to its recorded previous artifact if necessary.
 
 CI does not update the website; this step does, after hypercare, and the
 release is not complete until 2found.dev serves this tag's docs and downloads.
-Run it from the canonical `kiem-lai/2found.dev` checkout on a clean, current
-`main` (`pnpm install --frozen-lockfile` first when `node_modules` is missing):
+Run it in a clean clone or worktree of `2found.dev` on its current
+`develop` (`pnpm install --frozen-lockfile` first when `node_modules` is missing):
 
 ```sh
 cd ../2found.dev
@@ -123,8 +123,8 @@ git add content/2build public/downloads
 git commit -m "docs(2build): sync v<version> snapshot and downloads"
 ```
 
-Then ship it by the site's own `RELEASE.md` full-release path (push `main`,
-package the checked `out/`, deploy that digest) and verify
+Push it to `develop`, then ship it as a release of the site by its own
+`RELEASE.md` (`develop` to `main`, tag, full-release path) and verify
 `https://2found.dev/downloads/2build.md` names this version. If the refresh
 cannot run (no checkout, no Docker or crane, no 2server connection), record a
 concern in the release report with these commands as its next step. Do not
