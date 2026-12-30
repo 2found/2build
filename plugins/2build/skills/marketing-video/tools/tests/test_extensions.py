@@ -161,7 +161,7 @@ class CommandEngine(unittest.TestCase):
             # an unchanged line drawn again gets a new seed, and words the ASR never heard are flagged
             r = mvf(cd, "voice", "s01-test", "--redo", "B02")
             self.assertIn("1 line(s) to voice with fake, 2 reused from t01", r.stdout)
-            self.assertIn('WARN B02: Whisper did not hear "a b" at 0.50s', r.stdout)
+            self.assertIn('WARN B02: the ASR did not hear "a b" at 0.50s', r.stdout)
             m = json.loads((cd / "07-video/s01-test/takes/t02/manifest.json").read_text())
             self.assertEqual({c["id"]: c.get("salt") for c in m["cues"]}, {"B01": None, "B02": ":t02", "B03": None})
             self.assertIn("no spoken line B9", mvf(cd, "voice", "s01-test", "--redo", "B9", ok=False).stderr)

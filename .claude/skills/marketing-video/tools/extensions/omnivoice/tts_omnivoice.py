@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Voice a marketing script locally with OmniVoice; Whisper times each word.
+"""Voice a marketing script locally with OmniVoice; tinyasr or Whisper times each word.
 
-Runs in its own Python environment for torch, OmniVoice and Whisper — by default an
+Runs in its own Python environment for torch, OmniVoice and Whisper (tinyasr runs in Node) — by default an
 ephemeral `uv run --with …` env built by extension.py, or $MVF_OMNIVOICE_PYTHON —
 through the heavy prefix when one is configured. Its text frontend is the sibling
 tts_text.py. `mvf voice --engine omnivoice` and `mvf voice-design` call it; run it by
@@ -18,7 +18,7 @@ Nothing checks what was said against the script: listen to every line.
 Display words map to spoken words one to many (a brand respelling, a number said
 as words), so captions keep the script's spelling with the voice's timing. Vietnamese
 written forms (numbers, dates, times, money, percent, ranges) are read by
-vi_numbers.py, on the script side and on what Whisper heard.
+vi_numbers.py, on the script side and on what the ASR heard.
 """
 from __future__ import annotations
 
@@ -27,6 +27,7 @@ import difflib
 import hashlib
 import json
 import re
+import subprocess
 import sys
 import time
 import unicodedata
@@ -45,6 +46,7 @@ LANG_NAMES = {"vi": "vietnamese", "en": "english", "ja": "japanese", "zh": "chin
               "fr": "french", "de": "german", "es": "spanish", "pt": "portuguese", "id": "indonesian", "th": "thai"}
 PERCENT = {"vi": "phần trăm", "en": "percent"}
 SIL_DB = -40.0
+TINYASR_LANGS = ("vi", "en", "es", "it", "pt", "fr", "de", "id")  # MODELS in tinyasr.mjs
 
 
 def sha(path: Path) -> str:
@@ -241,6 +243,37 @@ def wav_info(path: Path):
 
 # ---------- word timing (ASR alignment) ----------
 
+def asr_for(model: str | None, lang: str) -> str:
+    """The recognizer that times the words: the one asked for, else tinyasr where it times single words."""
+    return model or ("tinyasr" if lang in TINYASR_LANGS else "openai/whisper-small")
+
+
+def ears_for(model: str, lang: str):
+    return TinyEars(lang) if model == "tinyasr" else Ears(model)
+
+
+class TinyEars:
+    """tinyasr.mjs kept running for the whole take: one path in, one JSON line out."""
+
+    def __init__(self, lang: str):
+        self.p = subprocess.Popen(["node", str(HERE / "tinyasr.mjs"), "--language", lang, "--json"],
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
+
+    def hear(self, wav: Path, lang: str) -> dict:
+        try:
+            self.p.stdin.write(f"{wav}\n")
+            self.p.stdin.flush()
+            line = self.p.stdout.readline()
+        except BrokenPipeError:
+            line = ""
+        if not line:
+            raise SystemExit(f"tinyasr stopped before it timed {wav.name} (its error is above). "
+                             "Fix that, or time this take with Whisper: --opt asr-model=openai/whisper-small")
+        r = json.loads(line)
+        return {"heard": r["text"], "words": [{"w": normalize_vi(w["text"]) if lang == "vi" else w["text"],
+                                               "s": w["start"], "e": w["end"]} for w in r["words"]]}
+
+
 class Ears:
     def __init__(self, model: str):
         import os
@@ -273,7 +306,7 @@ class Ears:
 
 
 def align(display: str, counts: list[int], spoken: str, heard: dict, speech: tuple[float, float]) -> list:
-    """Display words with times: matched words take Whisper's, the rest are interpolated."""
+    """Display words with times: matched words take the ASR's, the rest are interpolated."""
     sp_raw = fold(spoken)
     sp, sp_map = _merge_letters(sp_raw)
     h_raw, h_times_raw = [], []
@@ -321,7 +354,7 @@ def align(display: str, counts: list[int], spoken: str, heard: dict, speech: tup
         span = times[k:k + c] or [(speech[1], speech[1])]
         out.append({"w": w, "s": round(span[0][0], 3), "e": round(max(span[-1][1], span[0][0] + 0.05), 3)})
         if c and not any(heard_tok[k:k + c]):
-            out[-1]["unheard"] = True  # Whisper did not hear it: interpolated, maybe never said
+            out[-1]["unheard"] = True  # the ASR did not hear it: interpolated, maybe never said
         k += c
     # Monotonic, inside the speech span.
     last = speech[0]
@@ -395,7 +428,7 @@ class Voice:
             w.writeframes(pcm)
 
 
-def voice_cue(v: Voice, ears: Ears, cue: dict, lang: str, speed: float, say: dict, out: Path,
+def voice_cue(v: Voice, ears: Ears | TinyEars, cue: dict, lang: str, speed: float, say: dict, out: Path,
               instruct: str | None = None) -> dict:
     spoken, counts = spoken_text(cue["text"], lang, say)
     plan = chunk_plan(spoken, lang)
@@ -414,8 +447,9 @@ def voice_cue(v: Voice, ears: Ears, cue: dict, lang: str, speed: float, say: dic
             "duration_s": round(dur, 3), "speech": [round(speech[0], 3), round(speech[1], 3)], "words": ws}
 
 
-def run_take(job: dict, out: Path, asr_model: str) -> None:
+def run_take(job: dict, out: Path, asr_model: str | None) -> None:
     lang, voice, say = job["language"], job["voice"], say_map(job.get("say"))
+    asr_model = asr_for(asr_model, lang)
     speed = float(voice.get("speed", 1.0))
     if voice["mode"] != "clone" and not voice.get("instruct"):
         # no clone prompt and no instruct: OmniVoice draws a new speaker for every cue (each has its own seed)
@@ -435,7 +469,7 @@ def run_take(job: dict, out: Path, asr_model: str) -> None:
     if ref:
         v.clone(ref, ref_text)
     v.__dict__.setdefault("_prompts", {})[None] = v.prompt
-    ears = Ears(asr_model)
+    ears = ears_for(asr_model, lang)
     cues = []
     for c in job["cues"]:
         # a cue with its own reference (a second voice) speaks as a clone of it; the rest keep the script voice
@@ -453,11 +487,13 @@ def run_take(job: dict, out: Path, asr_model: str) -> None:
     print(f"VOICED {len(cues)} cues → {out}; listen to every line")
 
 
-def run_rehear(job: dict, take: Path, asr_model: str) -> None:
+def run_rehear(job: dict, take: Path, asr_model: str | None) -> None:
     """Re-time the words of an existing take (recorded lines, an alignment fix): same audio."""
     mp = take / "manifest.json"
     manifest = json.loads(mp.read_text(encoding="utf-8"))
-    lang, say, ears = manifest["language"], say_map(job.get("say")), Ears(asr_model)
+    lang, say = manifest["language"], say_map(job.get("say"))
+    asr_model = asr_for(asr_model, lang)
+    ears = ears_for(asr_model, lang)
     for c in manifest["cues"]:
         spoken, counts = spoken_text(c["text"], lang, say)
         wav = take / c["path"]
@@ -497,7 +533,7 @@ def main() -> None:
     ap.add_argument("mode", choices=["take", "design", "rehear"])
     ap.add_argument("--job", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--asr-model", default="openai/whisper-small")
+    ap.add_argument("--asr-model", help="tinyasr or a Whisper model; default: asr_for()")
     a = ap.parse_args()
     job = json.loads(a.job.read_text(encoding="utf-8"))
     if a.mode == "take":

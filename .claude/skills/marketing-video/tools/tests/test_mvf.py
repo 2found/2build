@@ -5,6 +5,8 @@ import io
 import importlib.util
 import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -473,8 +475,47 @@ class Speech(unittest.TestCase):
         ws = tts.align("one two three four five", c, sp, heard, (0, 1.2))
         self.assertEqual([w["w"] for w in ws], ["one", "two", "three", "four", "five"])
         self.assertTrue(0.2 <= ws[1]["s"] < ws[2]["s"] < ws[3]["s"] < 1.0)
-        # a run Whisper never heard is flagged: the take may have dropped it
+        # a run the ASR never heard is flagged: the take may have dropped it
         self.assertEqual([w["w"] for w in ws if w.get("unheard")], ["two", "three", "four"])
+
+
+class WordTiming(unittest.TestCase):
+    """tinyasr times the words where it has word times; Whisper keeps the other languages."""
+
+    def test_each_language_gets_an_asr_that_times_single_words(self):
+        self.assertEqual([tts.asr_for(None, x) for x in ("vi", "en", "ja", "ko")],
+                         ["tinyasr", "tinyasr", "openai/whisper-small", "openai/whisper-small"])
+        self.assertEqual(tts.asr_for("openai/whisper-medium", "vi"), "openai/whisper-medium")
+
+    def node(self, js: str) -> str:
+        mod = (Path(tts.__file__).with_name("tinyasr.mjs")).as_uri()
+        r = subprocess.run(["node", "--input-type=module", "-e", f"import {{ hold, MODELS }} from {json.dumps(mod)}; {js}"],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout
+
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_the_worker_and_the_runner_list_the_same_languages(self):
+        self.assertEqual(set(json.loads(self.node("console.log(JSON.stringify(Object.keys(MODELS)))"))), set(tts.TINYASR_LANGS))
+
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_a_word_is_held_until_the_sound_stops_or_the_next_word(self):
+        # sound 0.00-0.50 s, silence to 0.90 s, sound to 1.20 s; the ASR ended every word 40 ms after it began
+        out = json.loads(self.node("""
+            const on = Array.from({ length: 120 }, (_, i) => i < 50 || i >= 90);
+            const w = (start) => ({ text: "x", start, end: start + 0.04 });
+            console.log(JSON.stringify(hold([w(0), w(0.2), w(0.9)], on).map((x) => x.end)));"""))
+        self.assertEqual(out, [0.2, 0.5, 1.2])
+
+    def test_a_dead_runner_names_the_line_and_the_way_on(self):
+        ears = tts.TinyEars.__new__(tts.TinyEars)
+        ears.p = subprocess.Popen([sys.executable, "-c", ""], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        ears.p.wait()
+        with self.assertRaises(SystemExit) as e:
+            ears.hear(Path("B01.wav"), "vi")
+        self.assertIn("B01.wav", str(e.exception))
+        self.assertIn("asr-model=openai/whisper-small", str(e.exception))
+        ears.p.stdout.close()
 
 
 class OmniVoiceTake(unittest.TestCase):

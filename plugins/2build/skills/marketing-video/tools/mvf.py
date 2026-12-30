@@ -860,7 +860,7 @@ def cmd_voice(a):
     for x in m["cues"]:
         miss = unheard(x)
         if miss:
-            print(f"WARN {x['id']}: Whisper did not hear {miss}: the take may have dropped them. Listen there; "
+            print(f"WARN {x['id']}: the ASR did not hear {miss}: the take may have dropped them. Listen there; "
                   f"if they are missing, `mvf voice {s['id']} --redo {x['id']}` draws it again")
 
 

@@ -2,7 +2,7 @@
 
 `mvf voice --engine omnivoice` (or `"voice_engine": "omnivoice"` in campaign.json)
 voices a script with [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice) on
-this machine, once per line. Whisper times each word for the captions; nothing
+this machine, once per line. An ASR model times each word for the captions; nothing
 checks what was said, so listen to every line.
 
 - **Voices.** None ship. Voice references are machine-local and never committed.
@@ -20,7 +20,14 @@ checks what was said, so listen to every line.
 - **Heavy jobs.** If the machine is shared, set `MVF_HEAVY` or `"heavy"` in
   `.babysit/marketing-video/config.json` to a queue or lock command. Every
   model and render job then runs through that prefix.
-- **Options.** `--opt asr-model=openai/whisper-medium`.
+- **Word timing.** [tinyasr](https://github.com/dkaraush/tinyasr) times vi, en,
+  es, it, pt, fr, de and id. `tinyasr.mjs` runs it in Node 22+ and downloads
+  30–40 MB per language once, pinned and hash-checked, to `~/.cache/tinyasr/`.
+  Other languages use `openai/whisper-small`: tinyasr gives Japanese one time
+  per sentence and Korean one per syllable. Choose with
+  `--opt asr-model=tinyasr` or `--opt asr-model=openai/whisper-medium`.
+  Using it in another project:
+  [tinyasr guide](https://github.com/2found/2build/blob/main/docs/tinyasr.md).
 
 `tts_text.py` (cleaning and chunking) and `vi_numbers.py` (Vietnamese numbers
 read as words) are stdlib-only helpers for the worker. mvf's tests exercise

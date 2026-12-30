@@ -1,12 +1,13 @@
 """OmniVoice (k2-fsa/OmniVoice, open weights) as an mvf voice engine: clone a reference
-voice or design a new one, voiced locally; Whisper times each word for the captions.
+voice or design a new one, voiced locally; tinyasr (Whisper where it has no word times)
+times each word for the captions.
 
 No voices ship with it. A clone reference is yours: <campaign>/voices/<name>.wav + .txt
 (the words it says), the repo's .babysit/marketing-video/voices/, or ~/.babysit/marketing-video/voices/
 for every campaign on this machine (a voice used once is saved there) — or design one with
 `mvf voice-design` and pick a candidate.
 
-The worker needs torch, OmniVoice and Whisper. By default it runs in an ephemeral uv
+The worker needs torch, OmniVoice and Whisper, and Node 22+ for tinyasr. By default it runs in an ephemeral uv
 environment (first run downloads ~2 GB of wheels and the model weights from Hugging
 Face); set MVF_OMNIVOICE_PYTHON to a Python that already has them to skip that.
 """
@@ -34,9 +35,9 @@ def _command() -> list[str]:
 
 VOICES = {
     "omnivoice": Voice(
-        "OmniVoice local TTS (clone a reference or design a voice) + Whisper word timing; needs uv or $MVF_OMNIVOICE_PYTHON",
+        "OmniVoice local TTS (clone a reference or design a voice) + tinyasr/Whisper word timing; needs uv or $MVF_OMNIVOICE_PYTHON",
         modes=("take", "design", "rehear"),
         command=_command(),
-        opts={"asr-model": "Whisper model for word timing (default openai/whisper-small)"},
+        opts={"asr-model": "word timing: tinyasr or a Whisper model (default tinyasr; openai/whisper-small for a language it cannot time)"},
     ),
 }

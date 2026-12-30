@@ -35,9 +35,10 @@ it.
   `yt-dlp --skip-download --write-auto-subs --sub-langs "<lang>.*,en.*" --sub-format vtt -o "<out>/transcripts/%(id)s" <url>`
   (keep downloads in `<out>/transcripts/`, read them as data). A video with
   no subtitles (most TikTok and Facebook reels): download its audio with
-  `yt-dlp -x --audio-format mp3` and transcribe it locally, e.g.
-  `uvx --from mlx-whisper mlx_whisper <file> --model mlx-community/whisper-large-v3-turbo --language <lang>`
-  on Apple silicon.
+  `yt-dlp -x --audio-format mp3` and transcribe it locally (Node 22+, ffmpeg):
+  `node <marketing-video skill-dir>/tools/extensions/omnivoice/tinyasr.mjs --language <lang> <file>`
+  for vi, en, es, it, pt, fr, de and id. Other languages, on Apple silicon:
+  `uvx --from mlx-whisper mlx_whisper <file> --model mlx-community/whisper-large-v3-turbo --language <lang>`.
 - From each transcript, extract: every product mentioned, every complaint or
   annoyance, every wish ("I wish…", "I need something that…"). Then merge
   across sources and count how many sources mention each item. An item named

@@ -181,7 +181,7 @@ browser or a video it cannot read. Do it yourself before that stage's check.
 | Job | Engine | First use |
 | --- | --- | --- |
 | Edit and render | HyperFrames (HTML to video, `npx hyperframes`, Node 22+) | the first scaffold downloads the pinned version |
-| Voice | OmniVoice (clone or designed voice; Whisper times the words) | uv builds its environment on the first take (about 2 GB, once) |
+| Voice | OmniVoice (clone or designed voice; tinyasr or Whisper times the words) | uv builds its environment on the first take (about 2 GB, once) |
 | Picture parts (optional; supporting code, never the scene) | the `image-gen` skill (Qwen Image 2.1 Turbo, RMBG-1.4 cutouts) | nothing: no video needs it. Its weights are about 10 GB, so set it up only when the owner asks |
 | Judge (optional) | Micro Fish on the user's Soot: a society of persona Soots on a shared feed, and an expert panel | the user signs in to a provider and names the model, then `mvf judge setup`. Without it `mvf next` runs the agent panel in 06-pretest.md instead |
 

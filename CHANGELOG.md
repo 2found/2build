@@ -2,6 +2,15 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.160.0 — 2026-12-30
+
+- **marketing-video: captions follow the voice more closely.** [tinyasr](https://github.com/dkaraush/tinyasr) now times the words in Vietnamese, English, Spanish, Italian, Portuguese, French, German and Indonesian. On our own recordings, 90% of English lines start within 30 ms of the voice instead of 152 ms; Vietnamese is about the same as before. The first use of a language downloads 30–40 MB. Other languages keep Whisper, and `--opt asr-model=openai/whisper-small` brings it back for any of them.
+- **niche-audit transcribes videos without subtitles on any computer** with Node 22 and ffmpeg, in those eight languages. It needed Apple silicon before.
+- **You can use the same speech to text in your own product.** [The guide](docs/tinyasr.md) covers the one file to copy, Node, Python and Bun, and what it does badly.
+- **release can work with two branches.** A project that works on `develop` and runs `main` is released through a pull request between them, with a stop on staging if you have one. Name them with `--from`, `--to` and `--staging`, or write them in the release file. `--hotfix` ships only a fix, cut from the production branch. A release that stopped halfway continues from what is on GitHub. Projects with one branch are released as before.
+- **A factory can run without waiting for you on every spec and plan.** A caller such as a Soot factory passes on the yes you gave when you turned it on. A plan that touches money, sign-in or data that cannot be brought back gets a second reader first, work started by somebody outside still waits for a person, and a release is never covered. [How it works](.claude/skills/references/standing-consent.md). Without that caller nothing changes.
+- **Upgrade:** restart your coding agent.
+
 ## 1.159.0 — 2026-12-29
 
 - **`bbs next --json` names every feature that can be built now**, not only the first, so whoever runs several agents can start them together. It also says whether anything changed since the last version.

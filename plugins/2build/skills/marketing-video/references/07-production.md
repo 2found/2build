@@ -554,9 +554,9 @@ keep. Use, adapt or skip any step below.
     `07-video/<sid>/recordings/<cue>.wav|mp3|m4a`. Run it without recordings to
     list the lines to record.
   - `omnivoice` (shipped extension, no voices included) clones `voice.ref` or
-    designs a voice (`mvf voice-design`, `mvf voice-pick`), and Whisper times
-    each word. `--rehear --engine omnivoice` re-times any take. When Whisper
-    could not hear words of a line (a WARN names the cue and the second),
+    designs a voice (`mvf voice-design`, `mvf voice-pick`), and tinyasr
+    times each word (Whisper for ja, zh, ko, th). `--rehear --engine omnivoice`
+    re-times any take. When the ASR could not hear words of a line (a WARN names the cue and the second),
     listen to it, and `mvf voice <sid> --redo B07` voices that line again on
     a new seed, keeping every other line of the take.
   - Reference voices (`<name>.wav` with a `.txt` of its words) are found in
