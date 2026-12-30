@@ -1,8 +1,10 @@
 # Git flow
 
-There is one flow and no configuration. The only setting is the base branch:
+There is one flow and no configuration. The only setting is the base branch,
+the one work lands on:
 `BBS_BASE_BRANCH` → `bbs config get base_branch` → `origin/HEAD` → `main`.
-A one-shot `BBS_BASE_BRANCH=production` is how a hotfix targets another base.
+Whether base is also what runs in production is the release profile's fact:
+[two branches](#two-branches).
 
 ## Who owns git
 
@@ -10,8 +12,8 @@ A one-shot `BBS_BASE_BRANCH=production` is how a hotfix targets another base.
 |---|---|---|
 | **Autopilot** (a worker) | edits files in the checkout it was started in and leaves the work **uncommitted**; its `new` workflow makes one skeleton commit on a repository it started from empty | commits anything else, branches, stashes, resets, pushes, opens a PR |
 | **The lead** | cuts ticket worktrees, builds **one commit per phase**, lands it on local base, then QAs it there | commits a single ticket's work; releases a phase QA did not pass on |
-| **release** | pushes the landed base and deploys | runs before phase QA passed on the landed base |
-| **A human** | owns everything else: PRs, promotion branches, merges done by hand | — |
+| **release** | pushes the landed base and deploys; with two branches also owns `release/<version>`, its pull request into production, the tag and the merge back | runs before phase QA passed on the landed base; force-pushes, or moves a pushed tag |
+| **A human** | owns everything else: other PRs, merges done by hand | — |
 
 A ticket's commit is not a deliverable. **Committing a single ticket is an
 unfinished job**: the work counts only when its phase commit is on base.
@@ -72,3 +74,18 @@ unfinished job**: the work counts only when its phase commit is on base.
    skipped at its deadline (`bbs team release --request`, `--skip`).
 
 Base history gains one commit per phase, plus one per QA fix round.
+
+## Two branches
+
+A repo may land work on one branch (base, usually `develop`) and run another
+(production, usually `main`). Everything above is unchanged. Only `release`
+moves code between them:
+
+- **Release**: base at a frozen commit → `release/<version>` → staging, when
+  there is one → pull request into production, merge commit → tag → production
+  merged back into base.
+- **Hotfix**: the same path cut from production, with only the fix and no staging.
+
+Production only ever receives those merges. The steps, gates and recovery are in
+[two-branch release](../release/references/two-branch.md); the branch names are
+in the repo's release profile.

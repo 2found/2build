@@ -11,12 +11,13 @@ fact another doc maintains is a link, never a copy, and secrets never appear.
 
 | Field | Required decision |
 | --- | --- |
-| Identity/scope | Git remote, base branch, release units, components and dependency order |
+| Identity/scope | Git remote, release units, components and dependency order |
+| Branches | Work branch, production branch, staging branch if any. One name for work and production means one branch |
 | Authority | Delivery bounds, landing policy, whether local workflow suspension is permitted |
 | Version | Authoritative files, synchronized mirrors, semver rule, tag template; first-release baseline |
 | Changelog | File and baseline tag policy, public/private release-note boundaries; optional rotation limits (`--max-bytes`, `--keep`) |
 | Verification | Commands + cwd, smoke and failure case, required platforms/prerequisites |
-| Normal executor | Workflow/script, trigger, stage ownership and output evidence |
+| Normal executor | `ci` or `local` when the caller names neither; workflow/script, trigger, stage ownership and output evidence |
 | Local executor | Equivalent local checks/build/package; affected automatic workflows and guard policy |
 | Execution map | Per stage: workflow/job or script, normal executor, local command + cwd, dependencies and success evidence; derived against actual workflows |
 | GitHub | Draft/public order, exact tag/SHA, expected assets/checksums/docs |
@@ -57,4 +58,13 @@ An App Store submission names its actual status, never live while review is pend
 - Local follow-up: no global CLI; update a consumer only if selected by caller.
 ```
 
-This example does not grant permission for any real package or workflow.
+A repo with two branches replaces the scope and normal lines
+([how it runs](two-branch.md)):
+
+```markdown
+- Branches: work develop, production main, staging staging.
+- Normal: ci. deploy.yml runs on a push of main and owns the deploy; the agent
+  owns the pull request into main, the tag and bringing main back to develop.
+```
+
+These examples do not grant permission for any real package or workflow.

@@ -1,6 +1,6 @@
 ---
 name: release
-description: Release a repository or selected services to production, from version and changelog through main sync, GitHub release, package distribution, deployment and hypercare. Supports --local when CI quota is exhausted; use --dry-run for a read-only release plan.
+description: Release a repository or selected services to production, from version and changelog through the production branch, GitHub release, package distribution, deployment and hypercare. Supports one branch or two (develop to main), hotfixes, and --local when CI quota is exhausted; use --dry-run for a read-only release plan.
 ---
 # release
 
@@ -22,13 +22,17 @@ Options are agent instructions, not a `bbs release` CLI command:
 - `--local`: run all checks, builds and distribution from this machine;
   bypass automatic CI. Read [local mode](references/local-mode.md) before any
   remote mutation. GitHub/registry APIs and production rollout remain remote.
+- `--ci`: use the profile's CI executor, overriding a profile that says local.
+- `--from <work branch>`, `--to <production branch>`, `--staging <branch>`,
+  `--at <sha>` (the frozen commit), `--hotfix`: see [Branches](#branches).
 - `--dry-run`: inspect local files and remote state, report resolved stages,
   commands, versions and gaps. No edits, commits, pushes, tags, workflow state
   changes, build/test hooks, publication, deployment or installs.
 - `--prepare`: perform local version/changelog edits and checks; stop before
   remote mutations. Combine with `--local` to prepare that delivery path.
 - `--resume <tag>`: inspect the recorded release and real external state;
-  continue incomplete stages for the same version, SHA and mode.
+  continue incomplete stages for the same version, SHA and mode; `--local`
+  beside it moves the remaining stages to this machine.
 
 A request to execute a production release authorizes its selected targets and
 their required delivery steps; do not repeatedly ask for confirmation. Creating
@@ -64,6 +68,20 @@ release commit; a link to a runbook stays a link. Authority, landing,
 workflow suspension and hypercare thresholds are policy: a conflict there is
 a User Challenge, never a silent edit. `--dry-run` lists each drift with
 file:line and its correction instead.
+
+### Branches
+
+Resolve work, production and staging branch, frozen commit and executor each
+from the caller, else the profile, else one branch: the base branch
+([git flow](../references/git-flow.md)) is also production, with no staging.
+
+- **One branch** (work and production are the same): the Flow below as written.
+  With `--at`, stop if the branch already carries work after that commit.
+- **Two branches**: read [two-branch release](references/two-branch.md) before
+  Flow step 1. `--hotfix` and `--staging` need two branches; otherwise say so
+  and stop.
+
+"Production branch" below is that one branch, or the `--to` branch of two.
 
 ### Discover CI and assign execution
 
@@ -123,7 +141,7 @@ than undoing a package publication or declaring the whole release complete.
 ## Flow
 
 1. **Inspect and reconcile.** Inventory dirty/staged files, branch, local
-   commits, remote main, tags, authentication and concurrent release work.
+   commits, remote production branch, tags, authentication and concurrent release work.
    Fetch the configured remote/base and tags; inspect ahead/behind/divergence.
    Follow repo merge/rebase policy without force pushes. Preserve unrelated
    user changes; use a clean release checkout when the build context would
@@ -156,17 +174,18 @@ than undoing a package publication or declaring the whole release complete.
    or isolated install/import; UI QA uses `browse`/`qa` when available. In local
    mode run CI-equivalent checks locally, including all distributed targets;
    unavailable required checks block release rather than becoming a waiver.
-   Commit intended changes according to repo policy, then fetch/reconcile main
-   again before pushing. A changed candidate invalidates affected verification
-   and artifacts. Record the final release SHA; remote main must contain it
+   Commit intended changes according to repo policy, then fetch/reconcile the
+   production branch again before pushing. A changed candidate invalidates
+   affected verification and artifacts. Record the final release SHA; the
+   remote production branch must contain it
    before release. For a PR policy, require the authorized landing path and
    check the resulting merge SHA; never silently bypass branch protection.
 
-4. **Sync remote main and release on GitHub.** In normal mode, let the named
+4. **Sync the production branch and release on GitHub.** In normal mode, let the named
    pipeline own tagging/distribution it already implements; follow the run for
    this SHA (`gh run list --commit <sha> --workflow <file>`), not just the last
    green run. CI quota exhaustion is a blocker unless `--local` was requested;
-   offer that concrete recovery path. For agent-owned releases, push main,
+   offer that concrete recovery path. For agent-owned releases, push the production branch,
    create/push the exact configured tag at the verified SHA and create the
    release with `--verify-tag --notes-file`. Verify the remote tag resolves to
    that SHA. Stage a draft when artifacts/distribution gates must precede
@@ -253,7 +272,7 @@ the block follows for callers.
 STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED
 VERDICT: RELEASED | PREPARED | DRY_RUN | PARTIAL | ROLLED_BACK
 RELEASE: <repo + component + version/tag + source SHA + mode>
-STAGES: <version/changelog; main; GitHub; distribution; deploy; hypercare; local update; operating handover>
+STAGES: <version/changelog; production branch; GitHub; distribution; deploy; hypercare; local update; operating handover>
 EVIDENCE: <record path + release URL + artifact/deployed identity + checks>
 WORKFLOWS: <unchanged or restored IDs; outstanding restoration if any>
 NEXT: <none or exact incomplete action>

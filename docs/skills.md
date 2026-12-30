@@ -84,7 +84,7 @@ The agent never starts these by itself, so type the command.
 ## Notes for advanced use
 
 - **Workflows.** Autopilot has four: `builder` for one ticket, `new` for a folder with no project, `market`, and `upkeep`. It picks one for you; `upkeep` runs when you name it or on the schedule. A project can add its own in `.claude/workflows/`.
-- **Release options.** `--dry-run` shows the plan and changes nothing. `--prepare` stops before anything leaves your computer. `--local` runs checks and builds on your computer when CI quota is used up. `--resume <tag>` continues a release that stopped halfway. The project's `RELEASE.md` or `.babysit/release.md` says how it is released. Finishing a ticket never gives permission to release it.
+- **Release options.** `--dry-run` shows the plan and changes nothing. `--prepare` stops before anything leaves your computer. `--local` runs checks and builds on your computer when CI quota is used up. `--resume <tag>` continues a release that stopped halfway. A project that works on `develop` and runs `main` is released through a pull request between them; say the branches with `--from`, `--to` and `--staging`, or write them in the release file. `--hotfix` ships only a fix, cut from the production branch. The project's `RELEASE.md` or `.babysit/release.md` says how it is released. Finishing a ticket never gives permission to release it.
 - **Judgment steps.** `semantic-decision` records bounded judgments inside the workflows and is not in the `/` menu.
 - **Simplifying and security.** Claude Code's own `/simplify` and `/security-review` cover these.
 - **Renamed.** `release-prd` is now `release`, `analytics-review` is `telemetry-review` and `foreman` is `team`. The old commands still work.

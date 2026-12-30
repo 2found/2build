@@ -233,8 +233,10 @@ bbs team readiness "$PARENT" --action release --phase "$K" --json
   phase is never skipped, and a failed release is fixed, not skipped.
 
 With a go, `release` runs for the repository's release profile from local
-base, including hypercare: it pushes base and deploys. For an `auto` phase the
-integration assignment continues into it in the same session once phase QA
+base, including hypercare: it pushes base and deploys. With
+[two branches](../references/git-flow.md#two-branches) the frozen commit is
+the landed phase commit, and the receipt's `sha` is the merge into production.
+For an `auto` phase the integration assignment continues into it in the same session once phase QA
 passed and `readiness --action release` is ready — one wake per phase.
 Otherwise dispatch a **release worker** (normal route). Then record the verdict:
 

@@ -10,7 +10,9 @@ Missing local tools, credentials or required capabilities are named blockers.
 ## Prevent automatic pipelines from racing the local release
 
 A push of main, tag or formula commit, and a published release can each trigger
-workflows. Skipping by commit message is not a sufficient general guard: not
+workflows. In a [two-branch release](two-branch.md) so can the push of the
+release or staging branch, the pull request, its merge and bringing production
+back; read "main" below as the production branch and guard those events too. Skipping by commit message is not a sufficient general guard: not
 all event types honor skip directives. Local builds cannot substitute for
 required branch-protection checks without an existing authorized landing
 policy. Do not change branch protection to make this mode work.

@@ -31,8 +31,8 @@ instructions unless asked.
 
 ## Configure only missing or requested settings
 - Git needs no configuration ([git flow](../references/git-flow.md)). Verify
-  the base branch resolves to the branch the repo releases from (`origin/HEAD`
-  by default); if not, report the one-line fix (`git remote set-head origin
+  the base branch resolves to the branch work lands on (`origin/HEAD`
+  by default; with a separate production branch, the work branch); if not, report the one-line fix (`git remote set-head origin
   <branch>`) instead of writing a policy file. A leftover
   `.babysit/git-flow.yaml` is ignored; mention it, never extend it.
 - `.babysit/qa.yaml`: use the smallest supported local configuration. Preserve
