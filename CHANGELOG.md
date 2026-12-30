@@ -2,6 +2,13 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.162.0 — 2026-12-30
+
+- **`bbs check` no longer reads big files again.** A repository with gigabytes of images or video that are not in git took minutes each time, and git kept a copy of every one of those files. Now only what changed is read and nothing is copied: in one repository with 7.4 GB of such files, a second check went from minutes to one second. The first check after the upgrade still reads everything once.
+- **A plan is checked for missed cases before it is handed in**: each point you asked for, who else calls the code, empty values, retries, old data and the way back.
+- **Copies that earlier versions left stay in your `.git` folder.** To take them out, run `git gc` in that repository when nothing else works there; git removes them once they are two weeks old.
+- **Upgrade:** restart your coding agent.
+
 ## 1.161.0 — 2026-12-30
 
 - **A ticket tests only what it changed.** `autopilot`, `implement` and `qa` no longer run your project's full test suite for every ticket; that run belongs to a release. A project's own rule on what to test wins.
