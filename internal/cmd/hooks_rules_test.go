@@ -43,3 +43,18 @@ func TestSessionRulesStayShort(t *testing.T) {
 		t.Errorf("session_rules.txt is %d bytes; keep it under 1000 (about 250 tokens)", n)
 	}
 }
+
+// Plans came back for missed cases while the skill that lists them stayed
+// unopened: this text is the one thing every author gets.
+func TestSessionRulesCheckAPlanBeforeHandingItIn(t *testing.T) {
+	var out bytes.Buffer
+	injectSessionRules([]byte(`{"hook_event_name":"SessionStart"}`), &out)
+	for _, want := range []string{
+		"Before handing in a plan", "each point asked", "other callers",
+		"empty or zero values", "retries", "old data", "the way back",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("session start does not say %q", want)
+		}
+	}
+}

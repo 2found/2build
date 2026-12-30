@@ -48,8 +48,9 @@ skills and the extension. Restart the agent after installing or upgrading;
 
 A session and each of its subagents start with about ten short rules that keep
 token use down: batch reads, read by range, short output, scoped tests, one full
-suite at the end, no polling. `internal/cmd/session_rules.txt` is their only copy,
-and `bbs hooks session-rules` prints it.
+suite at the end, no polling. One more has a plan checked against the code for
+missed cases before it is handed in. `internal/cmd/session_rules.txt` is their
+only copy, and `bbs hooks session-rules` prints it.
 
 | Agent | How they arrive |
 | --- | --- |
