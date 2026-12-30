@@ -15,28 +15,28 @@
 class Bbs < Formula
   desc "2factory CLI — Go multicall for config, env, slug, ticket, and more"
   homepage "https://2found.dev/tools/2build/"
-  version "1.161.0"
+  version "1.162.0"
   license "MIT"
 
   on_macos do
     on_arm do
       url "https://github.com/2found/2build/releases/download/v#{version}/bbs_#{version}_darwin_arm64.tar.gz"
-      sha256 "2945588e729704584e089361c158c5e046a88a180c22f1cae6df5c5c8fdeb24e"
+      sha256 "4e81ac0c7ffcbd5c92b73f2190cf925031f8e554406c1154fcd74a3b0357aa4b"
     end
     on_intel do
       url "https://github.com/2found/2build/releases/download/v#{version}/bbs_#{version}_darwin_amd64.tar.gz"
-      sha256 "b85f65cac049a0ec43328a616dc9fc1f2aa0c5db61ba4391e651135a4ce67587"
+      sha256 "91da8ada1be6602b49a7106b7eda755e8077327a1450f1f5be9745985f85ad48"
     end
   end
 
   on_linux do
     on_arm do
       url "https://github.com/2found/2build/releases/download/v#{version}/bbs_#{version}_linux_arm64.tar.gz"
-      sha256 "17f3bd848fa8896791e925a5fdef6cd83b59ae0e561afff909f69891d15232a5"
+      sha256 "d674f94c0304215ca3cc3ed81dc75c32ee0a0699210aeb2839bb64736400e69e"
     end
     on_intel do
       url "https://github.com/2found/2build/releases/download/v#{version}/bbs_#{version}_linux_amd64.tar.gz"
-      sha256 "a49bff0ff214bd92a51d10f114d4afb714d3a8d71c5f81397ee6566cf7a5537c"
+      sha256 "6b6cb1e3cce95c2f7690a1731d4d2609a98bd7f38e1a369f1495be2e9987aab8"
     end
   end
 
