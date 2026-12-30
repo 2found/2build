@@ -176,7 +176,8 @@ than undoing a package publication or declaring the whole release complete.
    Apply the profile corrections resolved with the contract here, so the
    released revision carries a profile that describes it.
 
-3. **Verify the candidate.** Run the profile's required checks and meaningful
+3. **Verify the candidate.** Run the full test suite once here (tickets ran only the tests
+   of what they changed), the profile's required checks and meaningful
    QA, including a non-happy-path case. Library/CLI QA can be a failing input
    or isolated install/import; UI QA uses `browse`/`qa` when available. In local
    mode run CI-equivalent checks locally, including all distributed targets;

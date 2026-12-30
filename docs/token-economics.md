@@ -259,7 +259,7 @@ Baseline: 1,371 Claude Code transcripts from 2026-12-14 to 2026-12-28
 | # | Change | Where | Targets |
 |---|---|---|---|
 | 32 | The working rules are injected at session and subagent start | `internal/cmd/session_rules.txt`, `hooks/` | read-only follow-on turns, polling, whole-file reads |
-| 33 | Scoped tests while editing; the full suite once per change (QA's run in an autopilot ticket, the phase's under Team) | `implement/SKILL.md`, `references/preamble.md` § Long commands, `qa/SKILL.md` step 3 | full suites |
+| 33 | Tests of what changed, in every step; the full suite once per release | `implement/SKILL.md`, `references/preamble.md` § Test scope, `qa/SKILL.md` step 3 | full suites |
 | 34 | `autopilot`, `review-pr`, `qa` and `team` keep contract, gates, stops and repair rules in at most 14,000 characters; the rest is in `references/`, read at the step that needs it | the four skills, a size check in `tests/test_autopilot_in_session_planning.sh` | rules lost at a compaction |
 | 35 | The audit script weighs each turn by its model's list price | `token-audit/scripts/token_audit.py` | cache reads shown at 54% instead of 37% |
 

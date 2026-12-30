@@ -356,7 +356,8 @@ dashboard, not a separate native desktop app.
 ## Go tests
 
 While working, run what you touch: `scripts/go-test.sh ./internal/cmd -run TestLand`.
-Run the whole suite once at the end with `scripts/go-test.sh` (no arguments): it
+A finished change runs the tests of the packages and commands it touched. The whole
+suite, `scripts/go-test.sh` with no arguments, is for a release: it
 splits `internal/cmd` over processes, at low priority, one run per machine at a
 time. Do not add `t.Parallel` there; the tests share cwd and environment. Test
 repositories come from `copyRepo`, and git calls go through `git.Run`, which

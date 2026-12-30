@@ -88,8 +88,9 @@ refs (`../../shared/*.md`) are filesystem paths beside this skill's directory, s
    ([worktrees](../../shared/worktrees.md)).
 3. **Code-level checks** gate; they never prove a journey. Read
    [test](../test/SKILL.md) for affected-test selection and failure investigation.
-   Run the affected lanes, the repository's required checks and its full test suite
-   once, in one [`bbs check`](../../shared/preamble.md#long-commands) call; its
+   Run the tests of what changed and the repository's required checks once, in one
+   [`bbs check`](../../shared/preamble.md#long-commands) call. Never the full suite: it is
+   the release's ([scope](../../shared/preamble.md#test-scope)). The call's
    `RESULTS` file is the gate record's `checks`. A recorded result is reused only for
    the same code state (uncommitted changes included), environment and scope, and
    when no gate requires a fresh run. After a fix rerun the affected lanes. Never

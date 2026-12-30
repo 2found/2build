@@ -2,6 +2,12 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.161.0 — 2026-12-30
+
+- **A ticket tests only what it changed.** `autopilot`, `implement` and `qa` no longer run your project's full test suite for every ticket; that run belongs to a release. A project's own rule on what to test wins.
+- **`release` runs the full suite once** for the version it ships, since the tickets no longer do.
+- **Upgrade:** restart your coding agent.
+
 ## 1.160.0 — 2026-12-30
 
 - **marketing-video: captions follow the voice more closely.** [tinyasr](https://github.com/dkaraush/tinyasr) now times the words in Vietnamese, English, Spanish, Italian, Portuguese, French, German and Indonesian. On our own recordings, 90% of English lines start within 30 ms of the voice instead of 152 ms; Vietnamese is about the same as before. The first use of a language downloads 30–40 MB. Other languages keep Whisper, and `--opt asr-model=openai/whisper-small` brings it back for any of them.

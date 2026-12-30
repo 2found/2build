@@ -146,8 +146,8 @@ evidence, never a verdict.
    complete ticket diff. Its fixes, QA fixes and repairs are proven by the checks
    they record, never by another review. Nothing stales a recorded gate.
 3. **One gate at a time.** Finish review and its fixes, then `qa`; neither runs
-   beside implementation. The full test suite runs once, in QA's code checks;
-   until then run what the change touches.
+   beside implementation. Every step runs the tests of what
+   changed; the full suite is the release's.
 4. **Accept evidence, not completion text**: from this attempt and this change.
    Persist each full report the skill did not:
    `BABYSIT_TICKET="$TICKET" bbs ticket set-review --skill <review-pr|qa> --body-file <path>`. A

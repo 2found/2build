@@ -41,8 +41,8 @@ ticket/requirement, stop with `NEEDS_CONTEXT`.
 3. **build / implement / child modes:** run `implement` against the
    requirement, plan, and (child mode) only the child scope — normally in a
    `flash`-tier subagent, an `M`/`L` plan one milestone per dispatch, independent ones in pairs
-   (SKILL.md § Subagent steps). The full suite is not part of a milestone:
-   it runs once, in step 5. `implement`
+   (SKILL.md § Subagent steps). A milestone runs its own tests, never the
+   full suite. `implement`
    leaves its output uncommitted, and so does this workflow: gates bind the
    tree's content, and committing belongs to the human or the lead.
 4. **Not child mode** — a Team ticket leaves steps 4–5 to its phase and

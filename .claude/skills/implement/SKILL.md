@@ -80,12 +80,11 @@ guardrails.
   Whole-suite `audit` and `optimize` are not routine implement steps.
 - Verify in two steps. While you edit, run only the tests that cover what you
   changed, directly. When the whole change is written, run the typecheck, lint
-  and full test suite once, in one
+  and tests of what changed once, in one
   [`bbs check`](../references/preamble.md#long-commands) call; after a failure,
-  fix it with the failing test alone, then run that call again. A caller that
-  keeps the full suite for later (any autopilot ticket, a Team ticket) gets
-  the typecheck, lint and tests of the touched code instead: name the suite as
-  not run. Then summarize changed files, verification, and
+  fix it with the failing test alone, then run that call again. The full
+  suite is the release's ([scope](../references/preamble.md#test-scope)): name
+  it as not run. Then summarize changed files, verification, and
   remaining risk. In the handoff, identify the tested code state (including
   uncommitted changes), commands, environment/prerequisites, selected lanes
   and results so QA can assess freshness and reuse valid automated evidence.

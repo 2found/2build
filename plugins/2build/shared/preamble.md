@@ -22,6 +22,21 @@ range, short output, scoped tests, no polling). They are not in your context
 (a harness without that hook, or an older `bbs`)? Run `bbs hooks session-rules`
 once and follow what it prints; if it is unknown there, keep to the list above.
 
+## Test scope
+**A ticket, review, QA pass or phase runs the tests of what it changed, never the
+full suite.** The full suite runs once per release. Several sessions share the
+machine, and a suite of an hour in each ticket stops them all.
+- Use the project's own selector or rule when it has one (`AGENTS.md`, a
+  `test-changed` script, a `check` in `.babysit/qa.yaml`); it wins over a skill.
+  Else pick the changed test files, the tests of the changed files and those of
+  their direct callers. In a big package name the tests; do not run all of it.
+- A shared contract, schema, lockfile or runner reaches further: add the tests of
+  its consumers, by name.
+- The whole suite is fine when it takes under two minutes, or when the user or
+  the project's rules ask for it by name.
+- Say in the handoff that the full suite was not run, and which changed files no
+  test covers. That is not a failed gate.
+
 ## Long commands
 Run a suite, typecheck, lint or build through `bbs check`: `bbs check <service>`
 for the checks in `.babysit/qa.yaml`, `bbs check --run '<command>' --run '…'`
@@ -29,11 +44,8 @@ for any other. One queue serves the whole machine, so sessions do not slow each
 other into timeouts, and a check that passed on this exact content is not run
 again. It prints one line per check and the end of a failing log; a full log is
 at the printed path. A single test you are iterating on runs directly.
-**The full suite runs once per change**, when all of it is written: not after
-each edit, milestone or fix. A later step that needs it calls `bbs check` with
-the same command, which reuses the pass while the content is the same. In an
-autopilot ticket it is QA's run (after the review fixes); in a Team ticket it is
-the phase's.
+A later step that needs a check calls `bbs check` with the same command, which
+reuses the pass while the content is the same.
 - Call it in the foreground with the longest timeout your tool allows (Claude
   Code: `timeout: 600000`). `RUNNING` means `bbs check wait <id>`.
 - `--fresh` when the result depends on something outside the checkout: a

@@ -3,7 +3,7 @@
 - Find the place with rg, then read that range. Do not read a whole file over about 400 lines.
 - Filter long output, or send it to a file and print its last 30 lines.
 - Do not read again what is already in context.
-- While you edit, run only the tests your change touches. The full suite runs once, when the whole change is finished.
+- Run only the tests your change touches, also when it is finished. The full suite is for a release.
 - Run suites, builds, typechecks and lint with `bbs check --run '<command>'`. What passed on the same content is not run again: add `--fresh` to a build whose output you need.
 - Never poll or sleep in a loop. Use one command that blocks, or end the turn if a notice will come.
 - After you start a subagent, wait for its report. Do not read its transcript.
