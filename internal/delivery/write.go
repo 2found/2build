@@ -2,6 +2,7 @@ package delivery
 
 import (
 	"fmt"
+	"reflect"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -67,10 +68,21 @@ func (s Settings) String() string {
 			b.WriteString("    - " + quoted(c) + "\n")
 		}
 	}
-	if r := s.Release; r != (Release{}) {
+	if r := s.Release; !reflect.DeepEqual(r, Release{}) {
 		b.WriteString("  release:\n")
 		for _, f := range [][2]string{{"by", r.By}, {"when", r.When}, {"on", r.On}, {"at", r.At}, {"tag", r.Tag}, {"version", r.Version}} {
 			line("    ", f[0], f[1])
+		}
+		if len(r.Parts) > 0 {
+			b.WriteString("    parts:\n")
+		}
+		for _, p := range r.Parts {
+			fmt.Fprintf(&b, "      - id: %s\n", quoted(p.ID))
+			line("        ", "tag", p.Tag)
+			b.WriteString("        paths:\n")
+			for _, dir := range p.Paths {
+				b.WriteString("          - " + quoted(dir) + "\n")
+			}
 		}
 	}
 	if len(s.Environments) > 0 {

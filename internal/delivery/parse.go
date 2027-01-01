@@ -95,6 +95,14 @@ func (s *Settings) read(block *yaml.Node) error {
 		"release": func(path string, n *yaml.Node) error {
 			return fields(path, n, map[string]reader{
 				"by": text(&r.By), "when": text(&r.When), "on": text(&r.On), "at": text(&r.At), "tag": text(&r.Tag), "version": text(&r.Version),
+				"parts": list(func(path string, n *yaml.Node) error {
+					r.Parts = append(r.Parts, Part{})
+					p := &r.Parts[len(r.Parts)-1]
+					return fields(path, n, map[string]reader{"id": text(&p.ID), "tag": text(&p.Tag), "paths": list(func(path string, n *yaml.Node) error {
+						p.Paths = append(p.Paths, "")
+						return text(&p.Paths[len(p.Paths)-1])(path, n)
+					})})
+				}),
 			})
 		},
 		"environments": list(func(path string, n *yaml.Node) error {

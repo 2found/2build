@@ -79,7 +79,8 @@ the profile's prose, else one branch: the base branch
 Prose that disagrees with a valid block is drift: the block wins, and step 2
 corrects the prose. An invalid block stops the release. Nothing in the block is
 permission: `release.when` says when a release is proposed, and the go comes
-from the owner.
+from the owner. With `release.parts`, each part released gets its own tag at the
+SHA it was built from, once people can have it: that tag tells them it is live.
 
 - **One branch** (work and production are the same): the Flow below as written.
   With `--at`, stop if the branch already carries work after that commit. Where
