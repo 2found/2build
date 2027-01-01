@@ -125,7 +125,7 @@ Inspect start/prepare commands before running them. Probe the local app when
 available; start only the intended local service when safe within this task.
 Report a missing service, credentials or infrastructure as unverified, not a
 passing QA run. Configuration validation does not prove application journeys;
-use `browse` / `qa` when actual UI verification is requested.
+use `browser-use` / `qa` when actual UI verification is requested.
 
 When a person reads the result, the reply opens to
 [owner language](../references/owner-language.md); the block follows for

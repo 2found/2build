@@ -10,7 +10,7 @@ Only developer runs may also rely on conversation. Resolve identity via the
 | Skill | Verdict shape |
 |-------|--------------|
 | `autopilot` | `PLANNED` \| `BUILT` \| `FIXED` \| `HANDOFF` \| `PROJECT_READY` |
-| `browse` | `CHECKED` |
+| `browser-use` | `CHECKED` |
 | `implement` | `BUILT` \| `FIXED` \| `CHANGED` |
 | `investigate` | `FIXED` \| `INVESTIGATED` |
 | `plan-draft` | `PLANNED(<XS\|S\|M\|L>)` \| `DECOMPOSED(<N>)` |

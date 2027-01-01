@@ -1,6 +1,6 @@
 ---
 name: test
-description: Create meaningful regression coverage, audit weak or redundant tests, and optimize test lanes using measured cost and change impact. Use for test creation, suite audits, failing-test investigation, or CI test optimization; browser journey QA stays with qa/browse.
+description: Create meaningful regression coverage, audit weak or redundant tests, and optimize test lanes using measured cost and change impact. Use for test creation, suite audits, failing-test investigation, or CI test optimization; browser journey QA stays with qa/browser-use.
 ---
 # test
 Prove behavior at the cheapest layer that can actually observe the failure.
@@ -33,7 +33,7 @@ about tests; use the calling LLM fallback if the decision CLI is unavailable.
 Pure rules often need unit tests; SQL predicates/locks need real disposable DB
 coverage; HTTP authorization needs the actual middleware/handler boundary;
 React effects need a mounted hook/component; browser APIs or user journeys may
-need `browse`/`qa`. A mock of the mechanism under test cannot prove it works.
+need `browser-use`/`qa`. A mock of the mechanism under test cannot prove it works.
 
 ## create
 - Scout the package scripts, runner configuration, fixtures and existing

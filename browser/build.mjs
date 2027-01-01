@@ -1,7 +1,7 @@
-// Builds agent-browser with agent-browser.patch for the browse skill and for Soot, and publishes it (README.md here).
+// Builds agent-browser with agent-browser.patch for the browser-use skill and for Soot, and publishes it (README.md here).
 //
 //   node browser/build.mjs [platform ...]   build into browser/dist/<version>/; no name builds all five
-//   node browser/build.mjs --publish        put the five built files on a GitHub release and pin them in the browse skill
+//   node browser/build.mjs --publish        put the five built files on a GitHub release and pin them in the browser-use skill
 //   node browser/build.mjs --check          the pinned files can be downloaded and are the ones built from this patch
 //
 // Runs on a Mac; about 6 minutes and 1 GB of disk per platform. Needs git, a Rust toolchain with every target below, uv
@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
 
 const here = fileURLToPath(new URL(".", import.meta.url)), root = join(here, "..");
-const skillPin = join(root, ".claude", "skills", "browse", "agent-browser.json");
+const skillPin = join(root, ".claude", "skills", "browser-use", "agent-browser.json");
 // The Rust target and the command that links for it from a Mac. glibc 2.28 is what agent-browser's own builds ask for.
 const zig = ["uvx", "--with", "ziglang==0.17.1", "cargo-zigbuild@0.25.1", "zigbuild"];
 const PLATFORMS = {
@@ -84,18 +84,18 @@ async function publish() {
   for (const { file, sha256: want } of files) if (sha256(readFileSync(join(dist, file))) !== want) throw new Error(`${file} changed after it was built`);
   // Not the latest release: that one is bbs. A tag that exists fails here, so a published file is never replaced.
   run("gh", ["release", "create", tag, "--repo", "2found/2build", "--target", output("git", ["-C", root, "rev-parse", "HEAD"]), "--latest=false", "--title", `agent-browser ${version}`,
-    "--notes", `agent-browser ${upstream} (Apache-2.0, ${repository.replace(/\.git$/, "")}) with agent-browser.patch. The 2factory browse skill and Soot download it. What the patch changes: https://github.com/2found/2build/tree/main/browser`,
+    "--notes", `agent-browser ${upstream} (Apache-2.0, ${repository.replace(/\.git$/, "")}) with agent-browser.patch. The 2factory browser-use skill and Soot download it. What the patch changes: https://github.com/2found/2build/tree/main/browser`,
     ...files.map(({ file }) => join(dist, file)), join(dist, "LICENSE"), patch]);
   for (const entry of files) await served(entry);
   save(skillPin, manifest);
   run("python3", [join(root, "scripts", "build-2build-pack.py")]);
-  console.log("Published. Commit the pin in .claude/skills/browse/agent-browser.json and plugins/2build.");
+  console.log("Published. Commit the pin in .claude/skills/browser-use/agent-browser.json and plugins/2build.");
 }
 
 const args = process.argv.slice(2);
 if (args.includes("--publish")) await publish();
 else if (args.includes("--check")) {
-  for (const entry of Object.values(complete(json(skillPin), "The browse skill's pin").platforms)) await served(entry);
+  for (const entry of Object.values(complete(json(skillPin), "The browser-use skill's pin").platforms)) await served(entry);
   console.log(`agent-browser ${version}: all five files are published and pinned`);
 } else {
   const unknown = args.filter(name => !PLATFORMS[name]);

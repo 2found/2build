@@ -65,7 +65,7 @@ func prototypeSection(t foreman.Task) string {
 	}
 	return "\n\n## Prototype (added by bbs)\n" +
 		"The accepted prototype is the standard: build and check against it, never edit it to match the build. " +
-		"Each link opens the page scrolled to that state's element; capture it with the browse engine's element screenshot " +
+		"Each link opens the page scrolled to that state's element; capture it with the browser-use engine's element screenshot " +
 		"(`screenshot \"#<id>\" <path>`) at the viewport you use for the build. Every state below is a required conformance case " +
 		"for whoever QAs this ticket (qa § prototype conformance)." + b.String()
 }

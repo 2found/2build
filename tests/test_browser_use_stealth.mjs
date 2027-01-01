@@ -1,5 +1,5 @@
-// The browse skill's stealth.mjs, against a home folder with browsers in it; the browser itself is not started.
-//   node --test tests/test_browse_stealth.mjs
+// The browser-use skill's stealth.mjs, against a home folder with browsers in it; the browser itself is not started.
+//   node --test tests/test_browser_use_stealth.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
-import { exportLines, newestChrome, patchedAgent, readIdentity, stealthEnv } from "../.claude/skills/browse/stealth.mjs";
+import { exportLines, newestChrome, patchedAgent, readIdentity, stealthEnv } from "../.claude/skills/browser-use/stealth.mjs";
 
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36";
 const v = { brands: [{ brand: "HeadlessChrome", version: "157" }], fullVersionList: [{ brand: "HeadlessChrome", version: "157.0.8103.78" }], platform: "Linux", architecture: "x86", mobile: false };
@@ -102,7 +102,7 @@ test("the build is downloaded once, checked, and done without when it cannot be 
 });
 
 test("the pin names a file for each platform, or none before the first release", () => {
-  const pin = JSON.parse(readFileSync(new URL("../.claude/skills/browse/agent-browser.json", import.meta.url), "utf8"));
+  const pin = JSON.parse(readFileSync(new URL("../.claude/skills/browser-use/agent-browser.json", import.meta.url), "utf8"));
   const source = JSON.parse(readFileSync(new URL("../browser/agent-browser.json", import.meta.url), "utf8"));
   const names = Object.keys(pin.platforms).sort();
   if (names.length) assert.deepEqual(names, ["darwin_amd64", "darwin_arm64", "linux_amd64", "linux_arm64", "windows_amd64"]);
@@ -113,7 +113,7 @@ test("without a browser it says how to get one, and prints nothing to eval", () 
   const home = mkdtempSync(join(tmpdir(), "browse-stealth-"));
   try {
     assert.equal(newestChrome(home, "linux"), null);
-    const script = fileURLToPath(new URL("../.claude/skills/browse/stealth.mjs", import.meta.url));
+    const script = fileURLToPath(new URL("../.claude/skills/browser-use/stealth.mjs", import.meta.url));
     assert.throws(() => execFileSync(process.execPath, [script], { env: { ...process.env, HOME: home, USERPROFILE: home }, stdio: "pipe" }), error => error.stdout.length === 0 && /agent-browser install/.test(error.stderr));
   } finally {
     rmSync(home, { recursive: true, force: true });

@@ -8,7 +8,7 @@ scorecard. Record every read in `evidence.md` as you go
 Ask "which market is growing?" before "what is selling?". A product that
 already looks hot is close to saturation.
 - **Search interest over 5 years**: Google Trends explore, read with the
-  browser workflow (`/bbs:browse`), for the target country and worldwide:
+  browser workflow (`/bbs:browser-use`), for the target country and worldwide:
   `https://trends.google.com/trends/explore?date=today%205-y&geo=<CC>&q=<term>`.
   Read the yearly shape, not single spikes. Seasonal markets compare the same
   season year over year.

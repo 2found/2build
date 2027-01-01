@@ -62,7 +62,7 @@ Autopilot and Team call these by themselves. Type one only when you want that si
 | The code for a small, clear change | `/bbs:implement` |
 | The cause of a bug | `/bbs:investigate` |
 | A code review | `/bbs:review-pr` |
-| A quick look in the browser | `/bbs:browse` |
+| A quick look in the browser | `/bbs:browser-use` |
 | A full test in the browser, with fixes | `/bbs:qa` |
 | Missing tests, weak tests or slow tests | `/bbs:test create`, `audit` or `optimize` |
 | A new measurement after a performance fix | `/bbs:perf-audit verify <report>` |
@@ -87,6 +87,6 @@ The agent never starts these by itself, so type the command.
 - **Release options.** `--dry-run` shows the plan and changes nothing. `--prepare` stops before anything leaves your computer. `--local` runs checks and builds on your computer when CI quota is used up. `--resume <tag>` continues a release that stopped halfway. A project that works on `develop` and runs `main` is released through a pull request between them; say the branches with `--from`, `--to` and `--staging`, or write them in the release file. `--hotfix` ships only a fix, cut from the production branch. The project's `RELEASE.md` or `.babysit/release.md` says how it is released. Finishing a ticket never gives permission to release it.
 - **Judgment steps.** `semantic-decision` records bounded judgments inside the workflows and is not in the `/` menu.
 - **Simplifying and security.** Claude Code's own `/simplify` and `/security-review` cover these.
-- **Renamed.** `release-prd` is now `release`, `analytics-review` is `telemetry-review` and `foreman` is `team`. The old commands still work.
+- **Renamed.** `release-prd` is now `release`, `analytics-review` is `telemetry-review`, `browse` is `browser-use` and `foreman` is `team`. The old commands still work. The Soot plugin keeps the name `browse`, because Soot has its own `browser-use`.
 - **Removed.** `conversion-fix`, `copy-rewrite`, `growth-experiment`, `office-hours`, `reason`, `social-content`, `prototype`, `sweep`, `maintain` and `fix-pr`: ask the agent directly. `product-marketing-page` is part of `agent-first-docs`.
 - **What earns a skill.** A skill exists when it owns a 2factory contract, an evidence format or a workflow boundary. Ordinary reasoning, brainstorming and writing are direct requests to the agent.

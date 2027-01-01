@@ -1,6 +1,6 @@
 # 2factory's agent-browser
 
-The `browse` skill drives the current Chrome for Testing with
+The `browser-use` skill drives the current Chrome for Testing with
 [agent-browser](https://github.com/vercel-labs/agent-browser) (Vercel,
 Apache-2.0). Launch flags take away most of what tells a page it is automated.
 `agent-browser.patch` does what flags cannot. Soot uses the same build.
@@ -22,7 +22,7 @@ graphics card draws in software, which a page can see.
 
 ## How it reaches a computer
 
-`.claude/skills/browse/stealth.mjs` downloads the file for the computer from this
+`.claude/skills/browser-use/stealth.mjs` downloads the file for the computer from this
 repository's releases (`agent-browser-v<version>`), checks its SHA-256 against the
 pin beside it (`agent-browser.json`), and keeps it in
 `~/.agent-browser/2build/<version>/`. No file for the system, no network or a wrong
@@ -41,10 +41,10 @@ replaced, so a changed patch needs a higher `revision` in `agent-browser.json`.
    one: `node browser/build.mjs darwin_arm64`. Each takes about 6 minutes.
 2. Commit and push `browser/`.
 3. `node browser/build.mjs --publish` makes the GitHub release, downloads every
-   file again to compare it, and writes the pin into the browse skill.
+   file again to compare it, and writes the pin into the browser-use skill.
 4. Commit the pin and release 2factory. `node browser/build.mjs --check` fails while
    the pin and the patch do not belong together.
-5. Soot: copy `.claude/skills/browse/agent-browser.json` to the Forge adapter
+5. Soot: copy `.claude/skills/browser-use/agent-browser.json` to the Forge adapter
    (`plugins/browser-use/adapter/agent-browser.json`), then publish its browser.
 
 ## Move to a new agent-browser release

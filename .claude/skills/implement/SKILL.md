@@ -45,7 +45,7 @@ guardrails.
   skill via the Skill tool first; never improvise a layout the human first
   sees after implementation.
 - For changed UI, compare the rendered result and key flows/states against
-  that prototype using `browse` or `qa` as appropriate; retain screenshots/check
+  that prototype using `browser-use` or `qa` as appropriate; retain screenshots/check
   evidence and explain mismatches in the handoff. If comparison cannot run,
   name the missing verification. Do not claim visual conformance from a build
   alone or rewrite the accepted prototype to conceal implementation drift.

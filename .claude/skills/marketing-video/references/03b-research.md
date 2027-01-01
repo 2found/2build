@@ -121,9 +121,9 @@ insider words in `lore_terms`; the lint flags them in hooks and early beats.
   Either way it writes `top/<id>.txt` and `top/<id>.json`, most-viewed first.
   It does what it can and prints the rest as `AGENT:` lines, which are also
   kept in the row's `agent` list. Do them before `mvf check research`:
-  - `--platform tiktok "QUERY"` prints the `browse` steps. First comes a
+  - `--platform tiktok "QUERY"` prints the `browser-use` steps. First comes a
     paste that writes the stealth `env.sh` once per agent, taken from
-    the browse skill; put it in a gathering agent's brief as printed. Then:
+    the browser-use skill; put it in a gathering agent's brief as printed. Then:
     from the home page, search through the search box and click into the hashtag, never a
     search URL ([03-trends.md](03-trends.md)), and collect each post's link
     and card text at once (the results swap a few seconds after loading). Then
@@ -135,7 +135,7 @@ insider words in `lore_terms`; the lint flags them in hooks and early beats.
     read the on-screen text. Write what it shows and says into `top/<id>.txt`,
     which `top_videos[].transcript` names; a rerun keeps what you wrote.
     Speech recognition is not used, because it invents speech over music.
-  - TikTok comments need `browse`: open the video from its list and read them.
+  - TikTok comments need `browser-use`: open the video from its list and read them.
     Keep the ones you use with `mvf gather manual`, as kind `post` (id
     `tiktok:post:<key>`) and rights `unknown`.
   - If TikTok will not open, say so in `top_videos_note`.

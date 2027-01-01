@@ -2,6 +2,12 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.163.0 — 2027-01-01
+
+- **The `browse` skill is now `browser-use`.** Type `/bbs:browser-use` for a quick look in the browser. `/bbs:browse` still works, so a project whose docs name it needs no change.
+- **In Soot the skill is still called `browse`.** Soot has its own `browser-use` plugin, and a Soot cannot load two skills with one name.
+- **Upgrade:** restart your coding agent.
+
 ## 1.162.0 — 2026-12-30
 
 - **`bbs check` no longer reads big files again.** A repository with gigabytes of images or video that are not in git took minutes each time, and git kept a copy of every one of those files. Now only what changed is read and nothing is copied: in one repository with 7.4 GB of such files, a second check went from minutes to one second. The first check after the upgrade still reads everything once.

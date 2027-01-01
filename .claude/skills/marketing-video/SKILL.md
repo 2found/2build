@@ -383,7 +383,7 @@ Never log in to, upload to or post on any platform, and never spend money (ads,
 boosts, paid APIs) without the user's explicit say. Delivery ends at local
 files plus caption and post text; the user posts. Keep secrets out of campaign
 files, and read them from env vars only. Observe platforms logged out (pages
-that need a real browser, such as TikTok, through `browse` — always with
+that need a real browser, such as TikTok, through `browser-use` — always with
 its stealth setup, its default), and do not like,
 follow or comment.
 

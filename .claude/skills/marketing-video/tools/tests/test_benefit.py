@@ -135,7 +135,7 @@ class Transcript(unittest.TestCase):
         self.assertIn("<the title's hashtag", topvideos.tiktok_search("quỷ bí chi chủ nên đọc hay xem phim", "benefit"))
 
     def test_tiktok_steps_carry_the_stealth_setup_from_browse(self):
-        """The env-file paste comes from the browse skill, so gathering agents stop rediscovering it."""
+        """The env-file paste comes from the browser-use skill, so gathering agents stop rediscovering it."""
         lines = topvideos.stealth_setup()
         self.assertTrue(topvideos.STEALTH.is_file())
         self.assertIn(f"{topvideos.STEALTH} --quiet", "\n".join(lines))

@@ -3,7 +3,7 @@
 
 Every 2factory skill becomes one plugin skill, `skills/<skill>/SKILL.md` (the
 folder name is the skill name, used as is; the format is 2agent's
-docs/contracts/plugin-format.md). Rename shims (`foreman`, `release-prd`, `analytics-review`) are excluded, and so is `team` — its runtime depends on
+docs/contracts/plugin-format.md). Rename shims (`foreman`, `release-prd`, `analytics-review`, `browse`) are excluded, and so is `team` — its runtime depends on
 Orca transport and does not port to a Soot plugin. Output layout:
 
     <out>/2build/                    git-addable, self-contained plugin folder
@@ -48,7 +48,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / ".claude" / "skills"
 DEFAULT_OUT = ROOT / "plugins" / "2build"
-EXCLUDE = {"team", "foreman", "release-prd", "analytics-review", "references"}
+EXCLUDE = {"team", "foreman", "release-prd", "analytics-review", "browse", "references"}
+# Every new Lead selects Soot's own `browser-use` plugin, and two plugins that
+# bring one skill name with other words stop the config (skill_conflict).
+SOOT_NAME = {"browser-use": "browse"}
 SOOT_SKILL_LIMIT = 64 << 10  # matches internal/config/config.go maxPromptBytes
 
 # Soot inlines a skill body verbatim into the agent prompt and never resolves
@@ -142,8 +145,14 @@ def pack_markdown(text, src_rel, out_rel):
     return RELATIVE_PATH.sub(fix, text)
 
 
+def soot_names(text):
+    for name, soot_name in SOOT_NAME.items():
+        text = text.replace(name, soot_name)
+    return text
+
+
 def copy_tree(src_dir, dst_dir, out):
-    """Copy src_dir to dst_dir, rewriting relative paths in Markdown files."""
+    """Copy src_dir to dst_dir, rewriting relative paths in Markdown files and skill names."""
     for path in sorted(src_dir.rglob("*")):
         if not path.is_file() or "__pycache__" in path.parts:
             continue
@@ -156,7 +165,11 @@ def copy_tree(src_dir, dst_dir, out):
                                  target.relative_to(out).as_posix())
             if target.name == "SKILL.md" and target.parent.parent.name == "skills":
                 text = with_prerequisite(text)
-            target.write_text(text)
+            target.write_text(soot_names(text))
+        elif target.suffix in {".py", ".json", ".mjs"}:
+            text = target.read_text()
+            if soot_names(text) != text:
+                target.write_text(soot_names(text))
 
 
 def write_tarball(pack_dir, out_path):
@@ -254,18 +267,19 @@ def build(out, version, commit):
             failures.append(f"{name}: missing SKILL.md")
             continue
         text = skill_file.read_text()
-        packed = len(with_prerequisite(text).encode())
+        packed = len(soot_names(with_prerequisite(text)).encode())
         if packed > SOOT_SKILL_LIMIT:
             failures.append(
                 f"{name}: SKILL.md is {packed} bytes, over the {SOOT_SKILL_LIMIT}-byte soot skill limit")
             continue
-        description = frontmatter_field(text, "description")
+        description = soot_names(frontmatter_field(text, "description"))
         if not description:
             failures.append(f"{name}: no description in SKILL.md frontmatter")
             continue
         if frontmatter_field(text, "name") != name:
             failures.append(f"{name}: frontmatter name must equal the folder name")
             continue
+        name = SOOT_NAME.get(name, name)
         copy_tree(skill_dir, out / "skills" / name, out)
         skills.append(name)
         rows.append((name, packed, description))

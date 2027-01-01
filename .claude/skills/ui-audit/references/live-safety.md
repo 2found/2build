@@ -18,7 +18,7 @@ Default is read-only. Everything below overrides convenience.
 - **Secrets.** Only via a mode-600 file filled from a shell variable
   (`umask 077`); never echo, type into a transcript, or screenshot them. Delete
   the file afterwards. Missing secret: `BLOCKED`, name the file/var.
-- **Isolated browser.** Use the `browse` session exports and cleanup; close the
+- **Isolated browser.** Use the `browser-use` session exports and cleanup; close the
   exact session at the end. Never reuse the human's browser.
 - **Servers.** Kill only dev servers/PIDs you started; leave the live runtime.
 - **Origin / CORS / auth gates** on a dev origin: report as "blocked here"

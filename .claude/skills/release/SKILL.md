@@ -172,7 +172,7 @@ than undoing a package publication or declaring the whole release complete.
 3. **Verify the candidate.** Run the full test suite once here (tickets ran only the tests
    of what they changed), the profile's required checks and meaningful
    QA, including a non-happy-path case. Library/CLI QA can be a failing input
-   or isolated install/import; UI QA uses `browse`/`qa` when available. In local
+   or isolated install/import; UI QA uses `browser-use`/`qa` when available. In local
    mode run CI-equivalent checks locally, including all distributed targets;
    unavailable required checks block release rather than becoming a waiver.
    Commit intended changes according to repo policy, then fetch/reconcile the

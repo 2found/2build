@@ -31,8 +31,8 @@ re-observed or dropped.
   `cross` patterns seen through web search or embeds, and say so. Never like,
   follow or comment.
 - For a long-form reference, the title and the thumbnail carry the hook.
-- **Read TikTok through the `browse` skill with its stealth setup**
-  (`../browse/SKILL.md`: agent-browser, logged out, its session export
+- **Read TikTok through the `browser-use` skill with its stealth setup**
+  (`../browser-use/SKILL.md`: agent-browser, logged out, its session export
   and cleanup). TikTok answers a plain headless browser with a captcha, so
   never leave the stealth export out.
   **Always the same profile:** pass `--restore mvf-research` to every `open`

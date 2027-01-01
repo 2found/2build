@@ -73,7 +73,7 @@ Then inspect the following where relevant or present:
 | `.babysit/qa.yaml` and local overrides | Effective local environment, service commands, credential variable names and meaningful flows | Wrong/missing target, hosted-only QA, no failure/empty/validation case, override changes target or credential source unexpectedly |
 | Release profile (`RELEASE.md`, `.babysit/release.md` or linked inline owner) | Version/mirror/lockfile sources, tags/changelog, CI/script stage ownership, package registries, current deploy/rollback runbook, observation rules and CLI installation paths | Wrong repo/component/version identity, stale commands, missing required stage or unjustified N/A, ambiguous artifact/SHA, unverifiable hypercare bounds, missing local update verification or profile unreachable from entrypoints |
 | Ignore rules and examples | Tracked filenames, `.gitignore`, `.env.example`, configuration references | Secret-bearing local files tracked or not ignored, committed credential literals, names pointing at the wrong environment |
-| Browser automation hygiene | Browser/QA bullets in the entrypoint against `/bbs:browse` § Browser hygiene; scripts, CI or docs that launch Chrome | Entrypoint tells agents to use the installed Chrome, `pkill`/`kill`/`close --all` as cleanup, or an ad-hoc session name; a browser-using project with no close-the-browser instruction |
+| Browser automation hygiene | Browser/QA bullets in the entrypoint against `/bbs:browser-use` § Browser hygiene; scripts, CI or docs that launch Chrome | Entrypoint tells agents to use the installed Chrome, `pkill`/`kill`/`close --all` as cleanup, or an ad-hoc session name; a browser-using project with no close-the-browser instruction |
 | Related repo/workspace pointers | Only relevant entries in `~/.babysit/config.yaml`, named local paths and `RELATED_*_REPO` fallback | Referenced repo unavailable, roles disagree, machine paths committed, project-local `.babysit/config.yaml` mistaken for the registry |
 
 Read [git flow](../references/git-flow.md) only for 2factory git checks.
@@ -123,7 +123,7 @@ documentation. Auditing release guidance also does not authorize version bumps,
 tags, publication, workflow suspension/dispatch or local CLI upgrades, including
 `npm pack --dry-run` whose lifecycle hooks can mutate/build. A health response
 proves reachability, not auth or user flows;
-use `browse` / `qa` for requested UI execution.
+use `browser-use` / `qa` for requested UI execution.
 
 ## Findings, optional fixes and output
 For each actionable finding give severity, file:line, the conflicting evidence,

@@ -4,7 +4,7 @@ results for a search (logged out), keeps each one's metadata and the first minut
 03-research/top/<id>.txt, and prints them most-viewed first, so the writer reads them before any idea exists.
 
 What mvf cannot do is handed to the agent as `AGENT:` lines and a row's `agent` list: a TikTok search needs a real
-browser (the browse skill), TikTok comments are not in yt-dlp, and a video with no subtitles is read from its frames.
+browser (the browser-use skill), TikTok comments are not in yt-dlp, and a video with no subtitles is read from its frames.
 Speech recognition is not a fallback: these edits are mostly music, and Whisper invents speech over music."""
 from __future__ import annotations
 
@@ -48,14 +48,14 @@ def search(query: str, n: int, max_min: float) -> list[dict]:
     return sorted(keep, key=lambda e: -e["view_count"])[:n]
 
 
-STEALTH = SKILL.parent / "browse" / "stealth.mjs"
+STEALTH = SKILL.parent / "browser-use" / "stealth.mjs"
 
 
 def stealth_setup(script: Path = STEALTH) -> list[str]:
     """One paste that writes the stealth env file. Every gathering agent used to rediscover this setup (--help,
-    reading browse) for 5-8 calls. The exports come from the browse skill's script, their one owner."""
+    reading browser-use) for 5-8 calls. The exports come from the browser-use skill's script, their one owner."""
     if not script.is_file():
-        return ["AGENT:   browser: write what the browse skill's stealth.mjs --quiet prints (§ Stealth is the default) "
+        return ["AGENT:   browser: write what the browser-use skill's stealth.mjs --quiet prints (§ Stealth is the default) "
                 "once to an env.sh, with one AGENT_BROWSER_SESSION per parallel agent, and source it in every call"]
     return [
         "AGENT:   browser, once per agent: run the lines below with your scratchpad in S (the folder name is the "
@@ -77,7 +77,7 @@ def tiktok_search(query: str, scope: str) -> str:
           ".map(x=>x.href)).size<2)c=c.parentElement;return [a.href,a.href+\" \"+c.innerText.replace(/\\s+/g,\" \")"
           ".slice(0,200)]})).values()])")
     return "\n".join([
-        "AGENT: mvf cannot search TikTok (it needs a real browser). With the browse skill and its "
+        "AGENT: mvf cannot search TikTok (it needs a real browser). With the browser-use skill and its "
         "stealth setup, logged out:",
         *stealth_setup(),
         "AGENT:   open --restore mvf-research https://www.tiktok.com/ (the home page; never load a /search or "
@@ -116,7 +116,7 @@ def agent_todo(row: dict, url: str, platform: str, frames: list[str] | None) -> 
         todo.append(f"no subtitles: {seen}watch {url} and write what it shows and says in {TOP}/{row['id']}.txt; "
                     f"research.json top_videos[].transcript names that file")
     if platform == "tiktok":
-        todo.append("caption and comments: yt-dlp reads no TikTok comments; with the browse skill open the video "
+        todo.append("caption and comments: yt-dlp reads no TikTok comments; with the browser-use skill open the video "
                     "by clicking it from the search results or hashtag list you reached through the search box "
                     "(a loaded video, search or tag URL is blocked) and read "
                     "[data-e2e=browse-video-desc] and [data-e2e=comment-level-1]")

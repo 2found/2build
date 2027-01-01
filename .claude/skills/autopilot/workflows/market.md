@@ -55,7 +55,7 @@ quote with its source and date:
    the promise, real screenshots of the prototype, the action, and the
    prototype itself under `try/`. Add a page for a search from § bet only when
    it answers that search fully; three at most in a first round.
-2. The bar, checked on the served files with `browse` and by reading the HTML:
+2. The bar, checked on the served files with `browser-use` and by reading the HTML:
    - The words are in the HTML without JavaScript. Every page has its own
      title, description, share image and language, and one `h1`. Canonical
      addresses, `sitemap.xml` and `robots.txt` need the real address, so

@@ -186,7 +186,7 @@ session and namespace, server, watcher, recorder, proxy, simulator UDID, driver)
 and of what was already running. A shared dev server, a human's browser or a
 Team-owned leased surface is not yours to stop; preserve anything whose owner is
 uncertain. On **every** terminal path close what you own, wait for exit, and verify
-it (a simulator back in its recorded state) before printing the status block: `qa`/`browse` finalize themselves and report
+it (a simulator back in its recorded state) before printing the status block: `qa`/`browser-use` finalize themselves and report
 `CLEANUP:`; a subagent that returned without that line leaves its session and
 target to you. Never `pkill`/`killall`, `agent-browser close --all` or a
 simulator-wide shutdown, and leave nothing running for review. Retry a close once;

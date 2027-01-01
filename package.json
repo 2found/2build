@@ -1,6 +1,6 @@
 {
   "name": "@2found/bbs",
-  "version": "1.162.0",
+  "version": "1.163.0",
   "description": "Give your coding agent a goal. 2factory plans, builds, reviews and verifies, with progress saved on disk.",
   "type": "module",
   "license": "MIT",

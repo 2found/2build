@@ -70,7 +70,7 @@ built from the named shared components (C2), with production-shaped data: the
 longest real list, a missing value, an 80-character name, a large number
 (D1–D3). Never lorem or three tidy rows.
 
-Use `browse` or the caller's browser tooling: render, inspect screenshots at
+Use `browser-use` or the caller's browser tooling: render, inspect screenshots at
 the common and the narrowest supported width, fix what falls short, and
 recheck. On the rendered preview:
 - Walk each job, counting actions and screen switches against its ideal

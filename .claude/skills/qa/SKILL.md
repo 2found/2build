@@ -95,7 +95,7 @@ refs (`../references/*.md`) are filesystem paths beside this skill's directory, 
    this. This session keeps the matrix, the returned block and the failures it
    triages. Run inline, and record why, when no subagent tool exists, the executor
    cannot reach the target, or the matrix has no browser step and is only a few
-   commands. Web UI: read `../browse/SKILL.md` § Engine before the first browser
+   commands. Web UI: read `../browser-use/SKILL.md` § Engine before the first browser
    command; its session-name export and setup are mandatory. Non-UI: a real call
    sequence (curl, CLI, the repo's e2e suite). Never "test" a flow by reading code or
    by unit tests alone. **Prototype conformance**: every prototype state the change
@@ -114,7 +114,7 @@ refs (`../references/*.md`) are filesystem paths beside this skill's directory, 
    corrected or open, with its evidence and acceptance impact; surface what changes
    the human's understanding.
 8. **Clean up before persisting the verdict or returning any status**, errors
-   included. `browse` closes and verifies its own session and simulator; stop every
+   included. `browser-use` closes and verifies its own session and simulator; stop every
    server, driver, recorder, proxy or watcher this attempt started and wait for
    exit; revert and release a surface it took. Leave pre-existing targets and shared
    surfaces, and name them. Compare with the ledger. Never `pkill`/`killall`,

@@ -10,7 +10,7 @@ Follow [preamble](../references/preamble.md) and the
 standard is the [UI bar](../references/ui-bar.md): it owns the rules and
 numbers, findings cite its row ids. Shared refs are filesystem paths beside
 this skill's directory, so read them by path, not as `skill://`. Evaluate
-`autopilot`. Browser driving: [`browse`](../browse/SKILL.md). A live system
+`autopilot`. Browser driving: [`browser-use`](../browser-use/SKILL.md). A live system
 or a founder's real data: [live-safety](references/live-safety.md) is
 binding.
 

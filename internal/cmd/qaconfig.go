@@ -25,7 +25,7 @@ const qaConfigUsage = `Usage:
 //
 // Hidden: the documented spelling is `bbs secrets qa <sub>`. This stays
 // reachable for skill packs already installed at an older plugin version,
-// whose qa and browse skills call `bbs qa-config` against a newer binary.
+// whose qa and browser-use skills call `bbs qa-config` against a newer binary.
 func newQAConfigCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:                "qa-config",
