@@ -40,7 +40,7 @@ Every key is optional. A flow is a name for defaults; a key that is set wins:
 
 `release` defaults to `by: ci`, `when: daily`, `tag: v`, `version: semver`.
 
-- An unknown key, an empty value or a value that is not allowed is an **error
+- An unknown key, an empty block, an empty value or a value that is not allowed is an **error
   that names the field**. It is never skipped and never replaced by a default:
   what would move work stops until it is fixed.
 - No front matter, or none with `delivery`: the repository works as it did

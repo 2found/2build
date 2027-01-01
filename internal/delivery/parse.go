@@ -64,6 +64,9 @@ func Parse(doc string) (*Settings, error) {
 	if block == nil {
 		return nil, nil
 	}
+	if block.Kind == yaml.MappingNode && len(block.Content) == 0 {
+		return nil, errors.New("delivery says nothing: give it a flow, or remove it")
+	}
 	var s Settings
 	if err := s.read(block); err != nil {
 		return nil, err
@@ -78,10 +81,10 @@ func (s *Settings) read(block *yaml.Node) error {
 	return fields("delivery", block, map[string]reader{
 		"flow": text(&s.Flow), "base": text(&s.Base), "production": text(&s.Production), "land": text(&s.Land),
 		"pr": func(path string, n *yaml.Node) error {
-			if n.Kind != yaml.ScalarNode || n.Tag != "!!bool" {
+			var yes bool // YAML's own words for it: also yes and no
+			if n.Tag == "!!null" || n.Decode(&yes) != nil {
 				return fmt.Errorf("%s must be true or false", path)
 			}
-			yes := strings.EqualFold(n.Value, "true")
 			s.PR = &yes
 			return nil
 		},

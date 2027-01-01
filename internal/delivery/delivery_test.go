@@ -79,7 +79,7 @@ func TestParseNamesTheFieldAtFault(t *testing.T) {
 		"delivery: develop\n":                                                             "delivery must be a list of keys",
 		"delivery:\n  flow: trunk\n  flow: review\n":                                      "delivery.flow is there twice",
 		"delivery: {flow: trunk}\ndelivery: {flow: review}\n":                             "delivery is there twice",
-		"delivery:\n  pr: yes\n":                                                          "delivery.pr must be true or false",
+		"delivery:\n  pr: maybe\n":                                                          "delivery.pr must be true or false",
 		"delivery:\n  base: true\n":                                                       "delivery.base is true",
 		"delivery:\n  base: [main]\n":                                                     "delivery.base must be one value",
 		"delivery:\n  base: a..b\n":                                                       `delivery.base "a..b" is not a branch name`,
@@ -334,4 +334,24 @@ func TestReadFollowsTheBaseBranch(t *testing.T) {
 		r.git("worktree", "add", "-q", "-b", "feat/y", wt)
 		repo{t, wt}.want("", "trunk", "refs/heads/main")
 	})
+}
+
+// Soot reads the same file (2agent internal/core/config/delivery_file.go): what one
+// takes and the other refuses would leave two sets of rules in one repository.
+func TestParseAgreesWithSoot(t *testing.T) {
+	for name, c := range map[string]struct {
+		block string
+		err   string
+	}{
+		"nothing in it":         {"delivery: {}", "says nothing"},
+		"a forgotten value":     {"delivery:\n  flow:", "delivery.flow is empty"},
+		"yes as YAML has it":    {"delivery:\n  flow: trunk\n  pr: yes", ""},
+		"a yes in quotes":       {"delivery:\n  flow: trunk\n  pr: \"true\"", "must be true or false"},
+		"no environment at all": {"delivery:\n  flow: trunk\n  environments: []", ""},
+	} {
+		s, err := Parse("---\n" + c.block + "\n---\n")
+		if c.err == "" && (err != nil || s == nil) || c.err != "" && (err == nil || !strings.Contains(err.Error(), c.err)) {
+			t.Errorf("%s: %+v %v, want %q", name, s, err, c.err)
+		}
+	}
 }
