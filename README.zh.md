@@ -148,6 +148,7 @@ bbs dashboard
 ## 先了解这些
 
 - **决定权在你。** Autopilot 不会替你 commit 功能、push 或部署。它唯一的 commit 是全新项目的骨架。
+- **每个 agent 都遵守同一套 git 规则。** 在 `RELEASE.md` 里写一次：改动怎么合并，什么时候发布。装了 2factory 并 clone 这个仓库的人，以及 [Soot](https://trysoot.com) 工厂，都会照同样的方式工作。`bbs delivery init` 可以替你写好。[可以设置的项目](.claude/skills/references/delivery-settings.md)
 - **卡住了会告诉你。** 缺少密码、浏览器或测试时，会报告为阻塞，不算完成。
 - **使用记录留在你的电脑上。** 2factory 只在本机 `~/.babysit/` 下记录运行历史。你的代码会发送给 agent 本来就在使用的 model 提供商。
 - **简单提问或改一行代码**，直接问 agent 就行，用不着 2factory。
