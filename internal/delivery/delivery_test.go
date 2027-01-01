@@ -68,44 +68,51 @@ func TestParseWithoutABlockSaysNothing(t *testing.T) {
 
 func TestParseNamesTheFieldAtFault(t *testing.T) {
 	for block, want := range map[string]string{
-		"delivery:\n  flwo: develop\n":                                                    "delivery.flwo is not a known setting",
-		"delivery:\n  release: {whne: daily}\n":                                           "delivery.release.whne is not a known",
-		"delivery:\n  environments: [{id: a, branch: main, team: x}]\n":                   "delivery.environments[0].team is not a known",
-		"delivery:\n  flow: gitflow\n":                                                    `delivery.flow "gitflow" is not one of develop, trunk, staging, review`,
-		"delivery:\n  flow: trunk\n  land: pr\n":                                          `delivery.land "pr" is not one of auto, ask`,
-		"delivery:\n  flow:\n":                                                            "delivery.flow is empty",
-		"delivery:\n  flow: \"\"\n":                                                       "delivery.flow is empty",
-		"delivery:\n":                                                                     "delivery must be a list of keys",
-		"delivery: develop\n":                                                             "delivery must be a list of keys",
-		"delivery:\n  flow: trunk\n  flow: review\n":                                      "delivery.flow is there twice",
-		"delivery: {flow: trunk}\ndelivery: {flow: review}\n":                             "delivery is there twice",
-		"delivery:\n  pr: maybe\n":                                                        "delivery.pr must be true or false",
-		"delivery:\n  base: true\n":                                                       "delivery.base is true",
-		"delivery:\n  base: [main]\n":                                                     "delivery.base must be one value",
-		"delivery:\n  base: a..b\n":                                                       `delivery.base "a..b" is not a branch name`,
-		"delivery:\n  base: -x\n":                                                         "delivery.base",
-		"delivery:\n  production: x.lock\n":                                               "delivery.production",
-		"delivery:\n  flow: develop\n  base: main\n":                                      "delivery.base and delivery.production are both",
-		"delivery:\n  flow: staging\n  production: develop\n":                             "delivery.base and delivery.production are both",
-		"delivery:\n  check: make test\n":                                                 "delivery.check must be a list",
-		"delivery:\n  check: [a, \" b\"]\n":                                               "delivery.check[1]",
-		"delivery:\n  check: [a,a,a,a,a,a,a,a,a,a,a]\n":                                   "delivery.check has 11 commands; at most 10",
-		"delivery:\n  release: {when: hourly}\n":                                          "delivery.release.when",
-		"delivery:\n  release: {by: me}\n":                                                "delivery.release.by",
-		"delivery:\n  release: {version: calver}\n":                                       "delivery.release.version",
-		"delivery:\n  release: {on: mon}\n":                                               "delivery.release.on is the day of a weekly release",
-		"delivery:\n  release: {when: daily, at: \"09:30\"}\n":                            "delivery.release.at is the time of a weekly release",
-		"delivery:\n  release: {when: weekly, at: \"09:30\"}\n":                           "delivery.release.on is missing",
-		"delivery:\n  release: {when: weekly, on: mon}\n":                                 "delivery.release.at is missing",
-		"delivery:\n  release: {when: weekly, on: mon, at: \"9:30\"}\n":                   "delivery.release.at",
-		"delivery:\n  release: {when: weekly, on: monday, at: \"09:30\"}\n":               "delivery.release.on",
-		"delivery:\n  release: {tag: \"a b\"}\n":                                          "delivery.release.tag",
-		"delivery:\n  environments: [{branch: main}]\n":                                   "delivery.environments[0].id",
-		"delivery:\n  environments: [{id: a}]\n":                                          "delivery.environments[0].branch",
-		"delivery:\n  environments: [{id: a, branch: m}, {id: a, branch: m}]\n":           "delivery.environments[1].id",
-		"delivery:\n  environments: [{id: a, branch: m, url: \"https://me:pw@x.com\"}]\n": "delivery.environments[0].url",
-		"delivery:\n  environments: [{id: a, branch: m, url: \"javascript:alert(1)\"}]\n": "delivery.environments[0].url",
-		"delivery:\n  flow: [\n":                                                          "delivery: the front matter is not YAML",
+		"delivery:\n  flwo: develop\n":                                                  "delivery.flwo is not a known setting",
+		"delivery:\n  release: {whne: daily}\n":                                         "delivery.release.whne is not a known",
+		"delivery:\n  environments: [{id: a, branch: main, team: x}]\n":                 "delivery.environments[0].team is not a known",
+		"delivery:\n  flow: gitflow\n":                                                  `delivery.flow "gitflow" is not one of develop, trunk, staging, review`,
+		"delivery:\n  flow: trunk\n  land: pr\n":                                        `delivery.land "pr" is not one of auto, ask`,
+		"delivery:\n  flow:\n":                                                          "delivery.flow is empty",
+		"delivery:\n  flow: \"\"\n":                                                     "delivery.flow is empty",
+		"delivery:\n":                                                                   "delivery must be a list of keys",
+		"delivery: develop\n":                                                           "delivery must be a list of keys",
+		"delivery:\n  flow: trunk\n  flow: review\n":                                    "delivery.flow is there twice",
+		"delivery: {flow: trunk}\ndelivery: {flow: review}\n":                           "delivery is there twice",
+		"delivery:\n  pr: maybe\n":                                                      "delivery.pr must be true or false",
+		"delivery:\n  base: true\n":                                                     "delivery.base is true",
+		"delivery:\n  base: [main]\n":                                                   "delivery.base must be one value",
+		"delivery:\n  base: a..b\n":                                                     `delivery.base "a..b" is not a branch name`,
+		"delivery:\n  base: -x\n":                                                       "delivery.base",
+		"delivery:\n  production: x.lock\n":                                             "delivery.production",
+		"delivery:\n  flow: develop\n  base: main\n":                                    "delivery.base and delivery.production are both",
+		"delivery:\n  flow: staging\n  production: develop\n":                           "delivery.base and delivery.production are both",
+		"delivery:\n  check: make test\n":                                               "delivery.check must be a list",
+		"delivery:\n  check: [a, \" b\"]\n":                                             "delivery.check[1]",
+		"delivery:\n  check: [a,a,a,a,a,a,a,a,a,a,a]\n":                                 "delivery.check has 11 commands; at most 10",
+		"delivery:\n  release: {when: hourly}\n":                                        "delivery.release.when",
+		"delivery:\n  release: {by: me}\n":                                              "delivery.release.by",
+		"delivery:\n  release: {version: calver}\n":                                     "delivery.release.version",
+		"delivery:\n  release: {on: mon}\n":                                             "delivery.release.on is the day of a weekly release",
+		"delivery:\n  release: {when: daily, at: \"09:30\"}\n":                          "delivery.release.at is the time of a weekly release",
+		"delivery:\n  release: {when: weekly, at: \"09:30\"}\n":                         "delivery.release.on is missing",
+		"delivery:\n  release: {when: weekly, on: mon}\n":                               "delivery.release.at is missing",
+		"delivery:\n  release: {when: weekly, on: mon, at: \"9:30\"}\n":                 "delivery.release.at",
+		"delivery:\n  release: {when: weekly, on: monday, at: \"09:30\"}\n":             "delivery.release.on",
+		"delivery:\n  release: {tag: \"a b\"}\n":                                        "delivery.release.tag",
+		"delivery:\n  release: {when: daily, parts: [{id: a, tag: a-v, paths: [a]}]}\n": "delivery.release.when must be manual",
+		"delivery:\n  flow: develop\n  release: {when: manual, parts: [{id: a, tag: a-v, paths: [a]}]}\n":               "delivery.release.parts need one branch",
+		"delivery:\n  release: {when: manual, parts: [{id: a, tag: a-v, paths: [a]}, {id: a, tag: b-v, paths: [b]}]}\n": "delivery.release.parts[1].id",
+		"delivery:\n  release: {when: manual, tag: a-v, parts: [{id: a, tag: a-v, paths: [a]}]}\n":                      "delivery.release.parts[0].tag",
+		"delivery:\n  release: {when: manual, parts: [{id: a, tag: a-v}]}\n":                                            "delivery.release.parts[0].paths must name",
+		"delivery:\n  release: {when: manual, parts: [{id: a, tag: a-v, paths: [a, ../b]}]}\n":                          "delivery.release.parts[0].paths[1]",
+		"delivery:\n  release: {when: manual, parts: [{id: a, tag: a-v, paths: [a], url: x}]}\n":                        "delivery.release.parts[0].url is not a known",
+		"delivery:\n  environments: [{branch: main}]\n":                                                                 "delivery.environments[0].id",
+		"delivery:\n  environments: [{id: a}]\n":                                                                        "delivery.environments[0].branch",
+		"delivery:\n  environments: [{id: a, branch: m}, {id: a, branch: m}]\n":                                         "delivery.environments[1].id",
+		"delivery:\n  environments: [{id: a, branch: m, url: \"https://me:pw@x.com\"}]\n":                               "delivery.environments[0].url",
+		"delivery:\n  environments: [{id: a, branch: m, url: \"javascript:alert(1)\"}]\n":                               "delivery.environments[0].url",
+		"delivery:\n  flow: [\n": "delivery: the front matter is not YAML",
 	} {
 		s, err := Parse(doc(block))
 		if err == nil || !strings.Contains(err.Error(), want) {
@@ -141,6 +148,17 @@ func TestDefaultsAreTheFactorys(t *testing.T) {
 		if err := c.in.WithDefaults("trunk1").Validate(); err != nil {
 			t.Errorf("%s: its defaults do not stand: %v", name, err)
 		}
+	}
+}
+
+func TestPartsAreWrittenAsTheyAreRead(t *testing.T) {
+	s := Settings{Flow: "trunk", Release: Release{When: "manual", Tag: "shop-", Parts: []Part{{ID: "api", Tag: "api-v", Paths: []string{"api", "lib/1.0"}}, {ID: "phone", Tag: "phone-v", Paths: []string{"ios", "android"}}}}}
+	out, err := Write("# Release\n", s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if back, err := Parse(out); err != nil || !reflect.DeepEqual(*back, s) {
+		t.Errorf("read back %+v %v from\n%s", back, err, out)
 	}
 }
 

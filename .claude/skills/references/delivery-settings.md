@@ -40,6 +40,13 @@ Every key is optional. A flow is a name for defaults; a key that is set wins:
 
 `release` defaults to `by: ci`, `when: daily`, `tag: v`, `version: semver`.
 
+- **Parts** of a repository that go out apart, at most 12, stand under
+  `release.parts`: `- {id: api, tag: api-v, paths: [api]}`. They need
+  `when: manual` and a flow with one branch. Tag a part `<tag><version>` once
+  people can have it: a phone app when the store or the download serves it, not
+  when it is uploaded.
+  The factory calls work live, and tells whoever asked, when every part it
+  changes has such a tag with it. `release.tag` stays for a release of the whole.
 - An unknown key, an empty block, an empty value or a value that is not allowed is an **error
   that names the field**. It is never skipped and never replaced by a default:
   what would move work stops until it is fixed.

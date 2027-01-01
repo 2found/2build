@@ -9,6 +9,7 @@ package delivery
 import (
 	"fmt"
 	"net/url"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -38,6 +39,8 @@ const (
 	maxChecks       = 10
 	maxCommand      = 2000
 	maxEnvironments = 8
+	maxParts        = 12
+	maxPaths        = 64
 )
 
 // Settings is the block. A flow is a name for a set of defaults: a field that
@@ -62,6 +65,16 @@ type Release struct {
 	At      string `json:"at,omitempty"`
 	Tag     string `json:"tag,omitempty"`
 	Version string `json:"version,omitempty"`
+	// Parts are released apart, each with version tags of its own.
+	Parts []Part `json:"parts,omitempty"`
+}
+
+// Part is a part of the repository that goes out apart from the others, such as
+// its server and its phone app. Paths are its folders.
+type Part struct {
+	ID    string   `json:"id"`
+	Tag   string   `json:"tag"`
+	Paths []string `json:"paths"`
 }
 
 // Environment is one place the code runs.
@@ -219,6 +232,9 @@ func (s Settings) Validate() error {
 	if err := s.Release.validate(); err != nil {
 		return err
 	}
+	if len(s.Release.Parts) > 0 && s.TwoBranches() {
+		return refuse("release.parts", "need one branch for work and what is live, and flow %s has two", s.Flow)
+	}
 	return s.validateEnvironments()
 }
 
@@ -238,7 +254,57 @@ func (r Release) validate() error {
 	case r.Tag != "" && (!tagRe.MatchString(r.Tag) || strings.Contains(r.Tag, "..")):
 		return refuse("release.tag", "%q cannot begin a git tag", r.Tag)
 	}
+	return r.validateParts()
+}
+
+func (r Release) validateParts() error {
+	switch {
+	case len(r.Parts) == 0:
+		return nil
+	case len(r.Parts) > maxParts:
+		return refuse("release.parts", "has %d entries; at most %d", len(r.Parts), maxParts)
+	case r.When != "manual":
+		return refuse("release.when", "must be manual: parts go out when a person asks")
+	}
+	ids, tags := map[string]bool{}, map[string]bool{r.Tag: true}
+	if r.Tag == "" {
+		tags["v"] = true
+	}
+	for i, p := range r.Parts {
+		at := fmt.Sprintf("release.parts[%d].", i)
+		switch {
+		case !idRe.MatchString(p.ID):
+			return refuse(at+"id", "%q must match %s", p.ID, idRe)
+		case ids[p.ID]:
+			return refuse(at+"id", "%q is there twice", p.ID)
+		case !tagRe.MatchString(p.Tag) || strings.Contains(p.Tag, ".."):
+			return refuse(at+"tag", "%q cannot begin a git tag", p.Tag)
+		case tags[p.Tag]:
+			return refuse(at+"tag", "%q begins the version tags of another one too", p.Tag)
+		case len(p.Paths) == 0 || len(p.Paths) > maxPaths:
+			return refuse(at+"paths", "must name its folders, at most %d", maxPaths)
+		}
+		for j, dir := range p.Paths {
+			if !validFolder(dir) {
+				return refuse(fmt.Sprintf("%spaths[%d]", at, j), "%q is not a folder inside the repository, such as web/app", dir)
+			}
+		}
+		ids[p.ID], tags[p.Tag] = true, true
+	}
 	return nil
+}
+
+// validFolder takes what 2agent's codePath takes.
+func validFolder(dir string) bool {
+	if dir == "" || dir == "." || len(dir) > 512 || hasControl(dir) || strings.ContainsAny(dir, "*?[]\\\"") || dir != path.Clean(dir) || path.IsAbs(dir) || dir == ".." || strings.HasPrefix(dir, "../") {
+		return false
+	}
+	for _, name := range strings.Split(dir, "/") {
+		if strings.EqualFold(name, ".git") || name != strings.TrimSpace(name) || name[0] == '!' || name[0] == '#' {
+			return false
+		}
+	}
+	return true
 }
 
 func (s Settings) validateEnvironments() error {
