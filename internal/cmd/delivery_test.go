@@ -484,6 +484,23 @@ func TestLandAfterAConflictAndWithoutCI(t *testing.T) {
 	}
 }
 
+// Checks that may still come are waited for; where no workflow is on, none will.
+func TestLandWaitsForNoCheckWhereNoWorkflowIsOn(t *testing.T) {
+	repo, home := landRepo(t, "{flow: trunk, check: [make]}")
+	stubChecks(t)
+	pullGrace = time.Hour
+	mustWrite(t, filepath.Join(home, "checks.json"), "[]")
+	if code, _, _ := delivering(t, repo, "land", "--wait", "50ms"); code != 3 {
+		t.Fatalf("exit %d with a workflow on and no check yet, want 3", code)
+	}
+	mustWrite(t, filepath.Join(home, "workflows.json"), "0")
+	code, out, err := delivering(t, repo, "land", "--wait", "5s")
+	if code != 0 || err != nil {
+		t.Fatal(code, err)
+	}
+	wantAll(t, out, "no workflow is on at GitHub", "LANDED=")
+}
+
 func TestRollupReadsTheNewestRun(t *testing.T) {
 	s := rollup([]pullCheck{
 		{Name: "a", Status: "COMPLETED", Conclusion: "FAILURE", StartedAt: "2027-01-01T00:00:00Z"},
