@@ -2,6 +2,11 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.165.1 — 2027-01-01
+
+- **`bbs delivery land` no longer waits where GitHub runs no checks.** If every workflow of the repository is off, it merges as soon as the checks in your `RELEASE.md` passed. Before, it waited two minutes for a check that could not come.
+- **Upgrade:** restart your coding agent.
+
 ## 1.165.0 — 2027-01-01
 
 - **`bbs delivery land` cleans up after itself.** Once the pull request is merged, it removes the worktree it ran in and that branch on your machine, so finished work no longer piles up on disk. Files git ignores, such as `node_modules`, go with it.
