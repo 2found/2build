@@ -336,6 +336,46 @@ func TestLandMergesThroughAPullRequest(t *testing.T) {
 	}
 }
 
+func TestLandRemovesTheWorktreeOnceMerged(t *testing.T) {
+	repo, _ := landRepo(t, "{flow: trunk, check: [make test]}")
+	stubChecks(t)
+	runGit(t, repo, "switch", "-q", "main")
+	mustWrite(t, filepath.Join(repo, ".git", "info", "exclude"), "built.log\n")
+	land := func(name string) (dir, out string) {
+		t.Helper()
+		dir = filepath.Join(t.TempDir(), name)
+		runGit(t, repo, "worktree", "add", "-q", "-b", name, dir, "origin/main")
+		commitFile(t, dir, name+".txt", "x\n", "add "+name)
+		mustWrite(t, filepath.Join(dir, "built.log"), "x")
+		code, out, err := delivering(t, dir, "land")
+		if code != 0 || err != nil {
+			t.Fatalf("exit %d, %v:\n%s", code, err, out)
+		}
+		return dir, out
+	}
+	dir, out := land("done")
+	wantAll(t, out, "LANDED=", "REMOVED=")
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Error("the merged worktree is still there")
+	}
+	if gitOKIn(repo, "rev-parse", "-q", "--verify", "refs/heads/done") {
+		t.Error("its branch is still there")
+	}
+
+	// What was written while it landed is nowhere else.
+	saved := runLandChecks
+	runLandChecks = func(dir string, _ []string) error {
+		mustWrite(t, filepath.Join(dir, "late.txt"), "x")
+		return nil
+	}
+	defer func() { runLandChecks = saved }()
+	dir, out = land("late")
+	wantAll(t, out, "LANDED=", "KEPT=")
+	if _, err := os.Stat(filepath.Join(dir, "late.txt")); err != nil {
+		t.Error("a file in no commit was lost")
+	}
+}
+
 func TestLandLeavesItToAPerson(t *testing.T) {
 	for _, block := range []string{"{flow: review}", "{flow: trunk, land: ask}"} {
 		repo, home := landRepo(t, block)
