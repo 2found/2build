@@ -49,7 +49,8 @@ keys below and the configuration examples above.
 | Setting / file | How to inspect or change | Default / scope |
 |----------------|--------------------------|-----------------|
 | Team model/effort routes | `bbs team model --json`; edit `~/.babysit/settings.json` or `<repo>/.babysit/settings.json` | Built-in policy, then user, then repo overrides; [schema](../.claude/skills/team/references/model-routing.md#model-tiers) |
-| Base branch | `bbs autopilot base-branch`; `BBS_BASE_BRANCH` or `bbs config set base_branch <name>` | `origin/HEAD`, then `main`; the only git setting ([git flow](../.claude/skills/references/git-flow.md)) |
+| Base branch | `bbs autopilot base-branch`; `BBS_BASE_BRANCH`, `delivery.base` in `RELEASE.md`, or `bbs config set base_branch <name>` | In that order, then `origin/HEAD`, then `main` |
+| How work lands and when a release is proposed | `bbs delivery show`; `bbs delivery init` writes the `delivery` block of `RELEASE.md`, which travels with git and which a Soot factory reads too | Without the block: work lands on the local base branch, and a release is asked for by hand ([delivery settings](../.claude/skills/references/delivery-settings.md)) |
 
 The semantic-decision step always exists and has no settings: the calling LLM
 judges and `bbs semantic-decision --llm-answers` records it. Older configs that
@@ -201,7 +202,7 @@ next phase). The CLI enforces the order:
 bbs team next <parent>                       # what to do now (advice; verbs keep their gates)
 bbs team readiness <parent> --action dispatch|integrate|land|release --phase <id> --json
 bbs team integrate <parent> --phase <id>     # one phase commit, detached worktree
-bbs team land <parent> --phase <id>          # after phase QA: fast-forward base
+bbs team land <parent> --phase <id>          # fast-forward base, or open and, after phase QA, merge the pull request
 bbs team bind <parent> --phase <id> --child <phase-ticket>
 bbs team release <parent> --phase <id> --request --note "<what ships>"   # ask: human go (auto phase over outside work: confirm, --wait 30m)
 bbs team release <parent> --phase <id> --skip --reason "<why>"          # auto phase: skip, ship with a later release
@@ -251,7 +252,10 @@ on exactly that landed commit. It proves every criterion of that phase and
 all earlier ones (fresh where the phase's diff reaches, carried elsewhere), so
 the last phase's run is the project's final QA. Failures are fixed forward
 by the phase QA session itself: it edits the owning ticket's worktree, and
-`integrate` + `land` turn that into one fix commit on base. Release waits on phase QA. The full protocol is in
+`integrate` + `land` turn that into one fix commit on base. Release waits on phase QA. In a repository whose `RELEASE.md` sends work
+through pull requests, `land` opens the phase's pull request, QA runs on that
+commit, and a second `land` merges it
+([git flow](../.claude/skills/references/git-flow.md#through-a-pull-request)). The full protocol is in
 [the Team project contract](../.claude/skills/team/references/project-contract.md)
 and [phases](../.claude/skills/team/references/phases.md).
 

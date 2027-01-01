@@ -168,6 +168,10 @@ land itself; a dirty base checkout that overlaps the phase needs the human's
 permission to commit it (`land --commit-local`) — [git flow](../references/git-flow.md)
 step 7.
 
+Where work goes [through a pull request](../references/git-flow.md#through-a-pull-request)
+this `land` only opens it: run §4 on the phase commit, then `land` again to merge.
+`bbs team next` names each step.
+
 ### 4. Cumulative QA and product review
 
 Dispatch one **phase integration worker** (normal route, `standard` profile)

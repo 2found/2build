@@ -209,6 +209,7 @@ STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED
 VERDICT: PLANNED | BUILT | FIXED | HANDOFF | PROTOTYPE_READY | MARKET_READY | MARKET_LIVE | MARKET_DECIDED | PROJECT_READY
 SUMMARY: <acceptance results, final revision, review/QA evidence, release readiness>
 CLEANUP: <owned processes stopped and verified; pre-existing/shared resources retained>
-NEXT: commit it, or /bbs:create-pr for the verified change — under a team lead,
+NEXT: commit it, or /bbs:create-pr for the verified change; where `bbs delivery show` says work
+goes through pull requests, commit it on its own branch and `bbs delivery land` — under a team lead,
 nothing: your task done records the work and the lead lands its phase
 ```

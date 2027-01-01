@@ -1,10 +1,14 @@
 # Git flow
 
-There is one flow and no configuration. The only setting is the base branch,
-the one work lands on:
-`BBS_BASE_BRANCH` → `bbs config get base_branch` → `origin/HEAD` → `main`.
-Whether base is also what runs in production is the release profile's fact:
-[two branches](#two-branches).
+How work moves is one flow. What a repository chooses is the `delivery` block of
+its `RELEASE.md`: base and production branch, pull request or not, who lets work
+in, checks. [Delivery settings](delivery-settings.md) owns that block, which
+version of it counts and how the base branch is found. Read it with `bbs delivery
+show`; the base branch alone is `bbs autopilot base-branch`.
+
+Without a block, base is `BBS_BASE_BRANCH` → `bbs config get base_branch` →
+`origin/HEAD` → `main`, work lands on the local base branch, and everything below
+up to [Through a pull request](#through-a-pull-request) applies as written.
 
 ## Who owns git
 
@@ -75,6 +79,40 @@ unfinished job**: the work counts only when its phase commit is on base.
 
 Base history gains one commit per phase, plus one per QA fix round.
 
+## Through a pull request
+
+Where the block sends work through pull requests (`pr`, and `origin` on GitHub),
+work starts from `origin/<base>`, and base receives nothing but merged pull
+requests. `bbs` does the steps the factory does: take base in, run `check`, push,
+open the pull request, and squash-merge exactly that commit once every check on
+GitHub passed and nobody asked for changes (`land: auto`), one at a time per
+repository on a machine; or stop and leave it to a person (`ask`). A red check
+stops it. Where GitHub could not start its checks, or has none, `check` decides,
+on what base has then. Never force-push, never delete a branch on GitHub, never
+merge by hand what `ask` leaves to a person.
+
+- **A session with its own branch**, outside a team or a factory: work in a
+  worktree of this repository, commit, and push the branch with the first
+  commit, so a factory job or another agent sees which files it changes. Done
+  and checked: `bbs delivery land`. Exit 3 means it still waits: run it again.
+  A conflict stays in the worktree: resolve it keeping both sides' intent,
+  commit, and run it again.
+- **Autopilot** still leaves its work uncommitted; whoever commits it lands it
+  this way. A job of a Soot factory lands nothing: the factory does.
+- **The lead** still makes one commit per phase, composed on `origin/<base>`.
+  `bbs team land` runs twice: the first opens the phase's pull request, phase QA
+  runs on that commit in the phase worktree, and the second merges it. So the
+  next phase opens once QA passed and the merge is in, and nothing unverified
+  reaches the base others share. A fix before the merge goes on top in the same
+  pull request (`integrate`, `land`); after it, in one of its own. Under `ask`
+  the second `land` names the pull request a person merges, and runs again
+  after that.
+- **release** finds base pushed already, and releases it with the owner's yes.
+
+With a block and no pull request, work lands on the local base as above, after
+`check`; under `land: ask`, `bbs team land` also needs the person's yes
+(`--approved "<their words>"`).
+
 ## Two branches
 
 A repo may land work on one branch (base, usually `develop`) and run another
@@ -88,4 +126,4 @@ moves code between them:
 
 Production only ever receives those merges. The steps, gates and recovery are in
 [two-branch release](../skills/release/references/two-branch.md); the branch names are
-in the repo's release profile.
+in the `delivery` block, else in the repo's release profile.

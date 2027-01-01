@@ -71,12 +71,20 @@ file:line and its correction instead.
 
 ### Branches
 
-Resolve work, production and staging branch, frozen commit and executor each
-from the caller, else the profile, else one branch: the base branch
+Resolve work, production and staging branch, frozen commit, executor, tag
+prefix and version scheme each from the caller, else the `delivery` block (`bbs
+delivery show --json`; [what it means](../references/delivery-settings.md)), else
+the profile's prose, else one branch: the base branch
 ([git flow](../references/git-flow.md)) is also production, with no staging.
+Prose that disagrees with a valid block is drift: the block wins, and step 2
+corrects the prose. An invalid block stops the release. Nothing in the block is
+permission: `release.when` says when a release is proposed, and the go comes
+from the owner.
 
 - **One branch** (work and production are the same): the Flow below as written.
-  With `--at`, stop if the branch already carries work after that commit.
+  With `--at`, stop if the branch already carries work after that commit. Where
+  work goes [through a pull request](../references/git-flow.md#through-a-pull-request),
+  so does the version commit, unless the profile says how it reaches production.
 - **Two branches**: read [two-branch release](references/two-branch.md) before
   Flow step 1. `--hotfix` and `--staging` need two branches; otherwise say so
   and stop.

@@ -44,6 +44,10 @@ on (measured 2026-12: its own walk passed all 13 criteria, the fresh evaluator
 then failed three, and starting late cost three more fix rounds). Keep that
 subagent for the re-tests.
 
+Where work goes [through a pull request](../references/git-flow.md#through-a-pull-request)
+the phase commit waits in an open one, `--begin` accepts that, and the session
+whose evidence passed runs `bbs team land` once more to merge it.
+
 `--begin` rejects a phase that is not landed or a worktree that is not
 at the phase commit; once begun, a commit landed or an edit made while the
 check runs never rejects its results, and recorded evidence stands on every

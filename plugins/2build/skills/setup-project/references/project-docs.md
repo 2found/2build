@@ -94,7 +94,9 @@ with one row per field: the observed fact (version files, scripts, CI,
 runbooks), `N/A — <reason>`, or `TODO(2build):`. A greenfield repo that will be
 released gets the same file, mostly placeholders. Separate independently
 released components; distinguish the normal pipeline from the local path.
-Name the production branch when it is not the base branch.
+Branches, executor, tag and environments belong in its
+[`delivery` block](../../../shared/delivery-settings.md), which setup offers.
+Without one, name the production branch when it is not the base branch.
 Only a repo with no release surface at all (fixture, notes, internal-only tool
 never distributed) records `Release: N/A — <reason>` inline in the entrypoint
 instead of a file.

@@ -134,5 +134,5 @@ review and QA each repo's change against *its own* base, once per repo touched.
 STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED
 VERDICT: BUILT
 SUMMARY: <mode, checkout, files, QA evidence>
-NEXT: commit it or /bbs:create-pr — under Team, nothing: the lead lands it with its phase
+NEXT: commit it or /bbs:create-pr (`bbs delivery land` where work goes through pull requests) — under Team, nothing: the lead lands it with its phase
 ```

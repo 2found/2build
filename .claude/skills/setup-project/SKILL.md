@@ -30,10 +30,19 @@ and verified facts; it does not rewrite existing content or unrelated
 instructions unless asked.
 
 ## Configure only missing or requested settings
-- Git needs no configuration ([git flow](../references/git-flow.md)). Verify
-  the base branch resolves to the branch work lands on (`origin/HEAD`
-  by default; with a separate production branch, the work branch); if not, report the one-line fix (`git remote set-head origin
-  <branch>`) instead of writing a policy file. A leftover
+- How code lands and is released: the `delivery` block of `RELEASE.md`
+  ([delivery settings](../references/delivery-settings.md)), shared with a Soot
+  factory that works here. A valid one stays. An invalid one (`bbs delivery
+  check`) is fixed with the field it names. With none, derive it from
+  branches, CI, tags and the release prose, and **offer** it: it changes how
+  every agent lands work, so the owner says yes first (the preamble's channel;
+  unattended, put the exact `bbs delivery init …` command under `NEXT` and write
+  nothing). On yes, `bbs delivery init` with the flags you derived, `--check`
+  with the quick commands that must pass before work lands, and `when: manual`
+  unless the owner names a rhythm. Say that it counts once it is on the base
+  branch. Without a block, verify the base branch resolves to the branch work
+  lands on ([git flow](../references/git-flow.md)); if not, report the one-line
+  fix (`git remote set-head origin <branch>`). A leftover
   `.babysit/git-flow.yaml` is ignored; mention it, never extend it.
 - `.babysit/qa.yaml`: use the smallest supported local configuration. Preserve
   service check maps and named environments when present. Record actual start

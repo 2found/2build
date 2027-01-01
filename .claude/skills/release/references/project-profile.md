@@ -4,6 +4,9 @@ Keep the shared flow in the skill and project facts in the repo. Link the
 profile from `AGENTS.md` or `CLAUDE.md`; `.babysit/release.md`, `RELEASE.md`, or
 an existing inline release section all work. This is an agent-readable contract,
 not a new CLI config schema. Resolve relative paths from the target repo root.
+Branches, executor, tag, version scheme and environments go in the file's
+[`delivery` block](../references/delivery-settings.md), which programs read;
+the fields below hold the rest and link to it instead of repeating it.
 It answers, per release unit, where it goes, how, and what happens after; a
 fact another doc maintains is a link, never a copy, and secrets never appear.
 `setup-project` creates it, the release skill keeps it current, and
