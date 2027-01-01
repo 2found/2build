@@ -470,19 +470,48 @@ func deliveryLand(top, title, bodyFile string, wait time.Duration) (int, error) 
 		return 0, nil
 	}
 	fmt.Println("LANDED=" + v.URL)
-	dropLanded(top, branch)
+	head := orDefault(l.known, gitOutIn(top, "rev-parse", "-q", "--verify", "refs/remotes/origin/"+branch))
+	if l.known != "" {
+		l.dropPushed(l.known)
+	}
+	dropLanded(top, branch, head)
 	return 0, nil
 }
 
-// dropLanded removes the worktree whose branch was merged, and that branch here.
+// dropPushed deletes the merged branch on GitHub at head, the commit that was
+// merged. One that moved on since stays, and so does one that another open pull
+// request comes from or goes into.
+func (l *pullLanding) dropPushed(head string) {
+	kept := func(why string) { fmt.Println("KEPT=" + l.branch + " on GitHub: " + why) }
+	for _, side := range []string{"--head", "--base"} {
+		out, err := gh(l.dir, "pr", "list", "--state", "open", side, l.branch, "--json", "number")
+		if err != nil {
+			kept(firstLineOf(err.Error()))
+			return
+		}
+		if strings.TrimSpace(out) != "[]" {
+			kept("another open pull request uses it")
+			return
+		}
+	}
+	ref := "refs/heads/" + l.branch
+	if gitOutIn(l.dir, "ls-remote", "origin", ref) == "" {
+		return // GitHub deletes merged branches itself here
+	}
+	if _, err := gitPlumb(l.dir, nil, "push", "--quiet", "--force-with-lease="+ref+":"+head, "origin", ":"+ref); err != nil {
+		kept(firstLineOf(err.Error()))
+	}
+}
+
+// dropLanded removes the worktree whose branch was merged at pushed, and that branch here.
 // The main checkout stays, and so does a worktree with a commit that was not
 // pushed or a file in no commit; files git ignores go with it.
-func dropLanded(top, branch string) {
+func dropLanded(top, branch, pushed string) {
 	common := gitOutIn(top, "rev-parse", "--path-format=absolute", "--git-common-dir")
 	if common == "" || common == gitOutIn(top, "rev-parse", "--path-format=absolute", "--git-dir") {
 		return
 	}
-	if head := gitOutIn(top, "rev-parse", "HEAD"); head != gitOutIn(top, "rev-parse", "-q", "--verify", "refs/remotes/origin/"+branch) {
+	if head := gitOutIn(top, "rev-parse", "HEAD"); head != pushed {
 		fmt.Println("KEPT=" + top + ": it has commits that were not merged")
 		return
 	}

@@ -337,7 +337,7 @@ func TestLandMergesThroughAPullRequest(t *testing.T) {
 }
 
 func TestLandRemovesTheWorktreeOnceMerged(t *testing.T) {
-	repo, _ := landRepo(t, "{flow: trunk, check: [make test]}")
+	repo, home := landRepo(t, "{flow: trunk, check: [make test]}")
 	stubChecks(t)
 	runGit(t, repo, "switch", "-q", "main")
 	mustWrite(t, filepath.Join(repo, ".git", "info", "exclude"), "built.log\n")
@@ -358,7 +358,10 @@ func TestLandRemovesTheWorktreeOnceMerged(t *testing.T) {
 	if _, err := os.Stat(dir); !os.IsNotExist(err) {
 		t.Error("the merged worktree is still there")
 	}
-	if gitOKIn(repo, "rev-parse", "-q", "--verify", "refs/heads/done") {
+	onGitHub := func(branch string) bool {
+		return gitOKIn(filepath.Join(home, "origin.git"), "rev-parse", "-q", "--verify", "refs/heads/"+branch)
+	}
+	if gitOKIn(repo, "rev-parse", "-q", "--verify", "refs/heads/done") || onGitHub("done") {
 		t.Error("its branch is still there")
 	}
 
@@ -373,6 +376,24 @@ func TestLandRemovesTheWorktreeOnceMerged(t *testing.T) {
 	wantAll(t, out, "LANDED=", "KEPT=")
 	if _, err := os.Stat(filepath.Join(dir, "late.txt")); err != nil {
 		t.Error("a file in no commit was lost")
+	}
+
+	// Another pull request goes into the branch: GitHub would close it.
+	runLandChecks = func(string, []string) error {
+		mustWrite(t, filepath.Join(home, "pulls.json"), `[{"number":9,"url":"u9","state":"OPEN","baseRefName":"stacked","branch":"main","title":"t","body":""}]`)
+		return nil
+	}
+	_, out = land("stacked")
+	wantAll(t, out, "LANDED=", "KEPT=stacked on GitHub", "REMOVED=")
+	if !onGitHub("stacked") {
+		t.Error("a branch another pull request goes into was deleted")
+	}
+
+	// Somebody pushed to it after the merge.
+	l := &pullLanding{dir: repo, branch: "stacked"}
+	mustWrite(t, filepath.Join(home, "pulls.json"), "[]")
+	if out := captureStdout(t, func() { l.dropPushed(gitOutIn(repo, "rev-parse", "main~1")) }); !strings.Contains(out, "KEPT=") || !onGitHub("stacked") {
+		t.Errorf("a branch that moved on was deleted: %s", out)
 	}
 }
 
