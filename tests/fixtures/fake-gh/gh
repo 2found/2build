@@ -69,7 +69,8 @@ def find(ref):
 
 what = args[:2]
 if what == ["pr", "list"]:
-    print(json.dumps([view(p) for p in reversed(pulls) if p["branch"] == flags["--head"]]))
+    print(json.dumps([view(p) for p in reversed(pulls) if flags.get("--head", p["branch"]) == p["branch"]
+                      and flags.get("--base", p["baseRefName"]) == p["baseRefName"] and flags.get("--state") in (None, "all", p["state"].lower())]))
 elif what == ["pr", "create"]:
     n = len(pulls) + 1
     pulls.append({"number": n, "url": f"https://github.com/acme/shop/pull/{n}", "state": "OPEN", "baseRefName": flags["--base"],

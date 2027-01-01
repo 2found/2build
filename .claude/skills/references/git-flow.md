@@ -88,17 +88,18 @@ open the pull request, and squash-merge exactly that commit once every check on
 GitHub passed and nobody asked for changes (`land: auto`), one at a time per
 repository on a machine; or stop and leave it to a person (`ask`). A red check
 stops it. Where GitHub could not start its checks, or has none, `check` decides,
-on what base has then. Never force-push, never delete a branch on GitHub, never
-merge by hand what `ask` leaves to a person.
+on what base has then. Never force-push, never delete a branch on GitHub by hand,
+never merge by hand what `ask` leaves to a person.
 
 - **A session with its own branch**, outside a team or a factory: work in a
   worktree of this repository, commit, and push the branch with the first
   commit, so a factory job or another agent sees which files it changes. Done
   and checked: `bbs delivery land`. Exit 3 means it still waits: run it again.
   A conflict stays in the worktree: resolve it keeping both sides' intent,
-  commit, and run it again. Once merged it removes that worktree and its local
-  branch; one with a file in no commit stays. Merged on GitHub by a person:
-  remove both yourself.
+  commit, and run it again. Once merged it removes that worktree and its branch,
+  here and on GitHub. A worktree with a file in no commit stays, and so does a
+  branch on GitHub that moved on or that another open pull request uses. Merged
+  on GitHub by a person: remove the worktree and the local branch yourself.
 - **Autopilot** still leaves its work uncommitted; whoever commits it lands it
   this way. A job of a Soot factory lands nothing: the factory does.
 - **The lead** still makes one commit per phase, composed on `origin/<base>`.
