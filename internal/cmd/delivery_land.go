@@ -4,7 +4,7 @@ package cmd
 // it (2agent docs/factory.md, "Pull request tự gộp"): take base in, run the
 // repository's checks, push, open the pull request, and merge that exact commit
 // once GitHub's checks passed, or leave it to a person. No force-push, and no
-// branch is deleted. `bbs delivery land` runs it for a session's branch, `bbs
+// branch on GitHub is deleted. `bbs delivery land` runs it for a session's branch, `bbs
 // team land` for a phase commit (foreman_project_pull.go).
 
 import (
@@ -463,7 +463,28 @@ func deliveryLand(top, title, bodyFile string, wait time.Duration) (int, error) 
 		return 0, nil
 	}
 	fmt.Println("LANDED=" + v.URL)
+	dropLanded(top, branch)
 	return 0, nil
+}
+
+// dropLanded removes the worktree whose branch was merged, and that branch here.
+// The main checkout stays, and so does a worktree with a commit that was not
+// pushed or a file in no commit; files git ignores go with it.
+func dropLanded(top, branch string) {
+	common := gitOutIn(top, "rev-parse", "--path-format=absolute", "--git-common-dir")
+	if common == "" || common == gitOutIn(top, "rev-parse", "--path-format=absolute", "--git-dir") {
+		return
+	}
+	if head := gitOutIn(top, "rev-parse", "HEAD"); head != gitOutIn(top, "rev-parse", "-q", "--verify", "refs/remotes/origin/"+branch) {
+		fmt.Println("KEPT=" + top + ": it has commits that were not merged")
+		return
+	}
+	if _, err := gitPlumb(common, nil, "worktree", "remove", top); err != nil {
+		fmt.Println("KEPT=" + top + ": " + firstLineOf(err.Error()))
+		return
+	}
+	_, _ = gitPlumb(common, nil, "branch", "-D", branch)
+	fmt.Println("REMOVED=" + top + " and its branch here: go on from another checkout")
 }
 
 // land is the whole way for a branch of commits.

@@ -33,7 +33,8 @@ land:  --title <text>  --body-file <file>  --wait <dur> (default 9m; keep it bel
 
 land takes base in, runs the checks, pushes the branch and opens its pull request.
 It merges it once everything passed (land: auto), or leaves it to a person (ask).
-It never force-pushes, never deletes a branch and never releases.
+Once merged, the worktree it ran in and its local branch are removed; the main
+checkout stays. It never force-pushes, deletes a branch on GitHub or releases.
 Exit: 0 landed or left to a person, 1 something to fix or decide, 2 usage,
 3 still waiting: run it again.
 `

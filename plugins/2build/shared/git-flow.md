@@ -96,7 +96,9 @@ merge by hand what `ask` leaves to a person.
   commit, so a factory job or another agent sees which files it changes. Done
   and checked: `bbs delivery land`. Exit 3 means it still waits: run it again.
   A conflict stays in the worktree: resolve it keeping both sides' intent,
-  commit, and run it again.
+  commit, and run it again. Once merged it removes that worktree and its local
+  branch; one with a file in no commit stays. Merged on GitHub by a person:
+  remove both yourself.
 - **Autopilot** still leaves its work uncommitted; whoever commits it lands it
   this way. A job of a Soot factory lands nothing: the factory does.
 - **The lead** still makes one commit per phase, composed on `origin/<base>`.
