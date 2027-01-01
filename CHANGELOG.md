@@ -2,6 +2,12 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.166.0 — 2027-01-02
+
+- **`bbs delivery land` cleans up on GitHub too.** Once the pull request is merged, its branch is deleted there as well as on your machine, so finished branches no longer pile up in the repository.
+- **Only what was merged goes.** A branch stays when somebody pushed to it after the merge, or when another open pull request uses it: the command then says what it kept and why. A branch you merge by hand on GitHub is yours to delete.
+- **Upgrade:** restart your coding agent.
+
 ## 1.165.1 — 2027-01-01
 
 - **`bbs delivery land` no longer waits where GitHub runs no checks.** If every workflow of the repository is off, it merges as soon as the checks in your `RELEASE.md` passed. Before, it waited two minutes for a check that could not come.
