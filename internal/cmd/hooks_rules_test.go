@@ -8,6 +8,7 @@ import (
 )
 
 func TestInjectSessionRules(t *testing.T) {
+	t.Chdir(t.TempDir()) // in a repository with a delivery block the rules say more
 	for _, event := range []string{"SessionStart", "SubagentStart"} {
 		var out bytes.Buffer
 		injectSessionRules([]byte(`{"session_id":"s","hook_event_name":"`+event+`"}`), &out)
