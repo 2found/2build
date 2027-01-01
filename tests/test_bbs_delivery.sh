@@ -52,6 +52,7 @@ WT="$(printf '%s\n' "$OUT" | sed -n 's/^WORKTREE=//p')"
 [ "$(git -C "$WT" rev-parse HEAD)" = "$(git rev-parse origin/develop)" ] || fail "the worktree starts elsewhere"
 
 # Another agent loosens the checks on its own branch: they still run.
+MAIN="$PWD" BRANCH="$(git -C "$WT" branch --show-current)"
 cd "$WT"
 sed -i.bak "s/test ! -e broken/true/" RELEASE.md && rm RELEASE.md.bak
 touch broken && git add . && git commit -qm "feat: x"
@@ -62,6 +63,10 @@ git checkout -q origin/develop -- RELEASE.md
 git rm -qf broken && echo x > x.txt && git add . && git commit -qm "feat: x works"
 OUT="$("$BBS" delivery land --title "feat: x" 2>&1)" || fail "$OUT"
 has "$OUT" "LANDED=https://github.com/acme/shop/pull/1"
+# Merged: the worktree and its branch are gone from this machine.
+cd "$MAIN"
+[ ! -e "$WT" ] || fail "the merged worktree stayed"
+! git show-ref -q "refs/heads/$BRANCH" || fail "its branch stayed"
 [ "$(git -C "$FAKE_GH/origin.git" log -1 --format=%s develop)" = "feat: x (#1)" ] || fail "not one commit on develop"
 [ "$(git -C "$FAKE_GH/origin.git" rev-parse main)" = "$(git rev-parse origin/main)" ] || fail "production moved"
 
