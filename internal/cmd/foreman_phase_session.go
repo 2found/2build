@@ -102,6 +102,9 @@ var taskDonePhaseGate = func(ticketID string) (string, []string, error) {
 	case "delivered", "released", "skipped":
 		return "phase-verified: " + p.ID + " " + state, nil, nil
 	default:
+		if url := pullForPerson(p.Candidate); url != "" && p.Integrated {
+			return "phase-verified: " + p.ID + " waits for a person to merge " + url, nil, nil
+		}
 		return "", append([]string{"phase " + p.ID + " is " + state}, p.Problems...), nil
 	}
 }

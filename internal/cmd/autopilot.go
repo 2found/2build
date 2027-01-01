@@ -11,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/2found/2build/internal/config"
 	"github.com/2found/2build/internal/git"
 	"github.com/spf13/cobra"
 )
@@ -101,6 +100,10 @@ func runAutopilot(args []string) {
 	case "verification":
 		resolveAP().verification(rest)
 	case "base-branch":
+		if d := deliveryIn(""); d.Err != nil {
+			fmt.Fprintln(os.Stderr, d.Err)
+			os.Exit(1)
+		}
 		fmt.Println(resolve(false).baseBranch())
 	case "lint-workflow":
 		resolve(false).lintWorkflow(rest)
@@ -475,30 +478,6 @@ func (a *apState) recover(args []string) {
 // ─── base-branch ─────────────────────────────────────────────────────────────
 
 func (a *apState) baseBranch() string { return baseBranchIn("") }
-
-// baseBranchIn resolves the base branch for the repo at dir ("" = process cwd):
-// BBS_BASE_BRANCH → global config → origin/HEAD → "main". It takes no apState because nothing in the ladder is run-scoped, and
-// ticket base-ops needs the same answer for a worktree it is not standing in.
-//
-// The global-config rung reads ~/.babysit/config.yaml in-process. The bash
-// shelled out to a sibling bbs-config and skipped the rung when that alias was
-// absent, which made the answer depend on how babysit was installed.
-func baseBranchIn(dir string) string {
-	if v := os.Getenv("BBS_BASE_BRANCH"); v != "" {
-		return v
-	}
-	if v, ok := config.Get("base_branch"); ok && v != "" {
-		return v
-	}
-	if gitOKIn(dir, "rev-parse", "--verify", "-q", "origin/HEAD") {
-		h := gitOutIn(dir, "rev-parse", "--abbrev-ref", "origin/HEAD")
-		h = strings.TrimPrefix(h, "origin/")
-		if h != "" {
-			return h
-		}
-	}
-	return "main"
-}
 
 // ─── lint-workflow ───────────────────────────────────────────────────────────
 

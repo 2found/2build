@@ -654,7 +654,7 @@ func deriveMode(idx ticket.Doc, ticketHome, top string) string {
 	if fileNonEmpty(filepath.Join(ticketHome, "requirement.md")) {
 		return "build"
 	}
-	base := baseBranchIn(top)
+	base := orDefault(pullBaseRef(top), baseBranchIn(top))
 	if gitOutIn(top, "rev-list", "--count", base+"..HEAD") != "0" {
 		return "verify"
 	}

@@ -135,7 +135,7 @@ var gateExeRe = regexp.MustCompile(`(git|gh|glab)\.exe`)
 func classifyGateStage(cmd string) string {
 	norm := gateExeRe.ReplaceAllString(cmd, "$1")
 	switch {
-	case strings.Contains(norm, "gh pr merge"), strings.Contains(norm, "glab mr merge"):
+	case strings.Contains(norm, "gh pr merge"), strings.Contains(norm, "glab mr merge"), strings.Contains(norm, "bbs delivery land"):
 		return "merge"
 	case strings.Contains(norm, "gh pr create"), strings.Contains(norm, "glab mr create"):
 		return "pr"

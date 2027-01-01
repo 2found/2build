@@ -301,7 +301,13 @@ func lineTake(c *orca.Client, st *ticket.Store, dir string, release bool) error 
 	id := st.Env.Ticket
 	done := fmt.Sprintf("then run `BABYSIT_TICKET=%s bbs ticket set-status done`.", id)
 	ask := fmt.Sprintf("The owner accepted %s on the dashboard. Commit only this ticket's changes on the current branch, push when there is a remote, %s Do not release.", id, done)
-	if release {
+	if deliveryIn(dir).Pull {
+		take := fmt.Sprintf("The owner accepted %s on the dashboard. Commit only this ticket's changes on a branch of their own and run `BABYSIT_TICKET=%s bbs delivery land`, ", id, id)
+		ask = take + done + " Do not release."
+		if release {
+			ask = take + fmt.Sprintf("then make the production release they asked for with the %s skill, %s", lineAgent().SkillRef("release"), done)
+		}
+	} else if release {
 		ask = fmt.Sprintf("The owner accepted %s on the dashboard and asks for a production release. Commit this ticket's changes, push, release them with the %s skill, %s", id, lineAgent().SkillRef("release"), done)
 	}
 	doc := ticket.ReadDoc(st.IndexPath())

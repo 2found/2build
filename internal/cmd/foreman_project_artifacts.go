@@ -42,7 +42,7 @@ func projectArtifactInputs(st *ticket.Store, artifacts map[string]string) (strin
 	// Evidence-only delivery must never conceal production commits.
 	if m, err := ticket.ReadManifest(st.ManifestPath()); err == nil {
 		for _, repo := range m.Repos {
-			if gitOutIn(repo.Canonical, "rev-list", "--count", baseBranchIn(repo.Canonical)+".."+repo.Branch) != "0" {
+			if gitOutIn(repo.Canonical, "rev-list", "--count", orDefault(pullBaseRef(repo.Canonical), baseBranchIn(repo.Canonical))+".."+repo.Branch) != "0" {
 				return "", fmt.Errorf("artifact project contains code commits")
 			}
 			if repo.Worktree != "" && gitOutIn(repo.Worktree, "status", "--porcelain", "--untracked-files=all") != "" {

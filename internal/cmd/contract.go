@@ -223,7 +223,7 @@ func contractStatuses(st *ticket.Store, dir string) []contractStatus {
 			continue
 		}
 		row.Owner, row.Here = e.Owner, contractDigest(top, "", e)
-		base := "refs/heads/" + baseBranchIn(top)
+		base := orDefault(pullBaseRef(top), "refs/heads/"+baseBranchIn(top))
 		if onBase, err := readContracts(top, base); err == nil {
 			if be, ok := onBase[id]; ok {
 				row.Base = contractDigest(top, base, be)

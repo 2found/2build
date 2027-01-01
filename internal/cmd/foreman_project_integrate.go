@@ -1,7 +1,6 @@
 package cmd
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -9,9 +8,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
-	"time"
 
-	"github.com/2found/2build/internal/orca"
 	"github.com/2found/2build/internal/ticket"
 )
 
@@ -49,6 +46,9 @@ type projectCandidateRepo struct {
 	// Files whose conflicts were resolved in the phase worktree; the phase
 	// review covers them with the rest of the phase diff.
 	Resolved []string `json:"resolved,omitempty"`
+	// Pull is set where landed work reaches base through a pull request
+	// (foreman_project_pull.go).
+	Pull *projectPull `json:"pull,omitempty"`
 }
 
 func projectCandidatePath(st *ticket.Store, phase string) string {
@@ -76,7 +76,7 @@ func projectCandidateLanded(c *projectCandidate) bool {
 		return false
 	}
 	for _, r := range c.Repos {
-		if !gitOKIn(r.Canonical, "merge-base", "--is-ancestor", r.Commit, "refs/heads/"+r.Base) {
+		if !r.landed() {
 			return false
 		}
 	}
@@ -252,12 +252,14 @@ func projectComposePhase(st *ticket.Store, s projectSnapshot, p projectPhaseStat
 	resolving := projectResolution{Version: 1, Phase: p.ID, Subject: p.Subject, Repos: []projectResolutionRepo{}}
 	c := projectCandidate{Version: 1, Phase: p.ID, Subject: p.Subject, Work: p.Work, Message: message, BuiltAt: isoNow(), Repos: []projectCandidateRepo{}}
 	for _, canonical := range repos {
-		base := baseBranchIn(canonical)
-		baseHead := gitOutIn(canonical, "rev-parse", "--verify", "-q", "refs/heads/"+base+"^{commit}")
-		if baseHead == "" {
-			return nil, fmt.Errorf("%s: local base branch %s not found", canonical, base)
+		base, baseHead, pull, err := phaseBase(canonical)
+		if err != nil {
+			return nil, err
 		}
 		r := projectCandidateRepo{Canonical: canonical, Base: base, BaseHead: baseHead, Tickets: []string{}}
+		if pull {
+			r.Pull = nextPull(st.Env.Ticket, p.ID, canonical, last)
+		}
 		// A retry reuses the phase's worktree wherever it was created
 		// (Orca's workspace dir or .babysit/worktrees/).
 		var landed *projectCandidateRepo
@@ -522,6 +524,10 @@ func projectLandCommand(st *ticket.Store, kv map[string]string) error {
 		if c == nil {
 			return fmt.Errorf("phase %s has no phase commit to land (artifact-only phases are delivered by their evidence)", p.ID)
 		}
+		c, done, err := projectLandPulls(st, s, p)
+		if done || err != nil {
+			return err
+		}
 		blocked := landOverlaps(c)
 		if len(blocked) > 0 {
 			msg := strings.TrimSpace(kv["commit-local"])
@@ -548,7 +554,7 @@ func projectLandCommand(st *ticket.Store, kv map[string]string) error {
 			}
 		}
 		moved := false
-		for _, r := range c.Repos {
+		for _, r := range localRepos(c) {
 			ref := "refs/heads/" + r.Base
 			tip := gitOutIn(r.Canonical, "rev-parse", "--verify", "-q", ref+"^{commit}")
 			moved = moved || (tip != r.BaseHead && !gitOKIn(r.Canonical, "merge-base", "--is-ancestor", r.Commit, ref))
@@ -564,7 +570,10 @@ func projectLandCommand(st *ticket.Store, kv map[string]string) error {
 				}
 			}
 		}
-		for _, r := range c.Repos {
+		if err := projectLandLocalGate(c, kv["approved"]); err != nil {
+			return err
+		}
+		for _, r := range localRepos(c) {
 			ref := "refs/heads/" + r.Base
 			if gitOKIn(r.Canonical, "merge-base", "--is-ancestor", r.Commit, ref) {
 				continue
@@ -581,7 +590,7 @@ func projectLandCommand(st *ticket.Store, kv map[string]string) error {
 		if err := writeJSONAtomic(projectCandidatePath(st, p.ID), *c); err != nil {
 			return err
 		}
-		for _, r := range c.Repos {
+		for _, r := range localRepos(c) {
 			recordLandedPhase(r.Canonical, r.Commit, st.Env.Ticket, p.ID)
 		}
 		projectEvent(st, "phase_landed", p.ID, "", p.Subject)
@@ -594,8 +603,8 @@ func projectLandCommand(st *ticket.Store, kv map[string]string) error {
 // base whose local edits overlap the paths the phase changes, with those paths.
 func landOverlaps(c *projectCandidate) map[string][]string {
 	out := map[string][]string{}
-	for _, r := range c.Repos {
-		if gitOKIn(r.Canonical, "merge-base", "--is-ancestor", r.Commit, "refs/heads/"+r.Base) {
+	for _, r := range localRepos(c) {
+		if r.landed() {
 			continue
 		}
 		if dir := branchCheckout(r.Canonical, r.Base); dir != "" {
@@ -768,57 +777,6 @@ func projectRemovePhaseWorktrees(st *ticket.Store, s projectSnapshot, p projectP
 	return removed, kept, closed
 }
 
-// closeLandedWorkerTerminals closes every Orca terminal working in paths and
-// returns their handles. Best effort: without Orca there is nothing to close,
-// and the caller's own terminal is never closed.
-var closeLandedWorkerTerminals = func(paths []string) []string {
-	closed := []string{}
-	if len(paths) == 0 {
-		return closed
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	client, err := orca.PreflightContext(ctx)
-	if err != nil {
-		return closed
-	}
-	terms, err := client.Terminals()
-	if err != nil {
-		return closed
-	}
-	want := map[string]bool{}
-	for _, path := range paths {
-		want[physicalPath(path)] = true
-	}
-	self := os.Getenv("ORCA_TERMINAL_HANDLE")
-	for _, t := range terms {
-		if t.Handle == "" || t.Handle == self || t.WorktreePath == "" || !want[physicalPath(t.WorktreePath)] {
-			continue
-		}
-		if client.Close(t.Handle) == nil {
-			closed = append(closed, t.Handle)
-		}
-	}
-	return closed
-}
-
-func physicalPath(path string) string {
-	if real, err := filepath.EvalSymlinks(path); err == nil {
-		return real
-	}
-	return filepath.Clean(path)
-}
-
-func short(sha string) string {
-	if len(sha) > 12 {
-		return sha[:12]
-	}
-	if sha == "" {
-		return "(none)"
-	}
-	return sha
-}
-
 // projectObserveDelivery reports, per phase and repository, whether the
 // phase commit is on local base. An artifact-only phase delivers its sealed
 // artifacts once its evidence passes.
@@ -838,7 +796,7 @@ func projectObserveDelivery(st *ticket.Store, s projectSnapshot) []projectDelive
 		}
 		for _, r := range p.Candidate.Repos {
 			d := projectDelivery{Phase: p.ID, Repo: r.Canonical, Base: r.Base, Commit: r.Commit, State: "PENDING"}
-			if gitOKIn(r.Canonical, "merge-base", "--is-ancestor", r.Commit, "refs/heads/"+r.Base) {
+			if r.landed() {
 				d.State = "LANDED"
 			}
 			rows = append(rows, d)

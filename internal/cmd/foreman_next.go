@@ -123,7 +123,12 @@ func phaseNext(st *ticket.Store, s projectSnapshot, p projectPhaseState) []forem
 			"phase "+p.ID+" is landed and verified; run /bbs:release, then record its verdict")}
 	case p.Sealed && p.Candidate == nil && !s.Contract.ArtifactsOnly:
 		return []foremanStep{step("integrate", "", "bbs team integrate "+parent+" --phase "+p.ID, "every ticket of phase "+p.ID+" is built")}
-	case p.Sealed && !p.Delivered && !s.Contract.ArtifactsOnly:
+	case p.Sealed && !p.Delivered && p.Integrated && projectProposed(p.Candidate):
+		if url := pullForPerson(p.Candidate); url != "" {
+			return []foremanStep{step("wait", "human", "bbs team land "+parent+" --phase "+p.ID, "phase "+p.ID+" passed QA and waits for a person to merge "+url+"; once it is merged, run land")}
+		}
+		return []foremanStep{step("land", "", "bbs team land "+parent+" --phase "+p.ID, "phase QA passed: land merges the pull request")}
+	case p.Sealed && !p.Delivered && !s.Contract.ArtifactsOnly && !projectProposed(p.Candidate):
 		return []foremanStep{step("land", "", "bbs team land "+parent+" --phase "+p.ID, "land the phase commit now; phase QA runs on the landed commit")}
 	case p.Sealed:
 		if ids := projectUnsealedEdits(st, s, p); len(ids) > 0 {

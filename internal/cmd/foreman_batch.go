@@ -727,7 +727,7 @@ func printBaseDrift(b foremanBatch) {
 // changed since the worktree's start (HEAD), with different content.
 func baseDrift(dir, base string) (int, []string) {
 	head := gitOutIn(dir, "rev-parse", "--verify", "-q", "HEAD^{commit}")
-	tip := gitOutIn(dir, "rev-parse", "--verify", "-q", "refs/heads/"+base)
+	tip := gitOutIn(dir, "rev-parse", "--verify", "-q", orDefault(pullBaseRef(dir), "refs/heads/"+base))
 	if head == "" || tip == "" || head == tip {
 		return 0, nil
 	}

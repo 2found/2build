@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""A `gh` for tests: pull requests of $FAKE_GH/origin.git, kept in files.
+
+$FAKE_GH/pulls.json   the pull requests
+$FAKE_GH/checks.json  what statusCheckRollup answers (default: one success)
+$FAKE_GH/view.json    fields laid over `pr view`, such as reviewDecision
+$FAKE_GH/calls        one line per call
+"""
+import json
+import os
+import subprocess
+import sys
+
+HOME = os.environ["FAKE_GH"]
+GIT = os.path.join(HOME, "origin.git")
+ENV = {**os.environ, **{f"GIT_{w}_{k}": v for w in ("AUTHOR", "COMMITTER") for k, v in (("NAME", "GitHub"), ("EMAIL", "gh@example.com"))}}
+
+
+def git(*args, ok=True):
+    r = subprocess.run(["git", "-C", GIT, *args], env=ENV, capture_output=True, text=True)
+    if ok and r.returncode:
+        sys.exit(f"fake gh: git {args}: {r.stderr}")
+    return r
+
+
+def read(name, default):
+    try:
+        with open(os.path.join(HOME, name)) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return default
+
+
+def save(pulls):
+    with open(os.path.join(HOME, "pulls.json"), "w") as f:
+        json.dump(pulls, f)
+
+
+def merged_tree(p):
+    return git("merge-tree", "--write-tree", p["baseRefName"], p["branch"], ok=False)
+
+
+def view(p):
+    out = {k: v for k, v in p.items() if k != "branch"}
+    if p["state"] != "MERGED":
+        out["headRefOid"] = git("rev-parse", p["branch"]).stdout.strip()
+    out["mergeable"] = "MERGEABLE" if merged_tree(p).returncode == 0 else "CONFLICTING"
+    out["mergeStateStatus"] = "CLEAN"
+    out["statusCheckRollup"] = read("checks.json", [{"name": "test", "workflowName": "Test", "status": "COMPLETED", "conclusion": "SUCCESS", "startedAt": "1"}])
+    if p["state"] == "OPEN":
+        out.update(read("view.json", {}))
+    return out
+
+
+args = sys.argv[1:]
+with open(os.path.join(HOME, "calls"), "a") as f:
+    f.write(" ".join(args[:3]).replace("\n", " ") + "\n")
+flags = {args[i]: args[i + 1] for i in range(len(args) - 1) if args[i].startswith("--")}
+pulls = read("pulls.json", [])
+
+
+def find(ref):
+    for p in pulls:
+        if ref in (str(p["number"]), p["url"]):
+            return p
+    sys.exit("no pull requests found")
+
+
+what = args[:2]
+if what == ["pr", "list"]:
+    print(json.dumps([view(p) for p in reversed(pulls) if p["branch"] == flags["--head"]]))
+elif what == ["pr", "create"]:
+    n = len(pulls) + 1
+    pulls.append({"number": n, "url": f"https://github.com/acme/shop/pull/{n}", "state": "OPEN", "baseRefName": flags["--base"],
+                  "branch": flags["--head"], "title": flags["--title"], "body": flags["--body"]})
+    save(pulls)
+    print(pulls[-1]["url"])
+elif what == ["pr", "view"]:
+    print(json.dumps(view(find(args[2]))))
+elif what == ["pr", "merge"]:
+    p = find(args[2])
+    head = git("rev-parse", p["branch"]).stdout.strip()
+    if flags["--match-head-commit"] != head:
+        sys.exit("Head branch was modified")
+    assert "--squash" in args
+    tree = merged_tree(p)
+    if tree.returncode:
+        sys.exit("not mergeable")
+    msg = flags["--subject"] + "\n\n" + flags["--body"]
+    done = git("commit-tree", tree.stdout.split()[0], "-p", p["baseRefName"], "-m", msg).stdout.strip()
+    git("update-ref", "refs/heads/" + p["baseRefName"], done)
+    p.update(state="MERGED", mergeCommit={"oid": done}, headRefOid=head)
+    save(pulls)
+elif args[0] == "api":
+    print(0 if "/jobs/" in args[1] else "The job was not started because recent account payments have failed")
+else:
+    sys.exit(f"fake gh: {args}")

@@ -195,10 +195,25 @@ func runEnsure(args []string) {
 			os.Exit(2)
 		}
 		newBranch := fmt.Sprintf("%s/%s_%s", typ, newTicket, newSlug)
-		baseBranch = baseBranchIn("")
+		d := deliveryIn("")
+		if d.Err != nil {
+			fmt.Fprintln(os.Stderr, "ensure: "+d.Err.Error())
+			os.Exit(2)
+		}
+		baseBranch = d.Base
 		// Local base: a phase's tickets start from what the previous phase
-		// landed, which origin lacks until a release pushes it.
+		// landed, which origin lacks until a release pushes it. Where work lands
+		// through pull requests, origin is the one that has it.
 		srcRef := fromRef
+		if srcRef == "" && d.Pull {
+			if err := fetchBase("", baseBranch); err != nil {
+				fmt.Fprintf(os.Stderr, "ensure: %v; cutting from what was fetched last\n", err)
+			}
+			followBase("", baseBranch)
+			if ref := "refs/remotes/origin/" + baseBranch; gitOK("rev-parse", "--verify", "--quiet", ref+"^{commit}") {
+				srcRef = ref
+			}
+		}
 		if srcRef == "" {
 			for _, ref := range []string{"refs/heads/" + baseBranch, "refs/remotes/origin/" + baseBranch} {
 				if gitOK("rev-parse", "--verify", "--quiet", ref+"^{commit}") {

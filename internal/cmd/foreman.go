@@ -38,9 +38,11 @@ const foremanUsage = `Usage:
                                          (compose the phase's finished tickets into one commit on base,
                                           taking edits made since their task done;
                                           conflicts are laid out in the phase worktree — resolve, run again)
-  bbs team land <parent> --phase <id> [--commit-local <message>]
+  bbs team land <parent> --phase <id> [--commit-local <message>] [--approved <words>]
                                          (fast-forward base to the phase commit, composing again if base
-                                          moved; --commit-local commits overlapping local changes first)
+                                          moved; --commit-local commits overlapping local changes first.
+                                          Where RELEASE.md sends work through pull requests: opens the
+                                          phase's, and merges it when run again after phase QA)
   bbs team release <parent> --phase <id> --request [--note <text>] [--wait <duration>]
                                          (publish the phase's human release approval; on an auto phase
                                           it is a confirmation that skips when unanswered by --wait, 30m)

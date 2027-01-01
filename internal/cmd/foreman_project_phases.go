@@ -523,7 +523,7 @@ func projectPhaseReasons(s projectSnapshot, action, phase string) []string {
 			reasons = append(reasons, "phase "+p.ID+": no current phase commit (bbs team integrate)")
 		}
 		// Land first, verify after: phase QA runs on the landed commit.
-		if action == "verify" && p.Candidate != nil && !p.Delivered {
+		if action == "verify" && p.Candidate != nil && !p.Delivered && !projectProposed(p.Candidate) {
 			reasons = append(reasons, "phase "+p.ID+": phase commit not landed yet (bbs team land)")
 		}
 		if action == "integrate" && p.Delivered {
@@ -726,13 +726,9 @@ func projectOutsideWork(parent string, c *projectCandidate) []string {
 	var out []string
 	for _, r := range c.Repos {
 		name := filepath.Base(r.Canonical)
-		upstream := gitOutIn(r.Canonical, "rev-parse", "--abbrev-ref", "--symbolic-full-name", r.Base+"@{upstream}")
-		if upstream == "" && gitOKIn(r.Canonical, "rev-parse", "--verify", "-q", "refs/remotes/origin/"+r.Base) {
-			upstream = "origin/" + r.Base
-		}
-		if upstream != "" {
+		if upstream, tip := r.unreleased(); upstream != "" {
 			var foreign []string
-			for _, entry := range strings.Split(gitOutIn(r.Canonical, "log", "--format=%h%x00%s%x00%b%x1e", upstream+"..refs/heads/"+r.Base), "\x1e") {
+			for _, entry := range strings.Split(gitOutIn(r.Canonical, "log", "--format=%h%x00%s%x00%b%x1e", upstream+".."+tip), "\x1e") {
 				f := strings.SplitN(strings.TrimSpace(entry), "\x00", 3)
 				if len(f) < 3 || strings.Contains(f[2], " of "+parent+":") {
 					continue
@@ -743,7 +739,7 @@ func projectOutsideWork(parent string, c *projectCandidate) []string {
 				out = append(out, fmt.Sprintf("%s: %d commit(s) not from this project: %s", name, len(foreign), capList(foreign, 10)))
 			}
 		}
-		if dir := branchCheckout(r.Canonical, r.Base); dir != "" {
+		if dir := branchCheckout(r.Canonical, r.Base); dir != "" && r.Pull == nil {
 			if files := localChanges(dir); len(files) > 0 {
 				out = append(out, fmt.Sprintf("%s: uncommitted in %s: %s", name, dir, capList(files, 10)))
 			}
