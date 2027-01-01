@@ -251,7 +251,7 @@ func (l *pullLanding) merge(v pullView) (string, error) {
 		head = pushed
 		return err
 	}
-	off := false // GitHub could not start its checks
+	off, asked := false, false // off: GitHub runs no checks
 	for {
 		v, err := l.view(pr)
 		if err != nil {
@@ -265,6 +265,13 @@ func (l *pullLanding) merge(v pullView) (string, error) {
 					fmt.Println("CI did not run (" + why + "): the checks of " + delivery.File + " decide")
 				}
 				off, ci.failed, ci.passed = true, nil, 0
+			}
+		}
+		if ci.passed == 0 && !ci.pending && len(ci.failed) == 0 && !off && !asked && len(l.use.Check) > 0 {
+			asked = true
+			if n, err := gh(l.dir, "api", "repos/{owner}/{repo}/actions/workflows?per_page=100", "--jq", `[.workflows[]|select(.state=="active")]|length`); err == nil && n == "0" {
+				fmt.Println("no workflow is on at GitHub: the checks of " + delivery.File + " decide")
+				off = true
 			}
 		}
 		next := wait

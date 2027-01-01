@@ -4,6 +4,7 @@
 $FAKE_GH/pulls.json   the pull requests
 $FAKE_GH/checks.json  what statusCheckRollup answers (default: one success)
 $FAKE_GH/view.json    fields laid over `pr view`, such as reviewDecision
+$FAKE_GH/workflows.json  how many workflows are on (default: 1)
 $FAKE_GH/calls        one line per call
 """
 import json
@@ -91,6 +92,8 @@ elif what == ["pr", "merge"]:
     git("update-ref", "refs/heads/" + p["baseRefName"], done)
     p.update(state="MERGED", mergeCommit={"oid": done}, headRefOid=head)
     save(pulls)
+elif args[0] == "api" and "/actions/workflows" in args[1]:
+    print(read("workflows.json", 1))
 elif args[0] == "api":
     print(0 if "/jobs/" in args[1] else "The job was not started because recent account payments have failed")
 else:
