@@ -79,7 +79,7 @@ func TestParseNamesTheFieldAtFault(t *testing.T) {
 		"delivery: develop\n":                                                             "delivery must be a list of keys",
 		"delivery:\n  flow: trunk\n  flow: review\n":                                      "delivery.flow is there twice",
 		"delivery: {flow: trunk}\ndelivery: {flow: review}\n":                             "delivery is there twice",
-		"delivery:\n  pr: maybe\n":                                                          "delivery.pr must be true or false",
+		"delivery:\n  pr: maybe\n":                                                        "delivery.pr must be true or false",
 		"delivery:\n  base: true\n":                                                       "delivery.base is true",
 		"delivery:\n  base: [main]\n":                                                     "delivery.base must be one value",
 		"delivery:\n  base: a..b\n":                                                       `delivery.base "a..b" is not a branch name`,
