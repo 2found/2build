@@ -2,6 +2,13 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.165.0 — 2027-01-01
+
+- **`bbs delivery land` cleans up after itself.** Once the pull request is merged, it removes the worktree it ran in and that branch on your machine, so finished work no longer piles up on disk. Files git ignores, such as `node_modules`, go with it.
+- **Nothing you would miss is removed.** Your main checkout stays, and so does a worktree with a file in no commit or a commit that was not merged: the command then says what it kept and why. Branches on GitHub are never touched.
+- **After a landing, carry on from another folder.** The one it ran in is gone.
+- **Upgrade:** restart your coding agent.
+
 ## 1.164.0 — 2027-01-01
 
 - **Every agent lands and releases your code the same way.** Write it once at the top of `RELEASE.md`: which branch work goes to, whether it takes a pull request, who merges, what must pass, and when you release. Each session reads it when it starts, and a Soot factory follows the same lines. `bbs delivery init` writes it from what your repository already does, and `bbs delivery show` says what is in force. [What you can set](.claude/skills/references/delivery-settings.md)
