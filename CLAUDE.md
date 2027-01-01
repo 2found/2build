@@ -206,8 +206,8 @@ Workflows are split along the four points where a human actually adds value:
 1. **Requirement accepted** → `requirement.md` on the ticket. Autopilot drafts it in Flow steps 1–2 and stops at `--stop-after=requirement` if requested; requirement drafting is part of autopilot, not a separate skill.
 2. **Plan accepted** → `plan.md` on the ticket. Owner: autopilot init via `plan-draft` (builder's build mode when init didn't seed it). User-facing work runs `design-ui` first, in a `pro`-tier subagent, so the plan carries the UI spec and prototype **before** the design approval, which is one question, never a block to paste. `--auto` judges it in-session and builds on; `--stop-after=plan` stops here.
    **Team meets the human twice**: the brief (spec confirmed, then one basic design approved before any phase ticket) and the handover (the last phase's release request, the only `ask` phase). Ticket plans between them never wait on the human. `--auto` delegates the design approval, never a release go. Owners: [project contract](.claude/skills/team/references/project-contract.md) for the brief, plan approvals and the safety floor, [phases](.claude/skills/team/references/phases.md) for release modes and the handover, [operations](docs/operations.md#who-approves-hold-and-grant) for hold and grant. Two things no posture reaches: a money, auth or irreversible-data plan under a design the lead approved for itself goes to a human (or, under a caller's [standing consent](.claude/skills/references/standing-consent.md), to a fresh reader), and a rubric that can't be filled ends in `BLOCKED` with the gaps named.
-3. **QA ready** → work implemented, reviewed, checked with `qa` or a named fallback, and left uncommitted in the checkout. Owner: `builder` (implement / build / child / verify modes), the default end-to-end stop. For a multi-ticket project `team` owns it one release phase at a time: ticket sessions plan, build and run focused checks; the phase becomes **one commit** landed on local base; one review and a cumulative QA run on exactly that commit; release waits on it. `bbs team readiness --phase` enforces that order, and verdicts are always verified from disk. Owners: [git flow](.claude/skills/references/git-flow.md), [phases](.claude/skills/team/references/phases.md), [phase QA](.claude/skills/team/references/phase-qa.md), [delivery](.claude/skills/team/references/delivery.md).
-4. **PR ready** → a human reviews the QA handoff and, if the team wants a PR, invokes `create-pr`. No workflow crosses this checkpoint: autopilot never commits (the one exception is the `new` workflow's skeleton commit on a repository it started from empty), and Team's only commits are the phase commit (and its QA fix commits) it lands on local base; nothing is pushed before phase QA passes and the release. A single ticket committed, pushed or PR'd on its own is unfinished work, not a delivery.
+3. **QA ready** → work implemented, reviewed, checked with `qa` or a named fallback, and left uncommitted in the checkout. Owner: `builder` (implement / build / child / verify modes), the default end-to-end stop. For a multi-ticket project `team` owns it one release phase at a time: ticket sessions plan, build and run focused checks; the phase becomes **one commit** landed on local base (or, where the repository's `delivery` block says so, merged through a pull request once its QA passed); one review and a cumulative QA run on exactly that commit; release waits on it. `bbs team readiness --phase` enforces that order, and verdicts are always verified from disk. Owners: [git flow](.claude/skills/references/git-flow.md), [phases](.claude/skills/team/references/phases.md), [phase QA](.claude/skills/team/references/phase-qa.md), [delivery](.claude/skills/team/references/delivery.md).
+4. **PR ready** → a human reviews the QA handoff and, if the team wants a PR, invokes `create-pr`. No workflow crosses this checkpoint: autopilot never commits (the one exception is the `new` workflow's skeleton commit on a repository it started from empty), and Team's only commits are the phase commit (and its QA fix commits) it lands on local base; nothing reaches a shared base before phase QA passes, and nothing is pushed to one without a pull request before the release. A single ticket committed, pushed or PR'd on its own is unfinished work, not a delivery.
 
 When adding or editing a workflow, be explicit about which checkpoint it stops at, and make sure the final step's handoff comment ends with a `Next:` line pointing at the human's next action (read + accept plan, review QA evidence, run `create-pr`, etc.). A workflow that crosses a checkpoint without stopping should say so in its frontmatter description (see `builder.md`).
 
@@ -250,6 +250,8 @@ babysit/
 │                    #   bbs ticket    ticket identity (the big subcommand); `ticket env` derives
 │                    #                 slug / branch / ticket from git remote + branch
 │                    #   bbs factory   check/show/flow/upkeep
+│                    #   bbs delivery  show/check/init/land: how this repository's work lands
+│                    #                 (the `delivery` block of RELEASE.md, shared with Soot)
 │                    #   bbs upgrade (+ upgrade check), dashboard, team (alias foreman), …
 │                    #   bbs hooks <name>   release gate, session writer, repo pre-commit
 │                    #                 (compiled subcommands, not files)
@@ -262,6 +264,7 @@ babysit/
 │                      #   embeddable factory UI in src/factory/; release
 │                      #   builds stage it into internal/webui/dist for //go:embed
 │                      #   (scripts/build-webui.sh), so brew-only installs can serve it
+├── RELEASE.md         # release profile; its `delivery` block says how work lands here
 └── .claude/
     └── skills/        # see "Skill inventory by `INVOKER` compatibility" above
 ```
@@ -338,7 +341,10 @@ Five fields must stay in sync across plugin ecosystems:
 
 Quick check: `rg -uu 'version|^[0-9]' .claude-plugin/ .codex-plugin/ package.json VERSION` — all five should show the same value. CI enforces this too: `.github/workflows/release.yml` fails the run when they disagree, rather than shipping a plugin that misreports its own version.
 
-**Bumping VERSION on `main` is the release.** `release.yml` validates all five
+**Bumping VERSION on `main` is the release.** Other work lands on `main` through
+a pull request (`bbs delivery land`), and `scripts/land-check.sh` refuses one
+that changes `VERSION`: only `release`, with the owner's yes, pushes that commit.
+`release.yml` validates all five
 version fields, calls the full test workflow, then tags the verified source.
 Dependent distribution jobs build the four CLI archives (with the dashboard
 embedded), the `2build-pack` archive and versioned docs/download metadata, commit the

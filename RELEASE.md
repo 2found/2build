@@ -1,8 +1,30 @@
+---
+# How work lands and when a release is proposed. Soot's factory and bbs read it:
+# .claude/skills/references/delivery-settings.md
+delivery:
+  flow: trunk
+  base: main
+  production: main
+  pr: true
+  land: auto
+  check:
+    - scripts/land-check.sh
+  release:
+    by: ci
+    when: manual
+    tag: v
+    version: semver
+---
+
 # 2factory production release
 
 Use `release` from [.claude/skills/release/SKILL.md](.claude/skills/release/SKILL.md).
-This profile covers `2found/2build`, base `main`, under the one
+This profile covers `2found/2build` under the block above and the
 [git flow](.claude/skills/references/git-flow.md). It does not release sibling repos.
+
+Work lands on `main` through a pull request and releases nothing. The **version
+commit** is the release: with the owner's yes, `release` pushes it to `main`
+itself, never through `bbs delivery land`, whose check refuses a changed `VERSION`.
 
 ## Version, notes and normal delivery
 
