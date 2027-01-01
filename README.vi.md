@@ -149,6 +149,7 @@ Một chuyện có thật: 2novel, sản phẩm của chính 2found, từng đ�
 ## Nên biết trước
 
 - **Bạn vẫn là người quyết.** Autopilot không tự commit tính năng, không push, không deploy. Commit duy nhất nó tạo là bộ khung của một project mới tinh.
+- **Agent nào cũng theo luật git của bạn.** Ghi một lần trong `RELEASE.md` cách gộp code và khi nào phát hành. Ai clone repo về mà có cài 2factory, hay xưởng của [Soot](https://trysoot.com), đều làm giống nhau. `bbs delivery init` viết giúp bạn. [Các mục đặt được](.claude/skills/references/delivery-settings.md)
 - **Bị kẹt thì agent nói.** Thiếu mật khẩu, trình duyệt hay test thì được báo là đang bị chặn, không tính là xong.
 - **Dữ liệu sử dụng ở lại máy bạn.** 2factory chỉ ghi lịch sử chạy trên máy bạn, trong `~/.babysit/`. Code của bạn đi tới nhà cung cấp model mà agent vốn đang dùng.
 - **Hỏi nhanh hay sửa một dòng** thì cứ hỏi thẳng agent, không cần tới 2factory.

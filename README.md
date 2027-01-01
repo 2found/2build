@@ -155,6 +155,7 @@ In between it designs, builds, reviews and tests in phases, and almost never nee
 ## Good to know
 
 - **You stay in charge.** Autopilot does not commit your features, push or deploy. The one commit it makes is the first skeleton of a brand-new project.
+- **Every agent follows your git rules.** Say once in `RELEASE.md` how work gets in and when you release. Anyone who clones the repository with 2factory installed, and a [Soot](https://trysoot.com) factory, then works the same way. `bbs delivery init` writes it. [What you can set](.claude/skills/references/delivery-settings.md)
 - **It tells you when it is stuck.** A missing password, browser or test is reported as a blocker, not counted as done.
 - **Your usage data stays with you.** 2factory records its runs on your computer only, under `~/.babysit/`. Your code goes to the model provider your agent already uses.
 - **For a quick question or a one-line edit,** just ask your agent. You do not need 2factory for that.
