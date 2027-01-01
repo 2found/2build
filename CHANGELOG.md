@@ -2,6 +2,13 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.167.0 — 2027-01-02
+
+- **Parts of a repository can be released apart.** A server and a phone app in one repository seldom reach people on the same day. List them under `release.parts` in the `delivery` block of `RELEASE.md`: a name, what its version tags begin with, and its folders. Soot then calls a change live only when every part it touches is out.
+- **A release tags each part it ships**, once people can have it. A phone app counts when the store serves it, not when it is uploaded.
+- **Before you add `release.parts`:** everybody who works in that repository needs this version, and Soot 0.38.0-dev.16 or newer. Older ones refuse a setting they do not know, and nothing lands until it is gone. Parts need `when: manual` and one branch for work and what is live.
+- **Upgrade:** restart your coding agent.
+
 ## 1.166.0 — 2027-01-02
 
 - **`bbs delivery land` cleans up on GitHub too.** Once the pull request is merged, its branch is deleted there as well as on your machine, so finished branches no longer pile up in the repository.
