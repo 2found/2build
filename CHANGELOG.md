@@ -2,6 +2,13 @@
 
 Older releases: [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md).
 
+## 1.164.0 — 2027-01-01
+
+- **Every agent lands and releases your code the same way.** Write it once at the top of `RELEASE.md`: which branch work goes to, whether it takes a pull request, who merges, what must pass, and when you release. Each session reads it when it starts, and a Soot factory follows the same lines. `bbs delivery init` writes it from what your repository already does, and `bbs delivery show` says what is in force. [What you can set](.claude/skills/references/delivery-settings.md)
+- **`bbs delivery land` gets a finished branch in.** It takes in what is new, runs your checks, opens the pull request and merges it once everything passed, or leaves the merge to you if you set it so. It never force-pushes, deletes a branch or releases.
+- **Nothing changes for a repository without these settings.**
+- **Upgrade:** restart your coding agent.
+
 ## 1.163.0 — 2027-01-01
 
 - **The `browse` skill is now `browser-use`.** Type `/bbs:browser-use` for a quick look in the browser. `/bbs:browse` still works, so a project whose docs name it needs no change.
