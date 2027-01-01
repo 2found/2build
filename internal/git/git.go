@@ -6,6 +6,7 @@ package git
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 )
@@ -19,6 +20,13 @@ func runIn(dir string, args ...string) (string, bool) {
 		return "", false
 	}
 	return strings.TrimRight(string(out), "\n"), true
+}
+
+// Input is `git <args>` in dir with stdin, and returns raw stdout.
+func Input(dir, stdin string, args ...string) ([]byte, error) {
+	c := exec.Command("git", args...)
+	c.Dir, c.Stdin = dir, strings.NewReader(stdin)
+	return c.Output()
 }
 
 // RemoteURLIn returns `git remote get-url <name>` run in dir, or "" if git fails
